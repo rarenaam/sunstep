@@ -1,20 +1,25 @@
 class_name VillageBuildings
 extends Node3D
 
-const PLASTER := Color("#f0dbad")
-const TIMBER := Color("#725645")
-const NIGHT := Color("#384947")
+const PLASTER := Color("#e3cfa6", Surfaces.PLASTER)
+const TIMBER := Color("#725645", Surfaces.WOOD)
+const BOARD := Color("#384947")
+const PANE := Color("#ffc46b", Surfaces.GLASS)
+const FLAME := Color("#ffc46b", Surfaces.LAMP)
 const TEAL := Color("#427c74")
-const AMBER := Color("#f1c373")
-const STONE := Color("#a5a58e")
-const AUBURN := Color("#bd6f55")
+const IRON := Color("#39454a", Surfaces.METAL)
+const BRASS := Color("#f1c373", Surfaces.METAL)
+const BENCH := Color("#a98850", Surfaces.WOOD)
+const STONE := Color("#9a9984", Surfaces.STONE)
+const AUBURN := Color("#b0634a", Surfaces.TILE)
+const CANVAS := [Color("#efe2bf", Surfaces.CLOTH), Color("#dcb878", Surfaces.CLOTH)]
 
 var _rotor: Node3D
 
 func build() -> void:
-	_cottage(ExpansionLayout.LODGE, "TRAIL LODGE", Color("#d49263"), Color("#536f73"), -0.09)
-	_cottage(ExpansionLayout.COTTAGE, "BRIDGE HOUSE", Color("#8abbb1"), AUBURN, 0.07)
-	_cottage(ExpansionLayout.STORE, "WILLOW STORES", Color("#dfba7d"), Color("#658c70"), 0.03)
+	_cottage(ExpansionLayout.LODGE, "TRAIL LODGE", Color("#cf9468", Surfaces.PLASTER), Color("#4f6b72", Surfaces.TILE), -0.09)
+	_cottage(ExpansionLayout.COTTAGE, "BRIDGE HOUSE", Color("#8fb3a8", Surfaces.PLASTER), AUBURN, 0.07)
+	_cottage(ExpansionLayout.STORE, "WILLOW STORES", Color("#d8b67e", Surfaces.PLASTER), Color("#5d7f68", Surfaces.TILE), 0.03)
 	_windmill()
 	for point: Vector2 in [Vector2(-12.2, 8.8), Vector2(2.3, 11.6), Vector2(5.9, 1.1), Vector2(-11.6,15.1)]:
 		_lantern(ExpansionLayout.ground(point))
@@ -38,13 +43,9 @@ func _cottage(point: Vector2, caption: String, wall: Color, roof: Color, angle: 
 	WorldKit.block(house, Vector3(0, 1.20, 0), Vector3(width, 2.16, depth), wall, 0.095, true)
 	for x in [-width * 0.45, width * 0.45]:
 		WorldKit.block(house, Vector3(x, 1.25, depth * 0.503), Vector3(0.13, 2.1, 0.13), TIMBER, 0.025)
-	var gable := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(width, 1.02, depth - 0.03)
-	gable.mesh = prism
-	gable.position.y = 2.73
-	gable.material_override = WorldKit.material(PLASTER.lightened(0.11))
-	house.add_child(gable)
+	var gable := PrismMesh.new()
+	gable.size = Vector3(width, 1.02, depth - 0.03)
+	WorldKit.piece(house, WorldKit.faceted_mesh(gable.get_faces()), Vector3(0, 2.73, 0), PLASTER.lightened(0.08))
 	for side: int in [-1, 1]:
 		var horizontal := width * 0.5 + 0.22
 		var slope := -side * atan2(1.09, horizontal)
@@ -81,23 +82,24 @@ func _facade(house: Node3D, width: float, depth: float, caption: String, roof: C
 	WorldKit.block(house, door + Vector3(0,0.017,0.103), Vector3(.80,1.47,0.076), TEAL.darkened(0.12),0.058)
 	for slat in [-0.20, 0.0, 0.20]:
 		WorldKit.block(house, door + Vector3(slat,0.012,0.146), Vector3(.019,1.37,.020),TEAL.lightened(.11),.005)
-	WorldKit.block(house, door + Vector3(.27,-.11,.16), Vector3(.073,.073,.043),AMBER,.029)
+	WorldKit.block(house, door + Vector3(.27,-.11,.16), Vector3(.073,.073,.043),BRASS,.029)
 	WorldKit.block(house, Vector3(0,.14,front+.23), Vector3(1.30,.26,.56), STONE,.07,true)
 	for side: int in [-1,1]:
 		var x := side * width * 0.316
 		var window := Vector3(x,1.38,front+.055)
 		WorldKit.block(house, window, Vector3(.94,.82,.16), TIMBER,.074)
-		WorldKit.block(house, window + Vector3(0,0,.094), Vector3(.68,.60,.053), NIGHT,.039)
+		WorldKit.block(house, window + Vector3(0,0,.094), Vector3(.68,.60,.053), TIMBER,.039)
 		for p in [-1,1]:
 			for q in [-1,1]:
 				var reflection := Vector3(float(p)*.147, float(q)*.127, .131)
-				WorldKit.block(house, window + reflection, Vector3(.26,.205,.028),
-					Color("#a7c7ba") if q > 0 else Color("#81a498"),.013)
+				WorldKit.block(house, window + reflection, Vector3(.26,.205,.028), PANE,.013)
 		WorldKit.block(house, Vector3(x,.942,front+.15),Vector3(1.05,.10,.39),PLASTER,.038)
 		WorldKit.block(house, Vector3(x,.91,front+.29),Vector3(.82,.18,.27),roof,.043)
 		_flowers(house, Vector3(x,.982,front+.29))
+	# What the windows shine on.
+	Lamplight.hang(house, Vector3(0.0, 1.35, front + 0.95), 1.1, 5.0, 0.0)
 	var arch := Vector3(0,2.045,front+0.12)
-	WorldKit.block(house, arch, Vector3(1.75,0.31,0.11), NIGHT,0.047)
+	WorldKit.block(house, arch, Vector3(1.75,0.31,0.11), BOARD,0.047)
 	WorldKit.text_plate(house,caption,arch + Vector3.BACK * 0.066,42,.0033,PLASTER)
 
 func _roof_steps(house: Node3D, width: float, depth: float, roof: Color) -> void:
@@ -108,7 +110,7 @@ func _roof_steps(house: Node3D, width: float, depth: float, roof: Color) -> void
 		var top: float = elevations[i]
 		var point := Vector3(path_x, top * 0.5 - 0.06, side_z - i * 0.94)
 		WorldKit.block(house, point, Vector3(1.26,top+.12,.91), TIMBER.lightened(0.12),0.074,true)
-		WorldKit.block(house, point + Vector3.UP * (top * 0.5 + .025), Vector3(1.29,.10,.94), AMBER.darkened(0.24),.036)
+		WorldKit.block(house, point + Vector3.UP * (top * 0.5 + .025), Vector3(1.29,.10,.94), BENCH.lightened(0.12),.036)
 		for side in [-1,1]:
 			WorldKit.block(house, point+Vector3(side*.43,0,.465),Vector3(.06,top*.89,.024),TIMBER,.011)
 	var porch := Vector3(width * .29,1.67,depth * .5 + .47)
@@ -120,35 +122,25 @@ func _windmill() -> void:
 	mill.name = "Willow Mill"
 	mill.position = ExpansionLayout.ground(ExpansionLayout.MILL)
 	add_child(mill)
-	var tower_mesh := CylinderMesh.new()
-	tower_mesh.height = 3.86
-	tower_mesh.top_radius = 1.12
-	tower_mesh.bottom_radius = 1.64
-	tower_mesh.radial_segments = 12
-	var tower := MeshInstance3D.new()
-	tower.mesh = tower_mesh
-	tower.material_override = WorldKit.material(PLASTER)
-	tower.position.y = 1.89
-	mill.add_child(tower)
+	WorldKit.piece(mill, WorldKit.round_mesh(1.64, 1.12, 3.86), Vector3(0, 1.89, 0), PLASTER)
+	WorldKit.piece(mill, WorldKit.round_mesh(1.80, 1.68, 0.55), Vector3(0, 0.20, 0), STONE)
 	var tower_shape := CylinderShape3D.new()
 	tower_shape.radius = 1.31
 	tower_shape.height = 3.8
 	WorldKit.collider(mill,tower_shape,Vector3(0,1.86,0))
-	var roof := MeshInstance3D.new()
-	var cap := CylinderMesh.new()
-	cap.height = 1.54
-	cap.top_radius = 0.13
-	cap.bottom_radius = 1.36
-	cap.radial_segments = 12
-	roof.mesh = cap
-	roof.material_override = WorldKit.material(AUBURN)
-	roof.position.y = 4.42
-	mill.add_child(roof)
+	# Five overlapping rows of shingles, together the cap.
+	for row in 5:
+		WorldKit.piece(mill, WorldKit.round_mesh(1.40 - row * 0.246, 1.10 - row * 0.246, 0.345),
+			Vector3(0, 3.82 + row * 0.308, 0), AUBURN.lightened(0.03 * (row % 2)).darkened(0.02 * row))
+	WorldKit.block(mill, Vector3(0, 2.80, 1.27), Vector3(.56, .62, .16), TIMBER, .05)
+	for side: int in [-1, 1]:
+		WorldKit.block(mill, Vector3(side * .115, 2.80, 1.355), Vector3(.20, .46, .03), PANE, .012)
+	Lamplight.hang(mill, Vector3(0.0, 2.80, 1.75), 1.2, 4.5, 0.45)
 	WorldKit.block(mill, Vector3(0,.85,1.35), Vector3(.74,1.39,.16), TEAL,.08)
 	WorldKit.block(mill, Vector3(0,1.59,1.92), Vector3(2.36,.18,1.04), AUBURN,.055,true)
 	WorldKit.block(mill,Vector3(-1.3,.32,2.19),Vector3(.92,.64,.90),STONE,.07,true)
 	WorldKit.block(mill,Vector3(-.84,.56,1.83),Vector3(.89,1.11,.74), TIMBER,.07,true)
-	WorldKit.text_plate(mill,"WILLOW MILL",Vector3(0,2.2,1.34),48,.0037,NIGHT)
+	WorldKit.text_plate(mill,"WILLOW MILL",Vector3(0,2.2,1.34),48,.0037,BOARD)
 	_rotor = Node3D.new()
 	_rotor.position = Vector3(0,3.6,1.46)
 	mill.add_child(_rotor)
@@ -156,15 +148,12 @@ func _windmill() -> void:
 		var arm := Node3D.new()
 		arm.rotation.z = i * PI * 0.5
 		_rotor.add_child(arm)
-		_moving_board(arm,Vector3(0,1.31,0),Vector3(.107,2.49,.14),TIMBER)
+		WorldKit.block(arm,Vector3(0,1.31,0),Vector3(.107,2.49,.14),TIMBER,.029)
 		for j in 4:
-			_moving_board(arm,Vector3(.235,1.02+j*.31,.065),Vector3(.50,.305,.053),
-				Color("#faedc8") if j % 2 == 0 else Color("#edc680"))
-	_moving_board(_rotor,Vector3.ZERO,Vector3(.44,.44,.28),AUBURN)
-
-func _moving_board(parent: Node3D, point: Vector3, size: Vector3, tint: Color) -> void:
-	var piece := WorldKit.block(parent,point,size,tint,0.029)
-	piece.remove_meta(&"trail_block")
+			WorldKit.block(arm,Vector3(.235,1.02+j*.31,.065),Vector3(.50,.305,.053),CANVAS[j % 2],.029)
+	WorldKit.block(_rotor,Vector3.ZERO,Vector3(.44,.44,.28),TIMBER,.029)
+	# The sails turn, so they get a mesh of their own.
+	WorldKit.bake_blocks(_rotor)
 
 func _flowers(parent: Node3D, at: Vector3) -> void:
 	for i in 5:
@@ -176,9 +165,10 @@ func _flowers(parent: Node3D, at: Vector3) -> void:
 func _lantern(at: Vector3) -> void:
 	WorldKit.block(self,at+Vector3.UP*.15,Vector3(.34,.32,.34),STONE,.077)
 	WorldKit.block(self,at+Vector3.UP*1.04,Vector3(.11,1.93,.11),TIMBER,.023)
-	WorldKit.block(self,at+Vector3.UP*2.08,Vector3(.235,.31,.235),AMBER,.018)
-	WorldKit.block(self,at+Vector3.UP*2.28,Vector3(.31,.10,.31),TEAL,.030)
-	WorldKit.block(self,at+Vector3.UP*1.88,Vector3(.31,.10,.31),TEAL,.030)
+	WorldKit.block(self,at+Vector3.UP*2.08,Vector3(.235,.31,.235),FLAME,.018)
+	WorldKit.block(self,at+Vector3.UP*2.28,Vector3(.31,.10,.31),IRON,.030)
+	WorldKit.block(self,at+Vector3.UP*1.88,Vector3(.31,.10,.31),IRON,.030)
+	Lamplight.hang(self, at + Vector3.UP * 2.08, 3.4, 10.0)
 
 func _bench(at: Vector3, yaw: float) -> void:
 	var bench := Node3D.new()
@@ -189,5 +179,5 @@ func _bench(at: Vector3, yaw: float) -> void:
 		WorldKit.block(bench,Vector3(.57*side,.23,0),Vector3(.12,.47,.44),TIMBER,.024)
 		WorldKit.block(bench,Vector3(.57*side,.50,-.22),Vector3(.11,.68,.11),TIMBER,.024)
 	for i in 3:
-		WorldKit.block(bench,Vector3(0,.52,(i - 1)*.142),Vector3(1.48,.078,.125),AMBER.darkened(.30),.024)
-	WorldKit.block(bench,Vector3(0,.80,-.22),Vector3(1.50,.19,.09),AMBER.darkened(.30),.022,true)
+		WorldKit.block(bench,Vector3(0,.52,(i - 1)*.142),Vector3(1.48,.078,.125),BENCH,.024)
+	WorldKit.block(bench,Vector3(0,.80,-.22),Vector3(1.50,.19,.09),BENCH,.022,true)

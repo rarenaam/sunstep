@@ -43,6 +43,11 @@ static func stream_step(index: int) -> Vector3:
 	var x := creek - 8.5 + index * 2.45
 	return Vector3(x, maxf(ValleyGround.height(x, z) + 0.22, -0.10 + sin(index * 0.83) * 0.29), z)
 
+## Where Marcus, Owen and Finn stand. Marcus teaches at Trail School on Dawn
+## Isle, the others stay in the village.
+static func stations() -> Array[Vector3]:
+	return [school(Vector2(-7.1, 2.6)), ground(Vector2(0.38, 6.59)), ground(Vector2(3.44, 1.3))]
+
 static func tower_y() -> float:
 	return ground(TOWER).y + 3.65
 

@@ -4,12 +4,12 @@ extends Node3D
 
 const SEA := preload("res://shaders/cloud_sea.gdshader")
 const PUFF := preload("res://shaders/cloud_puff.gdshader")
+const CARD := preload("res://shaders/cloud_card.gdshader")
 const LEVEL := ValleyBrook.CLOUD_LEVEL
 const CENTER := Vector3(-30.0, 0.0, 5.0)
 const RADIUS := 860.0
 
 var _drifting := Node3D.new()
-var _finishes: Array[ShaderMaterial] = []
 
 func build(landings: PackedVector3Array) -> void:
 	_sea()
@@ -25,20 +25,22 @@ func build(landings: PackedVector3Array) -> void:
 		for i in 2:
 			var frame := Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(5.5, 3.6, 5.5)), landing)
 			low.push_back(frame.translated(Vector3(i * 5.0 - 2.5, 0.6, i * 2.0)))
-	_banks(self, low, "Low clouds")
+	_banks(low)
 
 	var high: Array[Transform3D] = []
-	for i in 30:
-		var distance := random.randf_range(190.0, 460.0)
-		high.push_back(_cloud(random, distance, random.randf_range(2.0, 0.24 * distance), random.randf_range(0.05, 0.09) * distance))
+	for i in 34:
+		var distance := random.randf_range(170.0, 460.0)
+		var angle := random.randf() * TAU
+		var size := random.randf_range(0.20, 0.42) * distance
+		high.push_back(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled_local(Vector3(size, size * random.randf_range(0.30, 0.46), size)),
+			Vector3(cos(angle) * distance, random.randf_range(-0.06, 0.26) * distance, sin(angle) * distance)))
 	_drifting.name = "Drifting clouds"
 	_drifting.position = CENTER
 	add_child(_drifting)
-	_banks(_drifting, high, "High clouds")
-
-func dim(gloom: float) -> void:
-	for finish in _finishes:
-		finish.set_shader_parameter("gloom", gloom)
+	var card := QuadMesh.new()
+	card.material = Surfaces.finish(CARD)
+	var cards := _batch(_drifting, high, card, "High clouds")
+	cards.extra_cull_margin = 90.0
 
 func _process(delta: float) -> void:
 	_drifting.rotate_y(delta * 0.0022)
@@ -49,25 +51,26 @@ func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: floa
 	return Transform3D(Basis(Vector3.UP, -angle + PI * 0.5 + random.randf_range(-0.5, 0.5)).scaled_local(shape),
 		Vector3(cos(angle) * distance, y, sin(angle) * distance))
 
-func _banks(parent: Node3D, frames: Array[Transform3D], title: String) -> void:
-	var finish := ShaderMaterial.new()
-	finish.shader = PUFF
-	_finishes.append(finish)
-	finish.set_shader_parameter("sink_level", LEVEL if parent == self else -9999.0)
+func _banks(frames: Array[Transform3D]) -> void:
+	var finish := Surfaces.finish(PUFF)
+	finish.set_shader_parameter("sink_level", LEVEL)
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
-	ball.radial_segments = 12
-	ball.rings = 5
+	ball.radial_segments = 14
+	ball.rings = 6
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for puff: Vector4 in [Vector4(0, 0.35, 0, 0.78), Vector4(-0.85, 0.12, 0.12, 0.58), Vector4(0.82, 0.16, -0.10, 0.62),
 			Vector4(0.36, 0.30, 0.52, 0.50), Vector4(-0.38, 0.62, -0.14, 0.52), Vector4(1.42, 0.0, 0.10, 0.38), Vector4(-1.42, -0.04, -0.08, 0.36)]:
 		surface.append_from(ball, 0, Transform3D(Basis.from_scale(Vector3(puff.w, puff.w * 0.86, puff.w)), Vector3(puff.x, puff.y, puff.z)))
 	surface.set_material(finish)
+	_batch(self, frames, surface.commit(), "Low clouds").position = CENTER
+
+func _batch(parent: Node3D, frames: Array[Transform3D], mesh: Mesh, title: String) -> MultiMeshInstance3D:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = surface.commit()
+	batch.mesh = mesh
 	batch.instance_count = frames.size()
 	for i in frames.size():
 		batch.set_instance_transform(i, frames[i])
@@ -75,21 +78,11 @@ func _banks(parent: Node3D, frames: Array[Transform3D], title: String) -> void:
 	display.name = title
 	display.multimesh = batch
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if parent == self:
-		display.position = CENTER
 	parent.add_child(display)
+	return display
 
 func _sea() -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 77
-	noise.frequency = 0.012
-	noise.fractal_octaves = 4
-	var picture := noise.get_seamless_image(256, 256)
-	picture.generate_mipmaps()
-	var finish := ShaderMaterial.new()
-	finish.shader = SEA
-	_finishes.append(finish)
-	finish.set_shader_parameter("billows", ImageTexture.create_from_image(picture))
+	var finish := Surfaces.finish(SEA)
 	finish.set_shader_parameter("center", Vector2(CENTER.x, CENTER.z))
 	finish.set_shader_parameter("radius", RADIUS)
 

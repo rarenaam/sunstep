@@ -49,6 +49,8 @@ const TRAILS := [
 	[Vector2(126.2, 44.2), Vector2(123.6, 50.0), Vector2(122.4, 57.0)]
 ]
 const LAND := preload("res://shaders/ground.gdshader")
+const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor", "wellspring"]
+const FAR_OFF := 30.0
 
 static var _isles: Array[SkyIsle] = []
 
@@ -80,8 +82,7 @@ static func isles() -> Array[SkyIsle]:
 	return _isles
 
 func build(wellspring: EssenceLand) -> void:
-	var finish := ShaderMaterial.new()
-	finish.shader = LAND
+	var finish := Surfaces.finish(LAND)
 	for isle in isles():
 		isle.build(self, wellspring.ground if isle.id == "wellspring" else finish)
 
@@ -239,24 +240,27 @@ static func vegetation_allowed(point: Vector2, clearance: float) -> bool:
 	return absf(height(point.x + 0.5, point.y) - height(point.x - 0.5, point.y)) < 0.85 \
 		and absf(height(point.x, point.y + 0.5) - height(point.x, point.y - 0.5)) < 0.85
 
-static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
+## What covers the ground here: meters to the edge of the nearest path and of the
+## water, both negative inside, meters to the cliff edge, and how much paving
+## the path has left.
+static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 	var point := Vector2(x, z)
+	var margin := isle.margin(point)
+	if not isle.id in WALKABLE:
+		return Color(FAR_OFF, clampf(river_edge(x, z), -FAR_OFF, FAR_OFF), margin, 0.0)
+	var path := trail_distance(point) + sin(x * 1.7 + z * 0.8) * 0.19 - 1.6
+	var village := point.distance_to(PLAZA)
+	path = minf(path, village - 4.9)
+	var paving := lerpf(0.42, 1.0, 1.0 - smoothstep(15.0, 34.0, village))
+	return Color(minf(path, FAR_OFF), clampf(river_edge(x, z), -FAR_OFF, FAR_OFF), margin, paving)
+
+## The green of the turf. Paths, sand and rock come from the shader.
+static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
 	var variation := 0.5 + 0.23 * sin(x * 0.27 + z * 0.16) + 0.17 * cos(z * 0.43 - x * 0.27)
-	var grass := Color("#588c49").lerp(Color("#84ad55"), variation)
+	var grass := Color("#5d7b44").lerp(Color("#8b9852"), variation)
 	var patches := smoothstep(0.26, 0.86, 0.50 + sin(x * 0.12 - z * 0.18) * 0.36)
-	grass = grass.lerp(Color("#5fa673"), patches * 0.40)
+	grass = grass.lerp(Color("#567b56"), patches * 0.40)
 	if isle.id == "forest" or isle.id == "ridge":
-		grass = grass.lerp(Color("#4f8a5c"), 0.40)
+		grass = grass.lerp(Color("#4a6848"), 0.45)
 	# Sunlit turf along the edges draws the outline of each island.
-	grass = grass.lerp(Color("#a9cd68"), (1.0 - smoothstep(0.3, 3.2, isle.margin(point))) * 0.62)
-	if isle.reach < 60.0 and not isle.id in ["willow", "forest", "ridge", "dawn", "wellspring"]:
-		return grass
-	var distance := trail_distance(point)
-	var wear := 1.0 - smoothstep(0.96, 2.25, distance + sin(x * 1.7 + z * 0.8) * 0.19)
-	wear = maxf(wear, 1.0 - smoothstep(4.0, 5.8, point.distance_to(PLAZA)))
-	var path := Color("#c39a68").lerp(Color("#e0ba86"), variation)
-	grass = grass.lerp(path, wear)
-	var edge := river_edge(x, z)
-	var sand := 1.0 - smoothstep(-0.2, 1.38, edge)
-	var wet_sand := Color("#a98f6d").lerp(Color("#dcc58d"), smoothstep(-1.3, 1.58, edge))
-	return grass.lerp(wet_sand, sand * 0.94)
+	return grass.lerp(Color("#a6aa66"), (1.0 - smoothstep(0.3, 3.2, isle.margin(Vector2(x, z)))) * 0.50)

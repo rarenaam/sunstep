@@ -1,10 +1,10 @@
 class_name PracticePlatform
 extends Node3D
 
-const STONES := [Color("#8e9390"), Color("#a6a298"), Color("#b4b1a1")]
+const STONES := [Color("#868b88", Surfaces.STONE), Color("#9c988e", Surfaces.STONE), Color("#a9a695", Surfaces.STONE)]
 
 @export var dimensions := Vector3(2.4, 0.62, 2.3)
-@export var cap_color := Color("#ded2a6")
+@export var cap_color := Color("#cdc196", Surfaces.STONE)
 @export var marker_color := Color("#bf714e")
 
 func _ready() -> void:

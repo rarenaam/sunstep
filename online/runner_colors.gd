@@ -40,6 +40,7 @@ static func _dye(original: ArrayMesh, hue: float) -> ArrayMesh:
 					colors[i] = Color.from_hsv(hue, shade.s * 0.92, shade.v)
 					break
 		arrays[Mesh.ARRAY_COLOR] = colors
-		dyed.add_surface_from_arrays(original.surface_get_primitive_type(surface), arrays)
+		dyed.add_surface_from_arrays(original.surface_get_primitive_type(surface), arrays, [],
+			OutfitFinish.lods(original, surface, colors.size()), OutfitFinish.FORMAT)
 		dyed.surface_set_material(surface, original.surface_get_material(surface))
 	return dyed

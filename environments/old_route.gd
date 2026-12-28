@@ -3,9 +3,9 @@ extends Node3D
 ## A forgotten trail out of the highland: worn paving, a broken arch, the last
 ## stones of a bridge and, on the far side, an anchor without a rift.
 
-const PALE := [Color("#d9d5c9"), Color("#c8c5bb"), Color("#e4e0d3"), Color("#bfbdb4")]
-const MOSS := Color("#8ea86c")
-const UNDERSIDE := Color("#8a849a")
+const PALE := [Color("#c6c1b3", Surfaces.STONE), Color("#b4b0a5", Surfaces.STONE), Color("#d2ccbc", Surfaces.STONE), Color("#a9a69c", Surfaces.STONE)]
+const MOSS := Color("#7f9a58", Surfaces.MOSS)
+const UNDERSIDE := Color("#837b8a", Surfaces.STONE)
 const DULL := Color("#46536b")
 const LIVING := Color("#7fe0ff")
 const RADIUS := 2.02
@@ -100,8 +100,7 @@ func _stones() -> void:
 			var shape := BoxShape3D.new()
 			shape.size = Vector3(1.62, size.y, 1.52)
 			WorldKit.collider(self, shape, top + Vector3.DOWN * size.y * 0.5).rotation.y = yaw
-		var turf := WorldKit.block(self, top + frame * Vector3(-0.24, -0.02, 0.20), Vector3(0.90, 0.07, 0.74), MOSS, 0.03)
-		turf.rotation.y = yaw + 0.3
+		WorldKit.moss(self, top + frame * Vector3(-0.24, 0.0, 0.20), Vector2(1.10, 0.92)).rotation.y = yaw + 0.3
 		# Rubble that never let go, and the light that holds it all up.
 		for j in 4:
 			var rubble := WorldKit.block(self, top + frame * Vector3((j % 2 - 0.5) * 0.72, -size.y - 0.22 - (j / 2) * 0.34, (j / 2 - 0.5) * 0.42), Vector3(0.86 - j * 0.13, 0.62, 0.78 - j * 0.10), UNDERSIDE.lightened(0.05 * j), 0.10)
@@ -164,7 +163,7 @@ func _inscription() -> void:
 		while x < 0.46:
 			var width := _random.randf_range(0.06, 0.17)
 			if _random.randf() < (0.80 if row < 2 else 0.35):
-				var groove := WorldKit.block(stone, Vector3(x + width * 0.5, 0.52 - row * 0.12, 0.168), Vector3(width, 0.045, 0.012), Color("#77787c"), 0.004)
+				var groove := WorldKit.block(stone, Vector3(x + width * 0.5, 0.52 - row * 0.12, 0.168), Vector3(width, 0.045, 0.012), Color("#5c5a58", Surfaces.STONE), 0.004)
 				groove.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			x += width + 0.05
 	var sheet := QuadMesh.new()

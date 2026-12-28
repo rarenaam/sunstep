@@ -70,6 +70,7 @@ func _make_sun() -> void:
 	display.mesh = _meshes[kind]
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_model.add_child(display)
+	Lamplight.hang(self, Vector3.ZERO, 0.0, 0.1, 0.36, TONES[kind]).by_day = true
 
 func _material(tint: Color) -> StandardMaterial3D:
 	var finish := StandardMaterial3D.new()
@@ -77,7 +78,7 @@ func _material(tint: Color) -> StandardMaterial3D:
 	finish.roughness = 0.38
 	finish.emission_enabled = true
 	finish.emission = tint
-	finish.emission_energy_multiplier = 0.24
+	finish.emission_energy_multiplier = 0.72
 	return finish
 
 func _on_body(body: Node3D) -> void:

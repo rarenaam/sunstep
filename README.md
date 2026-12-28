@@ -1,4 +1,4 @@
-# Sunskip 0.6
+# Sunskip 0.7
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs and training walls. Play alone or together with friends.
 
@@ -61,13 +61,23 @@ With friends you defend the same island together, and a bigger group meets more 
 
 Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and try the walls and Sky Gap in East Meadow. There are 17 collectible suns.
 
+### Picture and light
+
+Willow Run lies in the light of a late evening, with lanterns, wet flagstones and mist between the islands. Dawn Isle has a morning of its own, Wellspring a golden hour, and the sky above it darkens for as long as the Hollow are there.
+
+**Settings** has three choices for the picture:
+
+- **Picture quality**: Automatic starts high and steps down by itself when the game does not run smoothly. Low, Medium and High stay as you set them.
+- **Light**: Evening, or Bright day for clear midday light everywhere.
+- **Frames per second**: shows how smoothly the game runs, with the slowest frame next to it.
+
 ## Saves and testing
 
 The game saves automatically after progression. **Save progress** is also available on the pause screen. Progress and preferences live in Godot’s user data directory under `progress.json` and `settings.cfg`, with previous good generations saved to `.bak` files.
 
 To show **Development** on the pause screen, run `godot --path . -- --parkour-dev`. Development practice grants temporary access to abilities and leaves lifetime progress and records intact. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, and the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, and the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -80,6 +90,13 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
 - `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
 - `hollow/island_defense.gd` holds the rules of the attack: waves, crystals, how fast they drink and what a hit is worth. The numbers are at the top. `hollow_mind.gd` decides where they go, `hollow_creature.gd` builds and moves their bodies, and `ui/defense_panel.gd` shows it all on the screen.
+- `resources/moods/` holds the light of every place: sun, sky, clouds, haze, mist, lanterns and color grading. Open one in the inspector and change it, or make a new one. `environments/sky_mood.gd` says in `PLACES` which island gets which mood, and blends towards `null_night.tres` when the Hollow come.
+- Everything built shares one material, `shaders/crafted.gdshader`. The palettes at the top of each builder name color and surface together: `Color("#765849", Surfaces.WOOD)`. `environments/surfaces.gd` lists the surfaces.
+- `shaders/ground.gdshader` lays turf, paths, shores and cliffs over the islands. Where they go follows from the trails and streams in `valley_ground.gd`.
+- `environments/plant_forge.gd` makes the trees, bushes and rocks, `valley_vegetation.gd` plants them, and `meadow.gd` grows the grass around them. `Lamplight.hang()` puts a lantern light anywhere.
+- `systems/picture_quality.gd` holds the three quality levels: resolution, edge smoothing, shadows, and how far grass and leaves reach.
+- `tools/make_textures.py` draws every texture in `assets/textures/`. It needs Python with numpy and Pillow. Give it names, such as `python tools/make_textures.py bark turf`, to redo only those.
+- `characters/outfit_finish.gd` tells skin, hair and cloth apart by their color in the model.
 - `environments/wellspring.gd` builds the well and the five stones. `essence_land.gd` lets an island lose its color and get it back, and `sky_mood.gd` darkens the sky above it.
 - `characters/astral_mark.gd` puts the mark on a runner. All its forms are drawn in `shaders/astral_mark.gdshaderinc`, which the Field guide and the stone at the anchor use too.
 - `online/net_session.gd` runs the connection: who may join, who plays, and the reports that go around 20 times per second. `MAX_PLAYERS` sets the size of a game. The host's game also leads the attack on Wellspring and reports it 10 times per second. `remote_runner.gd` plays back other runners, and `host_tunnel.gd` starts and stops cloudflared.

@@ -6,6 +6,7 @@ const LIGHT := preload("res://shaders/rift.gdshader")
 
 var _finish := ShaderMaterial.new()
 var _shards := MeshInstance3D.new()
+var _light: Lamplight
 
 func _ready() -> void:
 	_finish.shader = LIGHT
@@ -27,12 +28,14 @@ func _ready() -> void:
 		var tilt := Basis.from_euler(Vector3(i * 1.3, turn, i * 0.7))
 		surface.append_from(splinter, 0, Transform3D(tilt, Vector3(cos(turn) * 1.35, 0.5 + fposmod(i * 1.37, 3.6), sin(turn) * 1.35)))
 	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color("#8fdcff")
+	glow.albedo_color = Color("#8fdcff") * 1.3
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	surface.set_material(glow)
 	_shards.mesh = surface.commit()
 	_shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shards)
+	_light = Lamplight.hang(self, Vector3(0.0, 2.1, 0.0), 2.6, 7.5, 0.0, Color("#3f9dff"))
+	_light.by_day = true
 
 func _process(delta: float) -> void:
 	_shards.rotate_y(delta * 0.5)
@@ -43,3 +46,4 @@ func surge() -> void:
 
 func _set_power(value: float) -> void:
 	_finish.set_shader_parameter("power", value)
+	_light.light_energy = _light.strength * value
