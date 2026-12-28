@@ -1,0 +1,50 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://characters/runner.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/runner_movement.tres" id="2"]
+[ext_resource type="Script" path="res://systems/stamina.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/runner_stamina.tres" id="4"]
+[ext_resource type="Script" path="res://characters/runner_stance.gd" id="5"]
+[ext_resource type="Script" path="res://characters/local_runner_input.gd" id="6"]
+[ext_resource type="Script" path="res://characters/runner_animator.gd" id="7"]
+[ext_resource type="PackedScene" path="res://assets/characters/runner.glb" id="8"]
+[ext_resource type="Script" path="res://systems/interaction_probe.gd" id="9"]
+[ext_resource type="Script" path="res://systems/runner_feedback.gd" id="10"]
+
+[sub_resource type="SphereShape3D" id="Sphere_probe"]
+radius = 0.42
+
+[node name="Runner" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1")
+tuning = ExtResource("2")
+
+[node name="Capsule" type="CollisionShape3D" parent="."]
+
+[node name="Stamina" type="Node" parent="."]
+script = ExtResource("3")
+tuning = ExtResource("4")
+
+[node name="Stance" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="LocalInput" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("7")
+outfit = ExtResource("8")
+
+[node name="InteractionProbe" type="Area3D" parent="."]
+position = Vector3(0, 0.82, 0)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+script = ExtResource("9")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractionProbe"]
+shape = SubResource("Sphere_probe")
+
+[node name="Feedback" type="Node3D" parent="."]
+script = ExtResource("10")

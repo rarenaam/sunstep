@@ -1,0 +1,11 @@
+.godot/
+*.tmp
+# Builds and the tunnel program
+/build/
+*.exe
+*.pck
+*.zip
+# Anything about your own server stays on your own computer
+settings.cfg
+server*.txt
+*.log

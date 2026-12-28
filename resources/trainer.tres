@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/trainer.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+role = "Parkour Trainer"
+speaker = "Marcus"
+message = "Start with the stone steps and work your way to the boardwalk. Link different moves before the combo timer runs out to build Mastery."
+color = Color(1, 0.68, 0.46, 1)
+outfit = ExtResource("2")
+idle_offset = 0.7

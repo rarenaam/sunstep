@@ -1,0 +1,77 @@
+# Sunskip 0.5
+
+Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs and training walls. Play alone or together with friends.
+
+## Play
+
+Download the newest `Sunskip-Windows` zip from **Releases** on the right side of the GitHub page, unpack it and start `Sunskip.exe`. It needs 64-bit Windows and nothing else.
+
+Windows may say that it does not know the program, because the game is not signed. Choose **More info** and then **Run anyway**.
+
+### With friends
+
+1. One player picks **Host a game**, then **Start hosting**. The first time, the game downloads cloudflared (55 MB), a free program from Cloudflare that gives the game an address on the internet. Nobody has to change a router or firewall.
+2. After about 20 seconds a code of a few words appears. Press **Copy the code** and send it to your friends.
+3. Friends pick **Join a friend**. A code they just copied is already filled in, so they only press **Join**.
+
+The host's game is the server: it has to stay open while the others play. Up to ten players fit in one game. Everyone keeps their own XP, suns and abilities. Pausing opens your menu but does not stop the world for the others. When a connection drops, the game keeps trying to get back in for more than a minute.
+
+Everybody needs the same version of the game. The version is at the bottom of the title screen.
+
+A code only works until the host stops. To use the same address every time, set up a tunnel of your own that forwards to `http://127.0.0.1:47624`, fill in its address under **Fixed address** on the host page, and choose a password. Friends then enter both only once.
+
+## Open the project
+
+Open `project.godot` in Godot 4.7 and press **F5**. **Tharser** waits beside the blue rift north of the spawn. He takes you to Dawn Isle, the tutorial island, and back again whenever you like. Five lessons there teach the basic moves: the stone steps, a low rail, the slide gate, the crouch gate and the boardwalk gap. **Marcus** at Trail School explains the ability paths. On Willow Run, cross Stonebridge in the Speed Run.
+
+Falling into the clouds costs nothing. You return to the last safe spot on land.
+
+| Input | Action |
+| --- | --- |
+| W, A, S, D | Move relative to the camera |
+| Mouse | Orbit |
+| Space | Jump, mantle a reachable ledge, or use a learned aerial move |
+| Left Shift | Sprint or hold while jumping alongside a wall after unlocking Wall Run |
+| Left Ctrl | Slide at speed |
+| C | Toggle crouch |
+| Left Alt | Precision walk |
+| Q | Dash once unlocked |
+| E | Interact or start a nearby trial |
+| P | Field guide with training, trial records, the mark and echoes |
+| R | Restart the current trial |
+| X | End a trial or bank a Freestyle medal |
+| Escape | Pause or go back |
+
+Run head-on toward a low rail to vault it. Press Space facing a taller ledge to mantle. When both aerial jumps are available, Space favors a nearby wall kick. Use another press near the apex of an ordinary jump to double jump.
+
+The blue mark in your neck lights up when you dash, double jump, kick off a wall or run along one, and it grows with every Trail Sun. It also changes shape: three suns and Tharser's five lessons wake it, and an Astral Initiate has found ten suns, two trial medals and the end of the old route. Each phase opens its abilities right away. **The mark** in the Field guide shows what the next one asks for.
+
+The village has a past that nobody likes to talk about. Ask Owen and Finn, follow the old paving north of the tarn, and tell Tharser what you found there. **Echoes** in the Field guide keeps everything you learn.
+
+Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and try the walls and Sky Gap in East Meadow. There are 17 collectible suns.
+
+## Saves and testing
+
+The game saves automatically after progression. **Save progress** is also available on the pause screen. Progress and preferences live in Godot’s user data directory under `progress.json` and `settings.cfg`, with previous good generations saved to `.bak` files.
+
+To show **Development** on the pause screen, run `godot --path . -- --parkour-dev`. Development practice grants temporary access to abilities and leaves lifetime progress and records intact. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
+
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, and the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+
+Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
+
+## Editing the project
+
+- Edit `resources/runner_movement.tres`, `resources/runner_stamina.tres`, and `resources/parkour_rules.tres`.
+- Open `scenes/main.tscn` for composition. World builders in `environments/` generate scenery and collision at load. `expansion_layout.gd` holds collection coordinates.
+- `environments/valley_ground.gd` holds the outline, height, trails and streams of every island. A new `SkyIsle` line there gives you terrain, collision, a rock underside and vegetation.
+- `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
+- `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
+- `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
+- `characters/astral_mark.gd` puts the mark on a runner. All its forms are drawn in `shaders/astral_mark.gdshaderinc`, which the Field guide and the stone at the anchor use too.
+- `online/net_session.gd` runs the connection: who may join, who plays, and the reports that go around 20 times per second. `MAX_PLAYERS` sets the size of a game. `remote_runner.gd` plays back other runners, and `host_tunnel.gd` starts and stops cloudflared.
+- Raise `config/version` in the project settings with every release. Games with different versions refuse to connect.
+- `ui/online_menu.gd` holds the title screen and the pages for playing together.
+- `challenges/willow_trials.gd` configures the three introductory trials. New routes use `ChallengeRoute` Resources.
+- The character meshes and the WAVs import directly. Node.js is useful for regenerating the first four and the sounds from the authoring scripts in `tools/`. `tools/tharser_game.py` turns the Tharser sculpt into `tharser.glb` with Blender.
+- **Windows Desktop** is the included x86-64 export preset. Install the export templates that match your Godot version to make a local build.

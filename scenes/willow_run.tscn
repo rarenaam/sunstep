@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://environments/willow_run.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/willow_sky.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("2")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Day"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.74, 0.84, 1.0, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.52
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.76, 0.875, 0.95, 1)
+fog_light_energy = 1.0
+fog_density = 0.0015
+fog_height = -14.0
+fog_height_density = 0.021
+fog_sky_affect = 0.0
+
+[node name="WillowRun" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Spawn" type="Marker3D" parent="."]
+position = Vector3(-6.15, 0.5, 11.6)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Day")
+
+[node name="AfternoonSun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -39, 0)
+light_color = Color(1, 0.915, 0.78, 1)
+light_energy = 0.66
+shadow_enabled = true
+shadow_bias = 0.12
+shadow_normal_bias = 1.4
+shadow_blur = 1.9
+directional_shadow_max_distance = 72.0
+directional_shadow_split_1 = 0.135
+directional_shadow_split_2 = 0.32
+directional_shadow_split_3 = 0.60
+directional_shadow_blend_splits = true

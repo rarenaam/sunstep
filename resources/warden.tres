@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/tharser.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+role = "Soldier of the Upper"
+speaker = "Tharser"
+message = "The rift to Dawn Isle is open. Step through when you are ready."
+color = Color(0.47, 0.86, 1, 1)
+outfit = ExtResource("2")
+idle_offset = 1.4

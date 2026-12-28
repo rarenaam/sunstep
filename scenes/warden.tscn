@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://characters/trail_npc.gd" id="1"]
+[ext_resource type="Script" path="res://characters/warden_animator.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/interaction_target.tscn" id="3"]
+[ext_resource type="Resource" path="res://resources/warden.tres" id="4"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.52
+height = 2.6
+
+[node name="Tharser" type="Node3D"]
+script = ExtResource("1")
+profile = ExtResource("4")
+name_range = 8.5
+
+[node name="Animator" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="InteractionTarget" parent="." instance=ExtResource("3")]
+reach = 2.9
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 1.3, 0)
+shape = SubResource("Body")
+
+[node name="Role" type="Label3D" parent="."]
+position = Vector3(0, 3.12, 0)
+visible = false
+billboard = 1
+pixel_size = 0.0040
+font_size = 42
+outline_size = 7
+render_priority = 2
