@@ -1,0 +1,45 @@
+class_name SkyRift
+extends Node3D
+## Tharser's crack in time, with splinters of sky stone circling it.
+
+const LIGHT := preload("res://shaders/rift.gdshader")
+
+var _finish := ShaderMaterial.new()
+var _shards := MeshInstance3D.new()
+
+func _ready() -> void:
+	_finish.shader = LIGHT
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(2.9, 4.4)
+	sheet.material = _finish
+	var crack := MeshInstance3D.new()
+	crack.mesh = sheet
+	crack.position.y = 2.25
+	crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	crack.extra_cull_margin = 1.5
+	add_child(crack)
+
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var splinter := WorldKit.beveled_mesh(Vector3(0.16, 0.34, 0.13), 0.05)
+	for i in 9:
+		var turn := i * TAU / 9.0
+		var tilt := Basis.from_euler(Vector3(i * 1.3, turn, i * 0.7))
+		surface.append_from(splinter, 0, Transform3D(tilt, Vector3(cos(turn) * 1.35, 0.5 + fposmod(i * 1.37, 3.6), sin(turn) * 1.35)))
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("#8fdcff")
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	surface.set_material(glow)
+	_shards.mesh = surface.commit()
+	_shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shards)
+
+func _process(delta: float) -> void:
+	_shards.rotate_y(delta * 0.5)
+
+func surge() -> void:
+	var wave := create_tween()
+	wave.tween_method(_set_power, 3.0, 1.0, 1.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+func _set_power(value: float) -> void:
+	_finish.set_shader_parameter("power", value)

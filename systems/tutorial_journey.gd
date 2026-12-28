@@ -1,0 +1,199 @@
+class_name TutorialJourney
+extends Node3D
+## Tharser, his rift and the lessons on Dawn Isle. One guide travels along with
+## the runner, so he is always waiting on the island where you are.
+
+signal moved(at_school: bool)
+signal lesson_learned(id: String, count: int)
+signal finished
+
+const GUIDE := preload("res://scenes/warden.tscn")
+const LESSONS := {
+	"steps": ["Cross the six stone steps", "SPACE  Jump"],
+	"vault": ["Vault a low rail", "Run straight at it"],
+	"slide": ["Slide under the low gate", "SHIFT + CTRL"],
+	"crouch": ["Sneak below the crouch gate", "C  Crouch"],
+	"gap": ["Leap the boardwalk gap", "SHIFT + SPACE"]
+}
+const REWARD := 30
+const STEPS := [Vector2(-10.20, -4.7), Vector2(-10.34, -8.1), Vector2(-10.07, -11.9),
+	Vector2(-10.58, -16.0), Vector2(-10.21, -20.3), Vector2(-10.38, -24.2)]
+
+var at_school := false
+var travelling := false
+var guide: TrailNPC
+var _rift := SkyRift.new()
+var _player: SunskipRunner
+var _camera: FollowCamera
+var _progress: ParkourProgress
+var _hud: GameHUD
+var _home := Vector3.ZERO
+var _steps := {}
+var _gap_side := 0
+
+func setup(player: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, hud: GameHUD) -> void:
+	_player = player
+	_camera = camera
+	_progress = progress
+	_hud = hud
+	_home = player.spawn
+	guide = GUIDE.instantiate() as TrailNPC
+	guide.watcher = player
+	add_child(guide)
+	_rift.name = "Rift"
+	add_child(_rift)
+	_player.parkour_action.connect(func(id: String) -> void:
+		if id == "vault":
+			_learn("vault"))
+	_settle()
+
+func talk() -> void:
+	if at_school:
+		_talk_school()
+	elif _progress.story.has("anchor") and not _progress.story.has("tharser_gate"):
+		_say("You are quiet. Something is on your mind.",
+			[["I found an anchor without a rift", _tell_gate], ["Return to Dawn Isle", travel], ["It is nothing", _hud.close_dialogue]])
+	elif _progress.tutorial_done():
+		_say(_praise(), [["Return to Dawn Isle", travel], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]])
+	elif _progress.lessons.is_empty() and not _progress.met_guide:
+		_progress.meet_guide()
+		_say("Easy. Look at my neck. You know that blue mark, because you were born with the same one. That makes us the same kind.\n\nI am Tharser.",
+			[["Why am I here?", _tell_upper], ["Step through the rift", travel], ["Not now", _hud.close_dialogue]])
+	else:
+		_say("Dawn Isle lies beyond this rift. Learn how to move there first. The monsters will not wait while you find your feet.",
+			[["Step through the rift", travel], ["Why am I here?", _tell_upper], ["What is this mark?", _tell_mark], ["Not now", _hud.close_dialogue]])
+
+## He starts as a trainer and speaks to you more and more as his equal.
+func _praise() -> String:
+	match _progress.phase:
+		1:
+			return "You move like one of us now. Your mark is still asleep, though. Look for the golden suns: each one feeds it, and three are enough to wake it."
+		2:
+			return "Your mark has woken. I felt it before I saw you.\n\nThe rift to Dawn Isle stays open, should you want to sharpen your steps."
+	return "Look at you. The air makes room when you move. We call that an initiate.\n\nI came here to train a recruit. It is good to have company."
+
+func _tell_upper() -> void:
+	_say("Before you were born, the UPPER chose you. They made us soldiers, to guard living worlds against the monsters that hunt them.\n\nTime stands still at home. Help us, and you return to the moment you left, far stronger and without a second lost.",
+		[["Step through the rift", travel], ["What kind of monsters?", _tell_hollow], ["I need a moment", _hud.close_dialogue]])
+
+func _tell_hollow() -> void:
+	_say("We call them the Hollow. Where they come from there is no Essence at all, so they drink it from living worlds, until those worlds fall apart.\n\nThey have not been seen here since this one broke. That does not mean they forgot it.",
+		[["Step through the rift", travel], ["I will be ready", _hud.close_dialogue]])
+
+func _tell_mark() -> void:
+	_say("It ties you to the Astral Realm. A newborn can bear only a little of that, so it began as a dot. The more your body can take, the more the mark lets through.\n\nThat is what you feel when you dash. And that is why it lights up.",
+		[["How strong can it get?", _tell_limit], ["Step through the rift", travel], ["I see", _hud.close_dialogue]])
+
+func _tell_limit() -> void:
+	_say("Some of us became gods.\n\nThey offered me a seat as well. I stayed a soldier. My work is not done.",
+		[["Then we finish it together", _hud.close_dialogue]])
+
+func _tell_gate() -> void:
+	if _progress.remember("tharser_gate"):
+		_hud.on_echo("tharser_gate")
+	_say("An anchor? Here?\n\nThey gave me a list of every gate the UPPER opened on these islands. There is nothing in the north on it.",
+		[["Our mark is on the stone, broken", _tell_broken], ["Who would leave it out?", _tell_doubt], ["Never mind", _hud.close_dialogue]])
+
+func _tell_broken() -> void:
+	_say("Broken?\n\nA mark does not break by accident. Keep this between the two of us until I know more.",
+		[["Who would leave it off your list?", _tell_doubt], ["I will", _hud.close_dialogue]])
+
+func _tell_doubt() -> void:
+	_say("I do not know. And I do not like that I do not know.\n\nKeep running. I will ask my questions in places where you cannot go yet.",
+		[["Be careful", _hud.close_dialogue]])
+
+## Marks answer each other. From 0 far away to 1 beside him.
+func resonance() -> float:
+	return 1.0 - smoothstep(1.8, 6.5, _player.global_position.distance_to(guide.global_position))
+
+func _talk_school() -> void:
+	var count := _progress.lessons.size()
+	if _progress.tutorial_done():
+		_say("Five lessons, and you carried every one of them. The mark chose well.\n\nWillow Run is waiting. The islands beyond it will ask more of you.",
+			[["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]])
+	elif count == 0:
+		_say("This is Trail School. Five lessons: steps, rails, the low gate, the crouch gate and the gap in the boardwalk.\n\nMarcus knows every trick here. Fall off, and I will bring you back.",
+			[["Start training", _hud.close_dialogue], ["Return to Willow Run", travel]])
+	else:
+		var next := next_lesson()
+		_say("%d of %d lessons done. Your next one: %s." % [count, LESSONS.size(), str(LESSONS[next][0]).to_lower()],
+			[["Keep training", _hud.close_dialogue], ["Return to Willow Run", travel]])
+
+func _say(text: String, choices: Array) -> void:
+	_hud.show_dialogue(guide.target, text, choices)
+
+func next_lesson() -> String:
+	for id: String in LESSONS:
+		if not _progress.lessons.has(id):
+			return id
+	return ""
+
+func travel() -> void:
+	if travelling:
+		return
+	travelling = true
+	_rift.surge()
+	_hud.play_travel()
+	_hud.flash(Color("#dff6ff"), 0.38, _arrive)
+
+func _arrive() -> void:
+	at_school = not at_school
+	_steps.clear()
+	_gap_side = 0
+	moved.emit(at_school)
+	var arrival := _home
+	var facing := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_camera.start_yaw))
+	if at_school:
+		arrival = ExpansionLayout.school(ExpansionLayout.ARRIVAL_SCHOOL, 0.14)
+		facing = Vector3(-0.12, 0.0, -1.0).normalized()
+	_player.spawn = arrival
+	_player.place_at(arrival, atan2(-facing.x, -facing.z))
+	_camera.face(facing)
+	_settle()
+	_rift.surge()
+	travelling = false
+
+func _settle() -> void:
+	var spot := ExpansionLayout.school(ExpansionLayout.RIFT_SCHOOL) if at_school else ExpansionLayout.ground(ExpansionLayout.RIFT_MAIN)
+	var toward := (_player.spawn - spot) * Vector3(1, 0, 1)
+	var beside := toward.normalized() * 1.25 + toward.normalized().cross(Vector3.UP) * -1.35
+	_rift.position = spot
+	var stand := Vector2(spot.x + beside.x, spot.z + beside.z)
+	guide.position = ExpansionLayout.ground(stand)
+	guide.set_rest(atan2(-toward.x, -toward.z))
+
+func _physics_process(_delta: float) -> void:
+	if not at_school or _progress.tutorial_done() or not is_instance_valid(_player):
+		return
+	var at := _player.global_position - ValleyGround.DAWN_ORIGIN
+	var grounded := _player.is_on_floor()
+	match _player.stance.kind:
+		RunnerStance.Kind.SLIDE:
+			if absf(at.x + 2.8) < 1.6 and absf(at.z + 14.4) < 0.8:
+				_learn("slide")
+		RunnerStance.Kind.CROUCH:
+			if absf(at.x + 2.8) < 1.4 and absf(at.z + 24.6) < 0.5:
+				_learn("crouch")
+	if not grounded:
+		return
+	if at.y > 0.55:
+		for i in STEPS.size():
+			if Vector2(at.x, at.z).distance_to(STEPS[i]) < 1.35 and not _steps.has(i):
+				_steps[i] = true
+				if _steps.size() == STEPS.size():
+					_learn("steps")
+	# Jumping the gap counts from either side, as long as no foot touches grass.
+	var side := 0
+	if at.y > 1.2 and absf(at.x + 19.1) < 1.6:
+		side = 1 if at.z > -24.95 else (2 if at.z < -26.5 else 0)
+	if side != 0 and _gap_side != 0 and side != _gap_side:
+		_learn("gap")
+	_gap_side = side
+
+func _learn(id: String) -> void:
+	if not at_school or not _progress.learn(id):
+		return
+	lesson_learned.emit(id, _progress.lessons.size())
+	if _progress.tutorial_done():
+		_progress.reward(REWARD)
+		finished.emit()

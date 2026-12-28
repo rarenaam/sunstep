@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/keeper.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+role = "Shopkeeper"
+speaker = "Owen"
+message = "Look up at the village roofs. See those golden sunbursts? Each one you find earns you Mastery XP.\n\nI'm still setting up the stall. Take a look around the riverside while you're here."
+color = Color(1, 0.79, 0.49, 1)
+outfit = ExtResource("2")
+idle_offset = 2.5

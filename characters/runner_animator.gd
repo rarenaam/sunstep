@@ -1,0 +1,305 @@
+class_name RunnerAnimator
+extends Node3D
+
+enum Clip { IDLE, WALK, RUN, SPRINT, JUMP, FALL, LAND, CROUCH, CROUCH_WALK, SLIDE,
+	VAULT, MANTLE, WALL_RUN, WALL_JUMP, DOUBLE_JUMP, DASH, LAND_HARD }
+
+const BONES := [
+	"Pelvis", "Spine", "Chest", "Head",
+	"UpperArm.L", "Forearm.L", "Hand.L", "UpperArm.R", "Forearm.R", "Hand.R",
+	"Thigh.L", "Shin.L", "Foot.L", "Thigh.R", "Shin.R", "Foot.R"
+]
+const GAITS := [Clip.WALK, Clip.RUN, Clip.SPRINT]
+const THIGH := 0.365
+const SHIN := 0.345
+
+@export var outfit: PackedScene
+@export var idle_offset := 0.0
+@export var pose_response := 15.0
+
+var active_clip := Clip.IDLE
+var model: Node3D
+var skeleton: Skeleton3D
+var _bones := PackedInt32Array()
+var _angles: Array[Vector3] = []
+var _root_offset := Vector3.ZERO
+var _blended_root := Vector3.ZERO
+var _time := 0.0
+var _stride := 0.0
+var footfalls := 0
+var _pose_age := 0.0
+var _last_clip := Clip.IDLE
+var _landing_left := 0.0
+var _landing_strength := 0.0
+var _landing_duration := 0.25
+var _hard_landing := false
+var _lean := 0.0
+var _bank := 0.0
+
+func _ready() -> void:
+	if outfit == null:
+		return
+	model = outfit.instantiate()
+	add_child(model)
+	skeleton = _find_rig(model)
+	if skeleton == null:
+		push_error("Character outfit is missing its Skeleton3D.")
+		return
+	_show_vertex_colors()
+	for bone_name in BONES:
+		_bones.append(skeleton.find_bone(bone_name))
+		_angles.append(Vector3.ZERO)
+
+func _show_vertex_colors() -> void:
+	# The outfits store their colors per vertex. Godot 4.7 imports them with
+	# vertex colors switched off, which renders every character white.
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		for surface in mesh.get_surface_count():
+			var material := mesh.surface_get_material(surface) as BaseMaterial3D
+			if material != null:
+				material.vertex_color_use_as_albedo = true
+
+func mark_landing(impact: float, hard := false) -> void:
+	_hard_landing = hard
+	_landing_duration = 0.34 if hard else 0.25
+	_landing_left = _landing_duration
+	_landing_strength = clampf(impact / 10.0, 0.32, 1.28)
+
+func clear_reaction() -> void:
+	_landing_left = 0.0
+
+func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: float,
+		fraction := 0.0, wall_side := 0.0) -> void:
+	if skeleton == null:
+		return
+	_time += delta
+	_landing_left = maxf(0.0, _landing_left - delta)
+	active_clip = clip
+	if clip in [Clip.IDLE, Clip.WALK, Clip.RUN, Clip.SPRINT] and _landing_left > 0.0:
+		active_clip = Clip.LAND_HARD if _hard_landing else Clip.LAND
+
+	var half := int(_stride * 2.0)
+	_stride = fposmod(_stride + delta * _cadence(speed), 1.0)
+	if int(_stride * 2.0) != half:
+		footfalls += 1
+	_root_offset = Vector3.ZERO
+	_angles.fill(Vector3.ZERO)
+	_lean = lerpf(_lean, clampf(acceleration * 0.009, -0.07, 0.12), 1.0 - exp(-7.0 * delta))
+	_bank = lerpf(_bank, clampf(turn * 0.28, -0.22, 0.22), 1.0 - exp(-9.0 * delta))
+
+	match active_clip:
+		Clip.IDLE:
+			_idle()
+		Clip.WALK:
+			_gait(speed, 0.12, 0.35, 0.09, false)
+		Clip.RUN:
+			_gait(speed, 0.22, 0.78, 0.20, false)
+		Clip.SPRINT:
+			_gait(speed, 0.36, 1.08, 0.29, false)
+		Clip.JUMP, Clip.FALL:
+			_air(active_clip == Clip.JUMP)
+		Clip.LAND, Clip.LAND_HARD:
+			_landing(speed)
+		Clip.CROUCH, Clip.CROUCH_WALK:
+			_gait(speed, 0.49, 0.28, 0.09, true)
+		Clip.SLIDE:
+			_slide()
+		Clip.VAULT, Clip.MANTLE:
+			_climb(fraction, active_clip == Clip.VAULT)
+		Clip.WALL_RUN:
+			_wall_stride(speed, wall_side)
+		Clip.WALL_JUMP, Clip.DOUBLE_JUMP:
+			_rebound(active_clip == Clip.WALL_JUMP)
+		Clip.DASH:
+			_dash(fraction)
+
+	# Ease into a new pose, then follow the stride closely. A constant slow blend
+	# shortens every step and makes the feet skate.
+	if active_clip != _last_clip:
+		if not (active_clip in GAITS and _last_clip in GAITS):
+			_pose_age = 0.0
+		_last_clip = active_clip
+	_pose_age += delta
+	var response := pose_response
+	if active_clip in GAITS:
+		response = lerpf(pose_response, 60.0, smoothstep(0.05, 0.28, _pose_age))
+	var blend := 1.0 - exp(-response * delta)
+	if active_clip in [Clip.SLIDE, Clip.LAND, Clip.LAND_HARD, Clip.JUMP, Clip.VAULT,
+			Clip.MANTLE, Clip.WALL_JUMP, Clip.DOUBLE_JUMP, Clip.DASH]:
+		blend = 1.0 - exp(-maxf(pose_response, 23.0) * delta)
+	_blended_root = _blended_root.lerp(_root_offset, blend)
+	for index in _bones.size():
+		var bone := _bones[index]
+		if bone >= 0:
+			var rotation := Quaternion.from_euler(_angles[index])
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(rotation, blend))
+	var pelvis := _bones[0]
+	if pelvis >= 0:
+		skeleton.set_bone_pose_position(pelvis, skeleton.get_bone_rest(pelvis).origin + _blended_root)
+
+func _idle() -> void:
+	var breath := sin((_time + idle_offset) * 2.45)
+	var weight_shift := sin((_time + idle_offset) * 1.07)
+	_gait(0.0, 0.025, 0.0, 0.0, false)
+	_root_offset.y = -0.011 + breath * 0.006
+	_leg(0, 0.022, 0.13, 0.0)
+	_leg(1, -0.014, 0.13, 0.0)
+	_angles[1].z = weight_shift * 0.045
+	_angles[2].x = breath * 0.027
+	_angles[3] = Vector3(-0.02 + breath * 0.024, weight_shift * 0.12, -weight_shift * 0.036)
+	_angles[5].x = 0.16 + breath * 0.06
+	_angles[8].x = 0.19 - breath * 0.05
+
+## Part of the stride a foot spends on the ground: long steps at a walk, short
+## contacts with a floating phase at a sprint.
+func _contact(speed: float) -> float:
+	return lerpf(0.56, 0.34, clampf((speed - 1.0) / 6.0, 0.0, 1.0))
+
+func _reach(speed: float) -> float:
+	return minf(0.17 + speed * 0.055, 0.52)
+
+## Strides per second that keep a planted foot close to the ground speed.
+func _cadence(speed: float) -> float:
+	var matching := speed * _contact(speed) / (2.0 * _reach(speed))
+	return clampf(matching, 0.70, 1.35 + speed * 0.12)
+
+func _gait(speed: float, lean: float, arm_swing: float, lift: float, crouched: bool, drop := 0.0) -> void:
+	var moving := speed > 0.14
+	var cycle := _stride * TAU
+	var contact := _contact(speed)
+	# The body is lowest over a planted foot and highest between two steps.
+	var bounce := cos((_stride - contact * 0.5 - 0.25) * TAU * 2.0) if moving else 0.0
+	_root_offset.y = -0.39 if crouched else -0.035 - minf(speed * 0.008, 0.07)
+	_root_offset.y += bounce * (0.018 if crouched else minf(speed * 0.006, 0.042))
+	_root_offset.y -= drop
+	_angles[1] = Vector3(-lean * 0.72 - _lean, sin(cycle) * arm_swing * 0.12, _bank * 0.7)
+	_angles[2] = Vector3(-lean * (1.10 if crouched else 0.52), -sin(cycle) * arm_swing * 0.10, _bank * 0.3)
+	_angles[3] = Vector3(lean * 0.42, 0.0, -_bank * 0.70)
+
+	var reach := _reach(speed)
+	if crouched:
+		reach = minf(reach, 0.29)
+	for side in 2:
+		var arm := 4 + side * 3
+		var sway := sin(cycle + side * PI)
+		var sign_side := -1.0 if side == 0 else 1.0
+		_angles[arm] = Vector3(-sway * arm_swing + (0.20 if crouched else 0.0), 0.0, sign_side * 0.09)
+		_angles[arm + 1].x = (0.20 + arm_swing * 0.62) + arm_swing * (1.0 - sway) * 0.28
+
+		var ankle_forward := 0.18 if crouched else 0.015
+		var ankle_rise := 0.0
+		if moving:
+			var phase := fposmod(_stride + side * 0.5, 1.0)
+			if phase < contact:
+				ankle_forward += lerpf(reach, -reach, phase / contact)
+			else:
+				var swing := (phase - contact) / (1.0 - contact)
+				ankle_forward += lerpf(-reach, reach, smoothstep(0.0, 1.0, swing))
+				ankle_rise = sin(swing * PI) * lift
+		_leg(side, ankle_forward, 0.13 + ankle_rise, 0.0)
+
+func _air(rising: bool) -> void:
+	_root_offset.y = -0.085 if rising else -0.04
+	_angles[1].x = -0.27 if rising else -0.08
+	_angles[2].x = -0.13 if rising else 0.10
+	_angles[3].x = 0.07
+	_angles[4] = Vector3(0.57 if rising else 0.16, 0.0, -0.33 if rising else -0.60)
+	_angles[7] = Vector3(-0.42 if rising else 0.28, 0.0, 0.32 if rising else 0.64)
+	_angles[5].x = 0.79 if rising else 0.31
+	_angles[8].x = 0.70 if rising else 0.42
+	_leg(0, 0.41 if rising else 0.19, 0.44 if rising else 0.26, -0.18)
+	_leg(1, -0.17 if rising else -0.05, 0.30 if rising else 0.16, 0.12)
+
+func _landing(speed: float) -> void:
+	var compression := sin(clampf(_landing_left / _landing_duration, 0.0, 1.0) * PI) * _landing_strength
+	# A moving runner absorbs the landing in stride. Only a standing one plants
+	# both feet.
+	var running := clampf(speed / 6.0, 0.0, 1.0)
+	_gait(speed, 0.18, lerpf(0.44, 0.82, running), lerpf(0.11, 0.18, running), false, 0.22 * compression)
+	_angles[1].x -= 0.27 * compression
+	_angles[2].x -= 0.18 * compression
+	if _hard_landing:
+		_angles[4].x += compression * 0.43
+		_angles[7].x += compression * 0.31
+	if speed < 1.6:
+		_leg(0, 0.16, 0.13, 0.0)
+		_leg(1, -0.17, 0.13, 0.0)
+
+func _slide() -> void:
+	_root_offset.y = -0.59
+	_angles[1].x = 0.91
+	_angles[2].x = 0.42
+	_angles[3].x = -0.97
+	_angles[1].z = _bank * 0.38 + sin(_time * 9.0) * 0.026
+	_angles[4] = Vector3(-0.52, 0.0, -0.62)
+	_angles[7] = Vector3(-0.61, 0.0, 0.49)
+	_angles[5].x = 0.20
+	_angles[8].x = 0.35
+	_leg(0, 0.65, 0.13, 0.04)
+	_leg(1, 0.46, 0.15, 0.18)
+
+func _climb(fraction: float, vault: bool) -> void:
+	var lift := sin(fraction * PI)
+	var reach := 1.0 - smoothstep(0.52, 1.0, fraction)
+	_root_offset = Vector3(0, -0.08 - lift * 0.27, 0.0)
+	_angles[1].x = -(0.44 if vault else 0.25) * reach
+	_angles[2] = Vector3(-0.15 * lift, 0.16 * lift if vault else 0.0, 0.0)
+	_angles[3].x = 0.2 * reach
+	_angles[4] = Vector3((1.22 if vault else 1.74) * reach, 0.0, -0.17)
+	_angles[7] = Vector3((0.52 if vault else 1.63) * reach, 0.0, 0.22)
+	_angles[5].x = 0.21 + 0.80 * lift
+	_angles[8].x = 0.24 + 0.76 * lift
+	_leg(0, 0.13 + lift * 0.39, 0.13 + lift * 0.24, -0.09)
+	_leg(1, -0.18 + lift * 0.38, 0.13 + lift * 0.37, 0.04)
+
+func _wall_stride(speed: float, side: float) -> void:
+	_gait(speed, 0.29, 0.87, 0.24, false)
+	_angles[1].z += side * 0.25
+	_angles[2].z += side * 0.12
+	_angles[3].z -= side * 0.18
+	var contact_arm := 7 if side > 0.0 else 4
+	_angles[contact_arm].z = side * 0.89
+	_angles[contact_arm].x *= 0.42
+
+func _rebound(wall: bool) -> void:
+	_air(true)
+	_root_offset.y = -0.15
+	_angles[2].y = 0.31 if wall else -0.08
+	_angles[4].x = 1.03 if wall else 0.31
+	_angles[7].x = -0.42 if wall else 0.87
+	_leg(0, 0.40, 0.49, -0.09)
+	_leg(1, -0.28 if wall else 0.24, 0.34, 0.06)
+
+func _dash(fraction: float) -> void:
+	var extension := sin(fraction * PI)
+	_root_offset.y = -0.16
+	_angles[1].x = -0.51 - 0.25 * extension
+	_angles[2].x = -0.19
+	_angles[3].x = 0.23
+	_angles[4] = Vector3(-0.29, 0.0, -0.18)
+	_angles[7] = Vector3(0.56, 0.0, 0.15)
+	_angles[5].x = 0.79
+	_angles[8].x = 1.03
+	_leg(0, 0.37, 0.23 + extension * 0.14, 0.0)
+	_leg(1, -0.45, 0.19, 0.15)
+
+func _leg(side: int, forward: float, ankle_height: float, toe: float) -> void:
+	var hip := 10 + side * 3
+	var down := maxf(0.035, 0.84 + _root_offset.y - ankle_height)
+	var span := clampf(Vector2(forward, down).length(), 0.09, THIGH + SHIN - 0.004)
+	var femur := acos(clampf((THIGH * THIGH + span * span - SHIN * SHIN) / (2.0 * THIGH * span), -1.0, 1.0))
+	var knee := acos(clampf((THIGH * THIGH + SHIN * SHIN - span * span) / (2.0 * THIGH * SHIN), -1.0, 1.0)) - PI
+	var thigh := atan2(forward, down) + femur
+	_angles[hip].x = thigh
+	_angles[hip + 1].x = knee
+	_angles[hip + 2].x = -thigh - knee + toe
+
+func _find_rig(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_rig(child)
+		if found != null:
+			return found
+	return null

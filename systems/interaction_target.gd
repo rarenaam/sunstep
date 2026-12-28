@@ -1,0 +1,20 @@
+class_name InteractionTarget
+extends Area3D
+
+signal activated(actor: Node3D)
+
+@export var title := "Interact"
+@export var speaker := ""
+@export_multiline var message := ""
+@export var accent := Color("#f4bb74")
+@export_range(0.5, 6.0) var reach := 2.45
+@export var enabled := true
+
+func _ready() -> void:
+	var shape := SphereShape3D.new()
+	shape.radius = reach
+	$Reach.shape = shape
+
+func interact(actor: Node3D) -> void:
+	if enabled:
+		activated.emit(actor)
