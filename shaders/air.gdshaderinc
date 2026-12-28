@@ -15,6 +15,8 @@ global uniform vec3 haze_traits;
 global uniform float dampness;
 // How bright lanterns and windows burn, from 0 to 1.
 global uniform float lamp_glow;
+// How much flowers and fireflies shine by themselves, from 0 to 1.
+global uniform float night_glow;
 // Seconds, for the sky: TIME would redraw its reflections every frame.
 global uniform float air_time;
 

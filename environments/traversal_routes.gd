@@ -17,7 +17,7 @@ const BRASS := Color("#f2c774", Surfaces.METAL)
 func build() -> void:
 	_forest()
 	_brook()
-	_east_training()
+	_circuit()
 	_sky_bridges()
 	WorldKit.bake_blocks(self)
 
@@ -98,38 +98,41 @@ func _brook() -> void:
 		WorldKit.beam(self,Vector3(x-4.6,1.03,z+side*1.14),Vector3(x+4.6,1.03,z+side*1.14),.09,.10,PLANK)
 	_sign("REED BRIDGE", "EAST MEADOW", Vector2(a.x-.55,z+1.67), 2.03)
 
-func _east_training() -> void:
-	_sign("MEADOW CIRCUIT", "VAULTS   /   WALLS   /   HIGH ROUTE", Vector2(34.1,6.4), 2.64)
-	for pair: Vector2 in [Vector2(33.9,8.35),Vector2(33.9,11.3)]:
-		WorldKit.vault_rail(self, ExpansionLayout.ground(pair,0.54), 2.23, CORAL)
-	var y := ExpansionLayout.ground(Vector2(36.6,18.75)).y
-	for x in [36.6,41.25]:
-		var at := Vector3(x,y+1.76,18.75)
+## Everything here is placed from the middle of Gale Meadow.
+func _circuit() -> void:
+	# These two are read by whoever comes over the bridge.
+	_circuit_sign("GALE CIRCUIT", "VAULTS   /   WALLS   /   HIGH ROUTE", Vector2(-9.6,-13.4), 2.64).rotation.y = PI
+	for pair: Vector2 in [Vector2(-12.1,-10.15),Vector2(-12.1,-7.2)]:
+		WorldKit.vault_rail(self, ExpansionLayout.circuit(pair,0.54), 2.23, CORAL)
+	var middle := ValleyGround.GALE
+	var y := ExpansionLayout.circuit(Vector2(-9.4,0.25)).y
+	for local_x in [-9.4,-4.75]:
+		var x: float = middle.x + local_x
+		var at := Vector3(x,y+1.76,middle.y+.25)
 		WorldKit.block(self,at,Vector3(.84,3.88,11.4), MINT.darkened(.19),.08,true)
 		for i in 7:
-			var z := 13.62+i*1.71
+			var z := middle.y-4.88+i*1.71
 			WorldKit.block(self,Vector3(x,y+3.696,z),Vector3(1.14,.18,1.66), TIMBER,.039,true)
 			if i in [0,6]:
 				WorldKit.block(self,Vector3(x,y+1.62,z),Vector3(1.09,3.29,.29),CAPSTONE,.047)
 		for side in [-1,1]:
-			WorldKit.block(self,Vector3(x+side*.435,y+.72,18.75),Vector3(.035,.13,10.70), CORAL,.008)
-			WorldKit.block(self,Vector3(x+side*.435,y+2.55,18.75),Vector3(.035,.079,10.70), LIGHT,.008)
-	var wall_mark := _sign("WALL RUN", "SHIFT + SPACE",Vector2(39.1,11.21), 1.70)
-	wall_mark.rotation.y = PI
-	_sign("WALL KICK", "SPACE AGAIN IN THE AIR",Vector2(38.1,26.8), 2.13)
+			WorldKit.block(self,Vector3(x+side*.435,y+.72,middle.y+.25),Vector3(.035,.13,10.70), CORAL,.008)
+			WorldKit.block(self,Vector3(x+side*.435,y+2.55,middle.y+.25),Vector3(.035,.079,10.70), LIGHT,.008)
+	_circuit_sign("WALL RUN", "SHIFT + SPACE",Vector2(-6.9,-7.29), 1.70).rotation.y = PI
+	_circuit_sign("WALL KICK", "SPACE AGAIN IN THE AIR",Vector2(-7.9,8.3), 2.13)
 	_mantle_blocks()
 	_gap_route()
 	_slide_pass()
 
 func _mantle_blocks() -> void:
 	for i in 3:
-		var center := Vector2(47.05,9.6+i*3.28)
+		var center := Vector2(1.05,-8.9+i*3.28)
 		var high := 0.86 + i*.34
-		var at := ExpansionLayout.ground(center) + Vector3.UP*high
+		var at := ExpansionLayout.circuit(center) + Vector3.UP*high
 		WorldKit.block(self,at-Vector3.UP*(high*.5),Vector3(2.61,high,1.93),ROCK,.094,true)
 		WorldKit.block(self,at+Vector3.DOWN*.056,Vector3(2.74,.139,2.03),MINT,.052,true)
 		WorldKit.edge_mark(self, at+Vector3(0,.024,.72),1.87,LIGHT)
-	_sign("HIGH STEP", "SPACE TOWARD THE LEDGE",Vector2(49.1,9.0),2.08)
+	_circuit_sign("HIGH STEP", "SPACE TOWARD THE LEDGE",Vector2(3.1,-9.5),2.08)
 
 func _gap_route() -> void:
 	var tower := ExpansionLayout.TOWER
@@ -148,7 +151,7 @@ func _gap_route() -> void:
 	_sign("SKY GAP", "DOUBLE JUMP OR AIR DASH",Vector2(tower.x-.4,tower.y+3.44),2.26)
 
 func _slide_pass() -> void:
-	var center := ExpansionLayout.ground(Vector2(33.7,28.5))
+	var center := ExpansionLayout.circuit(Vector2(-12.3,10.0))
 	for side in [-1,1]:
 		WorldKit.block(self,center+Vector3(side*1.61,.62,0),Vector3(.24,1.24,2.30),TIMBER,.052,true)
 	WorldKit.block(self,center+Vector3.UP*1.19,Vector3(3.33,.36,2.26),MINT,.075,true)
@@ -192,11 +195,17 @@ func _rock(at: Vector3,size: Vector3,color: Color, solid: bool) -> MeshInstance3
 	return WorldKit.block(self,at,size,color,minf(size.y*.36,.36),solid)
 
 func _sign(title: String, subtitle: String, point: Vector2, width: float) -> TrailMarker:
+	return _signpost(title, subtitle, ExpansionLayout.ground(point), width)
+
+func _circuit_sign(title: String, subtitle: String, point: Vector2, width: float) -> TrailMarker:
+	return _signpost(title, subtitle, ExpansionLayout.circuit(point), width)
+
+func _signpost(title: String, subtitle: String, at: Vector3, width: float) -> TrailMarker:
 	var signpost := MARKER.instantiate() as TrailMarker
 	signpost.title = title
 	signpost.subtitle = subtitle
 	signpost.width = width
 	signpost.accent = BRASS
-	signpost.position = ExpansionLayout.ground(point)
+	signpost.position = at
 	add_child(signpost)
 	return signpost

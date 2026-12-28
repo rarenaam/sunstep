@@ -10,6 +10,8 @@ const DAWN_ORIGIN := Vector3(-108.0, 5.0, 54.0)
 const FALL_LIMIT := -15.0
 ## The spring of Essence in the middle of Wellspring.
 const WELL := Vector2(128.0, 40.0)
+## The middle of Gale Meadow, the island of the training circuit.
+const GALE := Vector2(-116.0, 101.0)
 
 ## The brook springs under the highland cliff and leaves over the south edge.
 const BROOK_HEAD := -34.0
@@ -35,13 +37,17 @@ const TRAILS := [
 		Vector2(-47.6, -38.6), Vector2(-47.3, -42.8)],
 	[Vector2(-17.2, 16.6), Vector2(-13, 13.4), Vector2(-5.4, 10.1)],
 	[Vector2(40, -8), Vector2(48, 5), Vector2(50.7, 9), Vector2(50.7, 20), Vector2(50, 30)],
-	[Vector2(31.0, -3.5), Vector2(32.4, 6.6), Vector2(31.8, 14.7), Vector2(33.9, 22.0), Vector2(43.6, 29.8)],
+	[Vector2(31.0, -3.5), Vector2(32.4, 6.6), Vector2(31.8, 14.7), Vector2(33.9, 22.0), Vector2(43.6, 29.8), Vector2(50, 30)],
 	[Vector2(-5.4, 10.1), Vector2(-1.6, 16.3), Vector2(6.7, 21.6), Vector2(16.5, 22.0)],
 	[Vector2(-3.6, 0.6), Vector2(0.4, -8.0), Vector2(1.7, -13.0), Vector2(5.2, -13.9), Vector2(6.8, -16.2), Vector2(6.3, -19.8)],
 	# Dawn Isle
 	[Vector2(-116.5, 63.0), Vector2(-118.2, 54.8), Vector2(-122.2, 44.0), Vector2(-127.1, 41.4)],
 	[Vector2(-118.2, 54.8), Vector2(-111.6, 48.0), Vector2(-110.8, 41.6)],
 	[Vector2(-110.8, 37.0), Vector2(-110.8, 31.0)],
+	[Vector2(-116.5, 63.0), Vector2(-117.0, 66.4)],
+	# Gale Meadow
+	[Vector2(-119.2, 80.6), Vector2(-124.0, 86.0), Vector2(-127.6, 90.0), Vector2(-128.2, 97.2), Vector2(-126.1, 104.5), Vector2(-117.0, 113.4), Vector2(-109.6, 112.0)],
+	[Vector2(-119.2, 80.6), Vector2(-112.0, 86.0), Vector2(-109.3, 91.5), Vector2(-109.3, 102.5), Vector2(-109.6, 112.0)],
 	# Wellspring
 	[Vector2(150.0, 43.6), Vector2(141.0, 42.6), Vector2(132.4, 40.8)],
 	[Vector2(124.0, 38.6), Vector2(114.0, 35.4), Vector2(103.4, 33.6)],
@@ -49,13 +55,12 @@ const TRAILS := [
 	[Vector2(126.2, 44.2), Vector2(123.6, 50.0), Vector2(122.4, 57.0)]
 ]
 const LAND := preload("res://shaders/ground.gdshader")
-const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor", "wellspring"]
+const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor", "wellspring", "gale"]
 const FAR_OFF := 30.0
 
 static var _isles: Array[SkyIsle] = []
 
-## The first four, the anchor isle and Wellspring can be walked. The others
-## frame the view.
+## The islands in WALKABLE can be walked. The others frame the view.
 static func isles() -> Array[SkyIsle]:
 	if _isles.is_empty():
 		_isles = [
@@ -78,6 +83,7 @@ static func isles() -> Array[SkyIsle]:
 			SkyIsle.new("far_d", Vector2(-190, -46), [19, 22, 17, 20, 18], 22.0, 30.0, 2.4),
 			SkyIsle.new("far_e", Vector2(-108, -108), [15, 18, 14, 17], 7.0, 24.0, 2.4),
 			SkyIsle.new("wellspring", WELL, [28, 30, 27, 25, 28, 31, 29, 26, 27, 30, 28, 25, 26, 29], 4.0, 25.0, 0.9),
+			SkyIsle.new("gale", GALE, [21.5, 22.5, 24, 23, 22, 23.5, 24.5, 23, 21.5, 23, 22, 21, 22.5, 22], 6.0, 21.0, 0.8),
 		]
 	return _isles
 
@@ -159,6 +165,9 @@ static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 			# The well lies on a rise, so its water finds a way to the edge.
 			var away := point.distance_to(WELL)
 			base = isle.lift + waves * 0.42 * smoothstep(4.0, 11.0, away) + 1.3 * (1.0 - smoothstep(5.0, 25.0, away))
+		"gale":
+			# Level enough for a clean run-up.
+			base = isle.lift + waves * 0.18
 		_:
 			var middle := 1.0 - clampf(point.distance_to(isle.center) / isle.reach, 0.0, 1.0)
 			base = isle.lift + waves * 0.4 + middle * middle * isle.reach * 0.22

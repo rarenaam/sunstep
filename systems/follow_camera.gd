@@ -30,6 +30,8 @@ extends Node3D
 @export var landing_dip := 0.075
 @export var wall_bank_degrees := 5.2
 @export var dash_fov_boost := 7.0
+@export var rift_fov_boost := 26.0
+@export var dive_degrees := 34.0
 
 @onready var view: Camera3D = $View
 
@@ -40,6 +42,11 @@ var motion_effects := true
 var arm_length := 0.0
 var unobstructed_length := 0.0
 var anchor_height := 0.0
+## How strongly a rift draws the picture in, from 0 to 1.
+var pull := 0.0
+## Looks down along a fall, from 0 to 1.
+var dive := 0.0
+var _dive := 0.0
 var _wanted_yaw := 0.0
 var _wanted_pitch := 0.0
 var _follow := Vector3.ZERO
@@ -79,6 +86,12 @@ func face(direction: Vector3) -> void:
 	_dash_motion = 0.0
 	_dip = 0.0
 
+## Goes on from here at once, without gliding over from where it was.
+func settle(at: Vector3) -> void:
+	_follow = at
+	pull = 0.0
+	_dive = 0.0
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and target != null:
 		orbit(event.screen_relative)
@@ -99,6 +112,7 @@ func _step(delta: float, snap: bool) -> void:
 	yaw = lerp_angle(yaw, _wanted_yaw, orbital_blend)
 	pitch = lerpf(pitch, _wanted_pitch, orbital_blend)
 	target.local_input.camera_yaw = yaw
+	target.local_input.camera_pitch = pitch
 	var wanted_height := standing_height
 	match target.stance.kind:
 		RunnerStance.Kind.CROUCH:
@@ -125,7 +139,8 @@ func _step(delta: float, snap: bool) -> void:
 		if target.sprinting:
 			shake = sin(_phase * 2.71) * sprint_shake
 	var pivot := _follow + Vector3.UP * (anchor_height + bob - (_dip if motion_effects else 0.0))
-	var orientation := Basis.from_euler(Vector3(pitch, yaw, _bank))
+	_dive = lerpf(_dive, dive if motion_effects else 0.0, 1.0 - exp(-11.0 * delta))
+	var orientation := Basis.from_euler(Vector3(maxf(pitch - deg_to_rad(dive_degrees) * _dive, deg_to_rad(-80.0)), yaw, _bank))
 	var dash_offset := _dash_motion if motion_effects else 0.0
 	var arm := orientation * Vector3(shoulder + shake - _dash_side * dash_offset * 0.18, 0.0,
 		distance + dash_offset * 0.36)
@@ -146,6 +161,8 @@ func _step(delta: float, snap: bool) -> void:
 	target.visual.visible = arm_length > 0.78
 	var fast := motion_effects and (target.sprinting or target.mode == RunnerMotor.Mode.WALL_RUN)
 	var wanted_fov := (sprint_fov if fast else neutral_fov) + dash_fov_boost * dash_offset
+	if motion_effects and pull > 0.0:
+		wanted_fov += rift_fov_boost * pull
 	view.fov = lerpf(view.fov, wanted_fov, 1.0 - exp(-5.4 * delta))
 
 func _on_land(impact: float) -> void:

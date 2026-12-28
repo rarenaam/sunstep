@@ -1,14 +1,13 @@
 class_name RunTelemetry
 extends Control
 
-const BASE := Color(0.062, 0.145, 0.128, 0.91)
-const TEXT := Color("#ebf0ce")
+const BASE := GameTheme.GLASS
+const TEXT := GameTheme.IVORY
 
 var _runner: SunskipRunner
 var _progress: ParkourProgress
 var _trials: ChallengeSession
 var _preferences: SunskipPreferences
-var _heading_font := GameTheme.heading_font()
 var _combo: PanelContainer
 var _combo_score: Label
 var _combo_action: Label
@@ -201,7 +200,7 @@ func _panel(anchor: int, region: Rect2) -> PanelContainer:
 	panel.offset_top = region.position.y
 	panel.offset_right = region.end.x
 	panel.offset_bottom = region.end.y
-	panel.add_theme_stylebox_override("panel",GameTheme.card(BASE,GameTheme.EDGE,14,15,8))
+	panel.add_theme_stylebox_override("panel",GameTheme.card(BASE,GameTheme.EDGE,8,15,8))
 	return panel
 
 func _column(parent: Control, spacing: int) -> VBoxContainer:
@@ -212,13 +211,7 @@ func _column(parent: Control, spacing: int) -> VBoxContainer:
 	return box
 
 func _label(text: String, points: int, color: Color, prominent := false) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size",points)
-	label.add_theme_color_override("font_color",color)
-	if prominent:
-		label.add_theme_font_override("font",_heading_font)
-	return label
+	return GameTheme.text(text, points, color, prominent)
 
 static func meter(tint: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
@@ -227,6 +220,6 @@ static func meter(tint: Color) -> ProgressBar:
 	bar.max_value = 1.0
 	bar.step = 0.0
 	bar.custom_minimum_size.y = 7.0
-	bar.add_theme_stylebox_override("background",GameTheme.card(Color("#293f36"),Color.TRANSPARENT,4,0,0))
+	bar.add_theme_stylebox_override("background",GameTheme.card(GameTheme.WELL,Color.TRANSPARENT,4,0,0))
 	bar.add_theme_stylebox_override("fill",GameTheme.card(tint,Color.TRANSPARENT,4,0,0))
 	return bar

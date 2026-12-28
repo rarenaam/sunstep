@@ -65,6 +65,19 @@ Quick tunnels are meant for trying things out: Cloudflare gives no guarantee and
 
 The renderer is still Compatibility, because it runs on nearly every computer. It has no reflections of things next to each other, no light that bounces and no shafts of light. Wet stones and water reflect the sky, the sun and the lamps. Three shaders of the old look, `foliage`, `living_stone` and `ridge`, are no longer used.
 
+## 0.8
+
+1. Movement: a jump and its landing keep the pace. A jump within 0.17 seconds of a landing adds 0.4 m/s, up to 11.6 m/s, and anything faster wears off. The runner turns in the air without losing speed, and slides and jumps can be pressed a little early.
+2. Moved the wall kicks, the tower and the slide bench from the East Meadow to a new island, Gale Meadow, behind a rope bridge from Dawn Isle. Their suns kept their names, so saves still count them. The East Meadow has a viewpoint now.
+3. Added the island atlas and a tracker that knows where the runner is. Tharser and his rift wait at the landing spot closest to the runner, and move when nobody looks.
+4. One passage carries the runner through rifts: a fall opens one below, and travel uses the same transition. Only one crossing runs at a time. A second fall from the same spot leads to a landing spot, so there is no loop.
+5. Added a day and night cycle with keyed moods, a sun and a moon, stars, glowing flowers and fireflies. Online it follows the clock, so friends see the same hour.
+6. Composed music in three layers with a script, gave it a channel and a slider of its own, and added twelve sounds.
+7. Added tips for new players, saved with the progress. Older saves only get tips about what is new.
+8. Added Developer Tools with free flight, a readout and jumps to every landing spot. They pause the progress.
+9. Gave every menu and the HUD one style: night blue, gold lines, and the fonts Cinzel and Alegreya Sans, both under the SIL Open Font License (`assets/fonts/`). Conversations stand at the bottom, so the island stays in view.
+10. Added `tools/update_08_test.gd`.
+
 ## Next update
 
 Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still to come. The balance of the attack comes from simulated runners and needs people who play it, alone and in groups. A broader control and level-design playtest and feedback from the three trials are still open.

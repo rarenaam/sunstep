@@ -7,6 +7,7 @@ const LIGHT := preload("res://shaders/rift.gdshader")
 var _finish := ShaderMaterial.new()
 var _shards := MeshInstance3D.new()
 var _light: Lamplight
+var _width: Tween
 
 func _ready() -> void:
 	_finish.shader = LIGHT
@@ -43,6 +44,21 @@ func _process(delta: float) -> void:
 func surge() -> void:
 	var wave := create_tween()
 	wave.tween_method(_set_power, 3.0, 1.0, 1.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+## Opens or closes the crack, for when Tharser moves on.
+func set_width(target: float, seconds: float) -> void:
+	if _width != null and _width.is_valid():
+		_width.kill()
+	if seconds <= 0.0:
+		_set_presence(target)
+		return
+	_width = create_tween()
+	_width.tween_method(_set_presence, 1.0 - target, target, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+func _set_presence(value: float) -> void:
+	_finish.set_shader_parameter("presence", value)
+	_shards.scale = Vector3.ONE * maxf(value, 0.001)
+	_light.light_energy = _light.strength * value
 
 func _set_power(value: float) -> void:
 	_finish.set_shader_parameter("power", value)

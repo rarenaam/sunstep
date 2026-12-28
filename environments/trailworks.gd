@@ -31,9 +31,13 @@ func build() -> void:
 	_fence_run(Vector2(29, -7.4), Vector2(34.0, -10.0), 3)
 	_rim_fence("willow", 122.0, 138.0)
 	_rim_fence("willow", 262.0, 268.0)
-	_rim_fence("dawn", 82.0, 104.0)
+	_rim_fence("dawn", 82.0, 89.0)
+	_rim_fence("dawn", 96.0, 104.0)
+	_rim_fence("gale", 40.0, 66.0)
+	_post_sign("GALE MEADOW", "WALLS AND HIGH ROUTE", Vector2(-114.6, 64.3), PI + 0.25, GOLD, 2.05)
 	_rim_fence("ridge", 200.0, 250.0)
 	_overlook()
+	_viewpoint()
 
 func _post_sign(title: String, subtitle: String, point: Vector2, yaw: float, tint: Color, width: float) -> void:
 	var signpost := MARKER.instantiate() as TrailMarker
@@ -163,13 +167,6 @@ func _plaza_inlay(center: Vector2) -> void:
 			Vector3(0.52, 0.055, 0.19), tone, 0.024)
 		stone.rotation.y = -angle + PI * 0.5
 		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 3:
-		for side in [-1, 1]:
-			var point := center + Vector2(side * 0.23, -0.47 + i * 0.43)
-			var inlay := WorldKit.block(self, Vector3(point.x, ValleyGround.height(point.x,point.y) + 0.014,point.y),
-				Vector3(0.103, 0.037, 0.42), Color("#a88158", Surfaces.STONE), 0.015)
-			inlay.rotation.y = side * 0.87
-			inlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _fence_run(a: Vector2, b: Vector2, bays: int) -> void:
 	var previous := Vector3.ZERO
@@ -204,6 +201,28 @@ func _overlook() -> void:
 	WorldKit.block(self, center + Vector3(0, 4.68, -0.65), Vector3(4.75, 0.48, 0.44), INK, 0.08)
 	WorldKit.text_plate(self, "SUN RIDGE", center + Vector3(0, 4.69, -0.407), 64, 0.0056, CAP)
 	_world_bunting(center + Vector3(-1.9, 4.05, -0.60), center + Vector3(1.9, 4.05, -0.60), 8)
+
+## A bench at the far end of the East Meadow, where Wellspring can be seen.
+func _viewpoint() -> void:
+	var at := ExpansionLayout.VIEWPOINT
+	var ground := Vector3(at.x, ValleyGround.height(at.x, at.y), at.y)
+	var toward := ValleyGround.WELL - at
+	var bench := Node3D.new()
+	bench.name = "Viewpoint"
+	bench.position = ground
+	bench.rotation.y = atan2(-toward.x, -toward.y)
+	add_child(bench)
+	for side in [-1, 1]:
+		WorldKit.block(bench, Vector3(side * 0.72, 0.20, 0.0), Vector3(0.26, 0.46, 0.44), STONE[1], 0.06)
+	WorldKit.block(bench, Vector3(0, 0.47, 0), Vector3(1.95, 0.11, 0.52), PALE_WOOD, 0.04, true)
+	WorldKit.block(bench, Vector3(0, 0.83, 0.25), Vector3(1.95, 0.30, 0.09), WOOD, 0.035)
+	for side in [-1, 1]:
+		WorldKit.block(bench, Vector3(side * 0.80, 0.68, 0.24), Vector3(0.10, 0.52, 0.10), DARK_WOOD, 0.02)
+	var post := Vector3(1.75, 0.0, 0.2)
+	WorldKit.block(bench, post + Vector3.UP * 0.95, Vector3(0.12, 1.95, 0.12), DARK_WOOD, 0.025)
+	WorldKit.block(bench, post + Vector3.UP * 2.02, Vector3(0.235, 0.31, 0.235), FLAME, 0.018)
+	WorldKit.block(bench, post + Vector3.UP * 2.22, Vector3(0.33, 0.10, 0.33), DARK_WOOD, 0.03)
+	Lamplight.hang(bench, post + Vector3.UP * 2.02, 2.6, 8.0)
 
 func _world_bunting(a: Vector3, b: Vector3, amount: int) -> void:
 	var previous := a

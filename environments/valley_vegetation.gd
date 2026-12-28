@@ -2,9 +2,21 @@ class_name ValleyVegetation
 extends Node3D
 
 const STYLES := ["oak", "willow", "gold", "pine", "blossom"]
-## Every plant and tree follows from these two numbers.
+## Every plant and tree follows from these numbers. Each island has its own, so
+## that a change on one of them moves no tree on another.
 const FIRST_PLANT := -1504898356299918171
+const GROWTH := {
+	"willow": -6250958705575210655, "forest": 2145620028767991583, "ridge": -1390622773431959473,
+	"dawn": -566436015150638615, "islet_a": -4631982242627732661, "islet_b": 6621618375754555869,
+	"islet_c": 8019642475026098575, "anchor": -986706226706796373, "islet_e": -3293979574201894921,
+	"islet_f": 4681998796639424337, "islet_g": -1605461560551301381, "islet_h": -5352779301041113291,
+	"islet_i": 1689035983369289317, "far_a": 7420219299084871773, "far_b": -7218895410701003103,
+	"far_c": -7766625591186579365, "far_d": -776233141654710877, "far_e": 4933253820354149101,
+	"gardens": -3124587289694891547
+}
 const WELLSPRING_SEED := 90217
+const GALE_SEED := 6143
+const MEADOW_SEED := 2718
 ## Trees also have a light version. It casts their shadow and stands in for
 ## them from this distance on.
 const FAR_TREE := 60.0
@@ -48,11 +60,17 @@ func build(wellspring: EssenceLand) -> void:
 			_plant_tree(buckets, Vector2(tree.x, tree.y), tree.z, int(tree.w))
 
 	for isle in ValleyGround.isles():
-		if isle.id != "wellspring":
+		if GROWTH.has(isle.id):
+			_random.state = GROWTH[isle.id]
 			_grow(buckets, isle)
+	_random.state = GROWTH.gardens
 	_plant_gardens(buckets)
 	_plant_tree(buckets, Vector2(-20.5, -66.7), 0.88, 4)
 	_plant_ring(buckets)
+	_random.seed = GALE_SEED
+	_grow(buckets, ValleyGround.find_isle("gale"))
+	_random.seed = MEADOW_SEED
+	_plant_meadow(buckets)
 	_show_batches(buckets, null)
 
 	_random.seed = WELLSPRING_SEED
@@ -85,7 +103,7 @@ func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 			style = 2
 		elif isle.id in ["forest", "ridge", "far_b", "far_d"] and attempt % 4 != 0:
 			style = 3
-		elif isle.id in ["dawn", "wellspring"] and attempt % 2 == 0 or attempt % 13 == 5:
+		elif isle.id in ["dawn", "wellspring", "gale"] and attempt % 2 == 0 or attempt % 13 == 5:
 			style = 4
 		_plant_tree(buckets, point, _random.randf_range(0.70, 1.39) * size, style, walkable, far)
 
@@ -120,6 +138,18 @@ func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 		_collect(buckets, "ivy", edge, Vector3.ONE * _random.randf_range(0.75, 1.5), -angle + PI * 0.5)
 		if _random.randf() < 0.30 and ValleyGround.trail_distance(edge) > 3.0:
 			_collect(buckets, "fern" if _random.randf() < 0.7 else "rock", isle.edge_point(angle, 0.65), Vector3.ONE * _random.randf_range(0.7, 1.25))
+
+## The East Meadow is open grass with a few loose groups of trees and bushes.
+func _plant_meadow(buckets: Dictionary) -> void:
+	var field := ExpansionLayout.EAST_MEADOW
+	for attempt in 90:
+		var point := field.position + Vector2(_random.randf(), _random.randf()) * field.size
+		if not ValleyGround.vegetation_allowed(point, 1.6) or point.distance_to(ExpansionLayout.VIEWPOINT) < 5.5:
+			continue
+		if attempt < 34 and not _near_tree(point, 5.6):
+			_plant_tree(buckets, point, _random.randf_range(0.82, 1.28), [0, 0, 2, 4][attempt % 4])
+		elif attempt >= 34 and not _near_tree(point, 1.7):
+			_collect(buckets, ["flowers", "fern", "flowers", "rock"][attempt % 4], point, Vector3.ONE * _random.randf_range(0.8, 1.3))
 
 func _scatter(isle: SkyIsle) -> Vector2:
 	return isle.center + Vector2.from_angle(_random.randf() * TAU) * sqrt(_random.randf()) * isle.reach
@@ -163,6 +193,8 @@ func _collect(buckets: Dictionary, model: String, point: Vector2, size: Vector3,
 		buckets[tile][model] = []
 	if yaw < -8.0:
 		yaw = _random.randf_range(-PI, PI)
+	if model in ["fern", "rock"] and IslandAtlas.keeps_clear(point):
+		return
 	if model != "grass" and model != "flowers" and model != "ivy" and ExpansionLayout.on_old_route(point):
 		return
 	if model == "fern" and _hides_somebody(point):

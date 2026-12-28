@@ -353,7 +353,7 @@ func _test_losing() -> void:
 		waited += 10
 	_check(_defense.stage == Stage.LOST and _defense.foes.is_empty() and _defense.crystals_left() == 0, "without help the well runs dry")
 	_check(_progress.defended == 1, "that earns nothing")
-	await _step(MoveCommand.new(), 70)
+	await _step(MoveCommand.new(), 90)
 	_check(_toward(ExpansionLayout.ground(Wellspring.ARRIVAL)).length() < 1.5 and _runner.is_on_floor(), "Tharser brings the runner back to the rift")
 	await _step(MoveCommand.new(), 240)
 	_check(_defense.stage == Stage.QUIET and _game.valley.wellspring.target.enabled, "and the well can be touched again")

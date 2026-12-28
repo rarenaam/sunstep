@@ -140,7 +140,7 @@ func show_lobby() -> void:
 	var tunnel := _session.tunnel
 	if hosting:
 		if tunnel.state == HostTunnel.State.OPEN:
-			var plate := _hud.make_card(body, Color("#12271f"), GameTheme.HONEY, 12, 16, 12)
+			var plate := _hud.make_card(body, GameTheme.WELL, GameTheme.HONEY, 8, 16, 12)
 			var code := _hud.make_text(tunnel.code, 24, GameTheme.HONEY, true)
 			code.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 			code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

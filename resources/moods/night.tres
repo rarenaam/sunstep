@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Atmosphere" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://environments/atmosphere.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sun_place = Vector3(-0.2, 0.6, -0.75)
+sun = Color(0.7059, 0.8000, 1.0000, 1)
+sun_strength = 1.0
+shade = Color(0.6, 0.67, 0.86, 1)
+shade_strength = 1.25
+zenith = Color(0.0824, 0.1216, 0.2941, 1)
+middle = Color(0.1647, 0.2314, 0.4549, 1)
+haze = Color(0.2941, 0.3725, 0.5804, 1)
+glow = Color(0.5098, 0.5961, 0.8235, 1)
+cloud_lit = Color(0.5608, 0.6275, 0.8392, 1)
+cloud_shade = Color(0.1529, 0.1961, 0.3765, 1)
+cloud_cover = 0.44
+storm = 0.0
+haze_amount = 0.62
+mist = 0.55
+dampness = 0.5
+lamp_glow = 1.0
+exposure = 0.80
+contrast = 0.94
+saturation = 0.72
+bloom = 0.95
+sky_strength = 1.1
+stars = 1.0
+magic = 1.0

@@ -21,6 +21,9 @@ var defense := IslandDefense.new()
 var village := VillageTalk.new()
 var session := NetSession.new()
 var quality := PictureQuality.new()
+var soundtrack := Soundtrack.new()
+var developer := DeveloperMode.new()
+var hints := FieldHints.new()
 var _suns := Node3D.new()
 var _held := false
 var _omen_wait := OMEN_WAIT
@@ -34,6 +37,7 @@ func _ready() -> void:
 	for resident in valley.residents:
 		resident.watcher = player
 	valley.old_route.watcher = player
+	valley.night.walker = player
 
 	progress.name = "Progress"
 	progress.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -59,6 +63,7 @@ func _ready() -> void:
 	hud.frames.quality = quality
 	_show_picture()
 	hud.settings = preferences
+	hud.rift_veil.settings = preferences
 	hud.developer_tools = OS.get_cmdline_user_args().has("--parkour-dev")
 	hud.connect_world(player, progress, challenges, ExpansionLayout.tokens().size())
 	hud.settings_changed.connect(func() -> void: preferences.apply(camera))
@@ -70,8 +75,9 @@ func _ready() -> void:
 	hud.save_pressed.connect(func() -> void: hud.save_feedback(progress.save_now()))
 	hud.practice_changed.connect(_practice)
 	hud.reset_confirmed.connect(_reset_progress)
+	hud.flight_changed.connect(developer.fly)
+	hud.teleport_chosen.connect(_teleport)
 	player.stamina.changed.connect(hud.set_stamina)
-	player.recovered.connect(func() -> void: hud.flash(Color("#f4fbff"), 0.0))
 	hud.set_stamina(player.stamina.ratio(), player.stamina.exhausted)
 	player.interactions.target_changed.connect(hud.set_target)
 	player.interactions.interaction_requested.connect(_open_interaction)
@@ -85,17 +91,30 @@ func _ready() -> void:
 	defense.held.connect(func(level: int) -> void: hud.on_island_held(progress.defend(level)))
 	defense.stage_changed.connect(_follow_attack)
 	hud.connect_defense(player, defense)
+	soundtrack.name = "Soundtrack"
+	soundtrack.mood = valley.mood
+	soundtrack.defense = defense
+	add_child(soundtrack)
 	defense.rehearse(camera.view)
 
 	journey.name = "TutorialJourney"
 	journey.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(journey)
 	journey.setup(player, camera, progress, hud, defense)
-	journey.moved.connect(_change_island)
+	journey.departing.connect(resume)
+	journey.moved.connect(func(_place: String) -> void: challenges.clear())
+	journey.entered.connect(_enter_island)
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
 	hud.show_island(journey.place)
 	_set_mood()
+	developer.name = "DeveloperMode"
+	add_child(developer)
+	developer.setup(player, camera, progress, journey)
+	hints.name = "FieldHints"
+	hints.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(hints)
+	hints.setup(player, camera, progress, preferences, hud, journey, challenges)
 	village.name = "VillageTalk"
 	village.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(village)
@@ -112,6 +131,7 @@ func _ready() -> void:
 	session.setup(player)
 	session.share(defense)
 	session.changed.connect(_hold)
+	session.changed.connect(func() -> void: valley.mood.together = session.is_online())
 	session.changed.connect(func() -> void:
 		defense.lead(session.state != NetSession.State.PLAYING, progress.defended, progress.phase >= 2))
 	session.entered.connect(_enter_together)
@@ -140,8 +160,7 @@ func _gloom() -> float:
 	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
 
 func _set_mood() -> void:
-	valley.mood.by_day = preferences.bright_day
-	valley.mood.arrive(journey.place, _gloom())
+	valley.mood.choose(preferences.light)
 
 ## Everything the player chose about the picture.
 func _show_picture() -> void:
@@ -184,7 +203,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			resume()
 		elif hud.page.is_empty() or hud.page == "pause":
 			_freeze()
-			hud.play_ui()
+			hud.play_page()
 			hud.show_journal()
 	elif event.is_action_pressed("restart_trial") and (hud.page.is_empty() or hud.page == "result"):
 		if challenges.active != null or hud.page == "result":
@@ -225,7 +244,7 @@ func _enter_together() -> void:
 	resume()
 
 func _back_or_pause() -> void:
-	hud.play_ui()
+	hud.play_page()
 	match hud.page:
 		"settings":
 			hud.leave_settings()
@@ -250,7 +269,7 @@ func _open_interaction(target: InteractionTarget) -> void:
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
 		return
 	_freeze()
-	hud.play_ui()
+	hud.play_page()
 	if target == journey.guide.target:
 		journey.talk()
 		return
@@ -266,11 +285,12 @@ func _begin_trial(route: ChallengeRoute) -> void:
 	resume()
 	hud.play_ui()
 
-func _change_island(place: String) -> void:
-	challenges.clear()
-	_set_mood()
+func _enter_island(place: String) -> void:
+	if journey.travelling:
+		valley.mood.arrive(place, _gloom())
+	else:
+		valley.mood.enter(place)
 	hud.show_island(place)
-	resume()
 
 func _on_quality(level: int) -> void:
 	preferences.fitting_quality = level
@@ -302,13 +322,18 @@ func _place_suns() -> void:
 		token.position = placement[0]
 		token.progress = progress
 		token.runner = player
+		token.add_to_group(&"suns")
 		_suns.add_child(token)
 		token.picked_up.connect(hud.on_pickup)
 
 func _practice(enabled: bool) -> void:
-	if hud.developer_tools:
-		challenges.clear()
-		progress.set_developer_mode(enabled)
+	challenges.clear()
+	developer.turn(enabled)
+
+func _teleport(spot: IslandAtlas.Spot) -> void:
+	challenges.clear()
+	developer.go(spot)
+	resume()
 
 func _reset_progress() -> void:
 	if not hud.developer_tools or hud.page != "reset":

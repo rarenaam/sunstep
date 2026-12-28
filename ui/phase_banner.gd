@@ -14,7 +14,7 @@ func setup(hud: GameHUD) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	offset_top = 74
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_theme_stylebox_override("panel", GameTheme.card(Color(MarkEmblem.NIGHT, 0.93), Color(MarkEmblem.LINE, 0.55), 20, 26, 14))
+	_card.add_theme_stylebox_override("panel", GameTheme.card(Color(MarkEmblem.NIGHT, 0.93), Color(MarkEmblem.LINE, 0.55), 10, 26, 14))
 	add_child(_card)
 	hide()
 

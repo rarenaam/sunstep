@@ -51,6 +51,10 @@ var story: Dictionary = {}
 var phase := 1
 ## How often the runner helped to keep Wellspring alive.
 var defended := 0
+## Islands the runner has stood on.
+var visited: Dictionary = {}
+## Tips the runner no longer needs. FieldHints lists them.
+var hints: Dictionary = {}
 
 var _player: SunskipRunner
 var _path := ""
@@ -132,7 +136,7 @@ func collect(id: String, xp := 8) -> bool:
 	return true
 
 func learn(id: String) -> bool:
-	if id.is_empty() or lessons.has(id):
+	if developer_unlock or id.is_empty() or lessons.has(id):
 		return false
 	lessons[id] = true
 	_schedule_save()
@@ -143,8 +147,21 @@ func tutorial_done() -> bool:
 	return lessons.size() >= LESSON_COUNT
 
 func meet_guide() -> void:
+	if developer_unlock:
+		return
 	met_guide = true
 	_schedule_save()
+
+func visit(island: String) -> void:
+	if developer_unlock or visited.has(island) or not IslandAtlas.has(island):
+		return
+	visited[island] = true
+	_schedule_save()
+
+func know(hint: String) -> void:
+	if not developer_unlock and not hints.has(hint):
+		hints[hint] = true
+		_schedule_save()
 
 func reward(xp: int) -> void:
 	_award("mastery", xp)
@@ -460,7 +477,7 @@ func _snapshot() -> Dictionary:
 		"version": VERSION, "stats": _stats.duplicate(true), "unlocked": _unlocked.keys(),
 		"best_combo": best_combo, "collected": collected.keys(), "records": _records.duplicate(true),
 		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
-		"defended": defended
+		"defended": defended, "visited": visited.keys(), "hints": hints.keys()
 	}
 
 func _write_state() -> bool:
@@ -518,6 +535,20 @@ func _apply_state(state: Dictionary) -> void:
 			if id is String and Echoes.LIST.has(id):
 				story[id] = true
 
+	visited.clear()
+	var saved_places: Variant = state.get("visited")
+	if saved_places is Array:
+		for id: Variant in saved_places:
+			if id is String and IslandAtlas.has(id):
+				visited[id] = true
+
+	hints.clear()
+	var saved_hints: Variant = state.get("hints")
+	if saved_hints is Array:
+		for id: Variant in saved_hints:
+			if id is String and id.length() <= 40:
+				hints[id] = true
+
 	_records.clear()
 	var saved_trials := _dictionary(state.get("records"))
 	for id: Variant in saved_trials:
@@ -537,6 +568,19 @@ func _apply_state(state: Dictionary) -> void:
 			if id is String and rules.skills.has(id):
 				_unlocked[id] = true
 	_update_unlocks(false)
+	if not state.has("hints") and _has_history():
+		_skip_basics()
+
+func _has_history() -> bool:
+	return met_guide or not collected.is_empty() or not lessons.is_empty() or _stats.mastery.level > 1 or _stats.speed.level > 1
+
+## Saves from before the tips belong to somebody who can already run.
+func _skip_basics() -> void:
+	for id: String in FieldHints.BASICS:
+		hints[id] = true
+	for id: String in FieldHints.ABILITIES:
+		if _unlocked.has(FieldHints.ABILITIES[id]):
+			hints[id] = true
 
 func _dictionary(value: Variant) -> Dictionary:
 	return value if value is Dictionary else {}

@@ -1,6 +1,6 @@
-# Sunskip 0.7
+# Sunskip 0.8
 
-Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs and training walls. Play alone or together with friends.
+Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play alone or together with friends.
 
 ## Play
 
@@ -22,15 +22,17 @@ A code only works until the host stops. To use the same address every time, set 
 
 ## Open the project
 
-Open `project.godot` in Godot 4.7 and press **F5**. **Tharser** waits beside the blue rift north of the spawn. He takes you to Dawn Isle, the tutorial island, and back again whenever you like. Five lessons there teach the basic moves: the stone steps, a low rail, the slide gate, the crouch gate and the boardwalk gap. **Marcus** at Trail School explains the ability paths. On Willow Run, cross Stonebridge in the Speed Run.
+Open `project.godot` in Godot 4.7 and press **F5**. **Tharser** waits beside the blue rift north of the spawn. He takes you to Dawn Isle, the tutorial island, and back again whenever you like. Five lessons there teach the basic moves: the stone steps, a low rail, the slide gate, the crouch gate and the boardwalk gap. **Marcus** at Trail School explains the ability paths. On Willow Run, cross Stonebridge in the Speed Run. Tharser comes along to every island you set foot on, and his rift takes you to any place you have visited.
 
-Falling into the clouds costs nothing. You return to the last safe spot on land.
+Falling into the clouds costs nothing. A rift opens below you and drops you on the last safe spot on land.
+
+On a new profile, short tips at the top of the screen teach one move at a time. They go away when you have done what they say. **Tutorial hints** in the settings turns them off.
 
 | Input | Action |
 | --- | --- |
 | W, A, S, D | Move relative to the camera |
 | Mouse | Orbit |
-| Space | Jump, mantle a reachable ledge, or use a learned aerial move. Hold it while falling to levitate, once unlocked |
+| Space | Jump, mantle a reachable ledge, or use a learned aerial move. Press it again right when you land to hop on. Hold it while falling to levitate, once unlocked |
 | Left Shift | Sprint or hold while jumping alongside a wall after unlocking Wall Run |
 | Left Ctrl | Slide at speed |
 | C | Toggle crouch |
@@ -41,6 +43,8 @@ Falling into the clouds costs nothing. You return to the last safe spot on land.
 | R | Restart the current trial |
 | X | End a trial or bank a Freestyle medal |
 | Escape | Pause or go back |
+
+Speed carries over from one move into the next. Jumping and landing cost none of it, a jump right after a landing adds a little, up to a limit, and in the air you turn without slowing down. Slide out of a jump to keep going.
 
 Run head-on toward a low rail to vault it. Press Space facing a taller ledge to mantle. When both aerial jumps are available, Space favors a nearby wall kick. Use another press near the apex of an ordinary jump to double jump.
 
@@ -59,38 +63,59 @@ As soon as your mark wakes up, something else does too: the island in the east t
 
 With friends you defend the same island together, and a bigger group meets more of them. Whoever keeps Wellspring alive, with fourteen suns and a medal in every trial, becomes an Astral Guardian and learns to levitate.
 
-Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and try the walls and Sky Gap in East Meadow. There are 17 collectible suns.
+Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and cross the rope bridge from Dawn Isle to **Gale Meadow** for the walls, the tower and the Sky Gap. There are 17 collectible suns.
 
 ### Picture and light
 
-Willow Run lies in the light of a late evening, with lanterns, wet flagstones and mist between the islands. Dawn Isle has a morning of its own, Wellspring a golden hour, and the sky above it darkens for as long as the Hollow are there.
+A day above the clouds takes 24 minutes, with a morning, a clear noon, a golden evening and a short night. At night the stars and the moon come out, and flowers, lanterns and fireflies light the way. Friends in one game see the same hour. The sky above Wellspring darkens for as long as the Hollow are there.
 
-**Settings** has three choices for the picture:
+**Settings** has these choices for the picture:
 
 - **Picture quality**: Automatic starts high and steps down by itself when the game does not run smoothly. Low, Medium and High stay as you set them.
-- **Light**: Evening, or Bright day for clear midday light everywhere.
+- **Light**: Day and night, or always evening, or always a bright day.
 - **Frames per second**: shows how smoothly the game runs, with the slowest frame next to it.
+
+### Sound
+
+The settings have separate volumes for the music, for sound effects, and for wind, water and birds. The music is made for this game. It has a part for the day and one for the night, and it leaves pauses.
+
+### Developer Tools
+
+**Developer Tools** on the pause screen are for looking around and for testing. Turn on **Developer mode** first: every ability is open, and a readout shows the position, velocity, frames per second and the island. You can fly with an adjustable speed and jump to any landing spot. Meanwhile your save stands still. Turn it off, and you are back where you were.
+
+| Input in developer mode | Action |
+| --- | --- |
+| F | Free flight on or off |
+| Space, Left Ctrl | Up, down |
+| Left Shift | Faster |
 
 ## Saves and testing
 
 The game saves automatically after progression. **Save progress** is also available on the pause screen. Progress and preferences live in Godot’s user data directory under `progress.json` and `settings.cfg`, with previous good generations saved to `.bak` files.
 
-To show **Development** on the pause screen, run `godot --path . -- --parkour-dev`. Development practice grants temporary access to abilities and leaves lifetime progress and records intact. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
+To add **Reset saved progress** to the Developer Tools, run `godot --path . -- --parkour-dev`. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, and the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, and the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
 ## Editing the project
 
-- Edit `resources/runner_movement.tres`, `resources/runner_stamina.tres`, and `resources/parkour_rules.tres`.
+- Edit `resources/runner_movement.tres`, `resources/runner_stamina.tres`, and `resources/parkour_rules.tres`. Hopping, air control and free flight are all in the first one.
+- `environments/island_atlas.gd` lists every island with its name and landing spots. Add a line there for a new island, and the name on the screen, Tharser, his rift, rescues and the Developer Tools all know it.
+- `resources/day_cycle.tres` sets how long a day takes, how much of it is night, which mood belongs to which hour and how the sun and the moon travel.
+- `systems/rift_passage.gd` carries the runner through a rift, for falls and for travel. Timing and sizes are at the top. `environments/rift_gate.gd` is the opening and `ui/rift_veil.gd` the effect over the picture.
+- `systems/field_hints.gd` holds the tips, in order, with when each is of use and when it is done.
+- `systems/developer_mode.gd` and `ui/developer_readout.gd` are the Developer Tools. Nothing else depends on them.
+- `ui/game_theme.gd` holds the colors, fonts, buttons and keys of every menu and the HUD.
+- `systems/soundtrack.gd` mixes the music out of three layers. `tools/build_music.mjs` composes them; it needs Node.js and ffmpeg.
 - Open `scenes/main.tscn` for composition. World builders in `environments/` generate scenery and collision at load. `expansion_layout.gd` holds collection coordinates.
 - `environments/valley_ground.gd` holds the outline, height, trails and streams of every island. A new `SkyIsle` line there gives you terrain, collision, a rock underside and vegetation.
 - `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
 - `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
 - `hollow/island_defense.gd` holds the rules of the attack: waves, crystals, how fast they drink and what a hit is worth. The numbers are at the top. `hollow_mind.gd` decides where they go, `hollow_creature.gd` builds and moves their bodies, and `ui/defense_panel.gd` shows it all on the screen.
-- `resources/moods/` holds the light of every place: sun, sky, clouds, haze, mist, lanterns and color grading. Open one in the inspector and change it, or make a new one. `environments/sky_mood.gd` says in `PLACES` which island gets which mood, and blends towards `null_night.tres` when the Hollow come.
+- `resources/moods/` holds the light of every place: sun, sky, clouds, haze, mist, lanterns and color grading. Open one in the inspector and change it, or make a new one. `environments/sky_mood.gd` says in `PLACES` which mood an island gets while the light is set to Evening, and blends towards `null_night.tres` when the Hollow come.
 - Everything built shares one material, `shaders/crafted.gdshader`. The palettes at the top of each builder name color and surface together: `Color("#765849", Surfaces.WOOD)`. `environments/surfaces.gd` lists the surfaces.
 - `shaders/ground.gdshader` lays turf, paths, shores and cliffs over the islands. Where they go follows from the trails and streams in `valley_ground.gd`.
 - `environments/plant_forge.gd` makes the trees, bushes and rocks, `valley_vegetation.gd` plants them, and `meadow.gd` grows the grass around them. `Lamplight.hang()` puts a lantern light anywhere.
@@ -103,5 +128,5 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - Raise `config/version` in the project settings with every release. Games with different versions refuse to connect.
 - `ui/online_menu.gd` holds the title screen and the pages for playing together.
 - `challenges/willow_trials.gd` configures the three introductory trials. New routes use `ChallengeRoute` Resources.
-- The character meshes and the WAVs import directly. Node.js is useful for regenerating the first four and the sounds from the authoring scripts in `tools/`. `tools/tharser_game.py` turns the Tharser sculpt into `tharser.glb` with Blender.
+- The character meshes and the sounds import directly. Node.js is useful for regenerating the first four and the sounds from the authoring scripts in `tools/`. `tools/tharser_game.py` turns the Tharser sculpt into `tharser.glb` with Blender.
 - **Windows Desktop** is the included x86-64 export preset. Install the export templates that match your Godot version to make a local build.

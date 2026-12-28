@@ -1,8 +1,8 @@
 class_name TrailJournal
 extends VBoxContainer
 
-const BASE := Color("#17362e")
-const OUTLINE := Color("#3d5d4e")
+const BASE := Color("#121d31")
+const OUTLINE := Color("#2c3f5f")
 const TRACKS := [
 	["ground_dash","air_dash","levitation"], ["double_jump","wall_jump","wall_run"],
 	["recovery","efficiency"]
@@ -19,7 +19,6 @@ const TRIAL_STYLES := {
 
 var _progress: ParkourProgress
 var _definitions: Array[ChallengeRoute] = []
-var _display_font := GameTheme.heading_font()
 var _section: VBoxContainer
 var _detail_title: Label
 var _detail_text: Label
@@ -66,7 +65,7 @@ func _training() -> void:
 			if index > 0:
 				row.add_child(_label("›",24,GameTheme.MINT,true))
 			_skill(row,track[index])
-	var detail := _column_card(tree,0,Color("#203f34"))
+	var detail := _column_card(tree,0,GameTheme.INSET)
 	_detail_title = _label("",19,GameTheme.HONEY,true)
 	_detail_text = _label("",17,GameTheme.IVORY)
 	_detail_tip = _label("",16,GameTheme.MINT)
@@ -107,19 +106,19 @@ func _add_stat(parent: VBoxContainer, id: String, description: String, tint: Col
 
 func _skill(parent: HBoxContainer, id: String) -> void:
 	var skill := _progress.skill_info(id)
-	var button := Button.new()
+	var button := RuneButton.new()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size = Vector2(129,53)
-	button.add_theme_font_override("font",_display_font)
-	button.add_theme_font_size_override("font_size",15)
+	button.add_theme_font_override("font",GameTheme.strong_font())
+	button.add_theme_font_size_override("font_size",16)
 	var state := "UNLOCKED" if skill.unlocked else _asked(skill).to_upper()
 	if _progress.developer_unlock and not skill.unlocked:
 		state = "PRACTICE"
 	button.text = "%s\n%s" % [skill.name,state]
 	if skill.unlocked:
-		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#375744"),Color("#7fa977"),9,6,6))
+		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#2f4a5e"),Color("#86c9bd"),7,6,6))
 	if not skill.unlocked and not _progress.developer_unlock:
-		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#1e3831"),Color("#436253"),9,6,6))
+		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#15223a"),Color("#33486a"),7,6,6))
 	button.pressed.connect(_show_skill.bind(id))
 	parent.add_child(button)
 
@@ -253,7 +252,7 @@ func _select(button: Button) -> void:
 		tab.set_pressed_no_signal(button == tab)
 
 func _tab(text: String,parent: Control,callback: Callable) -> Button:
-	var button := Button.new()
+	var button := RuneButton.new()
 	button.text = text
 	button.toggle_mode = true
 	button.pressed.connect(callback)
@@ -265,7 +264,7 @@ func _column_card(parent: Control, width: float, color := BASE, edge := OUTLINE)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = width
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel",GameTheme.card(color,edge,12,13,9))
+	panel.add_theme_stylebox_override("panel",GameTheme.card(color,edge,8,13,9))
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",7)
@@ -273,10 +272,4 @@ func _column_card(parent: Control, width: float, color := BASE, edge := OUTLINE)
 	return column
 
 func _label(value: String, points: int, tint: Color, display := false) -> Label:
-	var label := Label.new()
-	label.text = value
-	label.add_theme_font_size_override("font_size",points)
-	label.add_theme_color_override("font_color",tint)
-	if display:
-		label.add_theme_font_override("font",_display_font)
-	return label
+	return GameTheme.text(value, points, tint, display)

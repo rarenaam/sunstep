@@ -9,7 +9,7 @@ extends Resource
 @export var acceleration := 34.0
 @export var braking := 39.0
 @export var turn_acceleration := 52.0
-@export var momentum_decay := 12.0
+@export var momentum_decay := 9.0
 @export var floor_snap := 0.36
 @export_range(5.0, 60.0) var max_slope_degrees := 48.0
 
@@ -22,7 +22,21 @@ extends Resource
 @export var air_reversal := 17.0
 @export var double_jump_speed := 6.15
 @export var coyote_seconds := 0.115
-@export var buffer_seconds := 0.14
+@export var buffer_seconds := 0.16
+
+@export_group("Momentum")
+## Right after landing the ground does not slow the runner down yet. A jump in
+## that moment keeps all speed.
+@export var landing_grace := 0.17
+## What a well-timed hop adds, up to the limit. Training raises both.
+@export var hop_gain := 0.40
+@export var hop_limit := 11.6
+## Speed above the limit fades with this many meters per second, in the air too.
+@export var overspeed_drag := 5.0
+## How fast a jump can turn without losing speed, in degrees per second.
+@export var air_turn := 150.0
+## How much speed is left after a fall from high up.
+@export_range(0.0, 1.0) var hard_landing_keep := 0.80
 
 @export_group("Slide")
 @export var slide_entry_speed := 6.9
@@ -33,7 +47,9 @@ extends Resource
 @export var slide_steer := 1.25
 @export var slide_downhill_acceleration := 19.0
 @export var slide_limit := 12.25
-@export var slide_cooldown := 0.42
+@export var slide_cooldown := 0.36
+## Ctrl pressed this long before landing still starts a slide.
+@export var slide_buffer := 0.20
 
 @export_group("Ledges")
 @export var vault_min_height := 0.39
@@ -72,6 +88,12 @@ extends Resource
 @export_group("Levitation")
 @export var levitation_seconds := 1.5
 @export var levitation_fall := 0.65
+
+@export_group("Free flight")
+## Only for the developer tools.
+@export var fly_speed := 14.0
+@export var fly_boost := 3.0
+@export var fly_response := 9.0
 
 @export_group("Capsule")
 @export var radius := 0.31

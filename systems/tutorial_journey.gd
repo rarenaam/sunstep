@@ -3,7 +3,11 @@ extends Node3D
 ## Tharser, his rift and the lessons on Dawn Isle. One guide travels along with
 ## the runner, so he is always waiting on the island where you are.
 
+## Setting out through the rift, and stepping out of it on another island.
+signal departing
 signal moved(place: String)
+## The runner is on another island, on foot or through a rift.
+signal entered(place: String)
 signal lesson_learned(id: String, count: int)
 signal finished
 
@@ -19,24 +23,37 @@ const REWARD := 30
 const STEPS := [Vector2(-10.20, -4.7), Vector2(-10.34, -8.1), Vector2(-10.07, -11.9),
 	Vector2(-10.58, -16.0), Vector2(-10.21, -20.3), Vector2(-10.38, -24.2)]
 
-const HOME := "home"
-const SCHOOL := "school"
-const WELL := "wellspring"
-const NAMES := {HOME: "Willow Run", SCHOOL: "Dawn Isle", WELL: "Wellspring"}
+const HOME := IslandAtlas.HOME
+const SCHOOL := IslandAtlas.SCHOOL
+const WELL := IslandAtlas.WELL
+## Tharser never comes or goes in sight, unless it takes longer than this.
+const PATIENCE := 7.0
+## Beyond this distance nobody notices him anymore.
+const SIGHT := 75.0
 
-var place := HOME
+var place: String:
+	get: return tracker.current
+	set(value): tracker.set_island(value)
 var at_school: bool:
 	get: return place == SCHOOL
-var travelling := false
+## True during any crossing, a fall included.
+var travelling: bool:
+	get: return passage.busy
+var tracker := IslandTracker.new()
+var passage := RiftPassage.new()
 var guide: TrailNPC
+## Where Tharser holds his rift open now.
+var post: IslandAtlas.Spot
 var _rift := SkyRift.new()
 var _player: SunskipRunner
 var _camera: FollowCamera
 var _progress: ParkourProgress
 var _hud: GameHUD
 var _defense: IslandDefense
-var _bound_for := HOME
-var _home := Vector3.ZERO
+var _bound_for: IslandAtlas.Spot
+var _moving_on: Tween
+var _wait := 0.0
+var _waited := 0.0
 var _steps := {}
 var _gap_side := 0
 var _heard_of_well := false
@@ -47,34 +64,47 @@ func setup(player: SunskipRunner, camera: FollowCamera, progress: ParkourProgres
 	_camera = camera
 	_progress = progress
 	_hud = hud
-	_home = player.spawn
 	guide = GUIDE.instantiate() as TrailNPC
 	guide.watcher = player
 	add_child(guide)
 	_rift.name = "Rift"
 	add_child(_rift)
+	tracker.name = "IslandTracker"
+	add_child(tracker)
+	tracker.setup(player)
+	tracker.changed.connect(_on_island)
+	passage.name = "RiftPassage"
+	add_child(passage)
+	passage.setup(player, camera, hud.rift_veil)
+	player.fell.connect(_catch)
+	passage.started.connect(hud.set_crossing.bind(true))
+	passage.finished.connect(hud.set_crossing.bind(false))
+	passage.caught.connect(player.recovered.emit)
 	_player.parkour_action.connect(func(id: String) -> void:
 		if id == "vault":
 			_learn("vault"))
-	_settle()
+	_settle(IslandAtlas.spot(HOME))
 
 func talk() -> void:
+	_hud.play_voice(GameHUD.GREET)
 	if at_school:
 		_talk_school()
 	elif place == WELL:
 		_talk_well()
+	elif post.island != HOME:
+		_talk_outside()
 	elif _defense.fighting():
 		_say("Wellspring is under attack, and somebody is already out there. Go. They can use every pair of hands.",
 			[["Take me to Wellspring", travel.bind(WELL)], ["Not yet", _hud.close_dialogue]])
 	elif _progress.phase >= 2 and _progress.defended == 0 and not _heard_of_well:
 		_heard_of_well = true
-		_say("I felt your mark wake up. I was not the only one.\n\nLook east, past the training tower. That grey island was green this morning. It is called Wellspring, and the Hollow have found it.",
+		_say("I felt your mark wake up. I was not the only one.\n\nFollow the loop trail to the bench at the far end of the East Meadow. That grey island in the distance was green this morning. It is called Wellspring, and the Hollow have found it.",
 			_with_well([["What do they want?", _tell_hunger], ["Not yet", _hud.close_dialogue]]))
 	elif _progress.story.has("anchor") and not _progress.story.has("tharser_gate"):
 		_say("You are quiet. Something is on your mind.",
 			[["I found an anchor without a rift", _tell_gate], ["Return to Dawn Isle", travel], ["It is nothing", _hud.close_dialogue]])
 	elif _progress.tutorial_done():
-		_say(_praise(), _with_well([["Return to Dawn Isle", travel], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
+		_say(_praise(), _with_well([["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
 	elif _progress.lessons.is_empty() and not _progress.met_guide:
 		_progress.meet_guide()
 		_say("Easy. Look at my neck. You know that blue mark, because you were born with the same one. That makes us the same kind.\n\nI am Tharser.",
@@ -88,6 +118,44 @@ func _with_well(choices: Array) -> Array:
 	if _progress.phase >= 2:
 		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
 	return choices
+
+## Every other island he can open his rift to right now.
+func destinations() -> Array[String]:
+	var found: Array[String] = []
+	for id: String in IslandAtlas.ISLANDS:
+		if id == place or (id == WELL and _progress.phase < 2):
+			continue
+		if id in [HOME, SCHOOL, WELL] or (_progress.visited.has(id) and _can_reach(id)):
+			found.append(id)
+	return found
+
+func _can_reach(id: String) -> bool:
+	var secret := str(IslandAtlas.ISLANDS[id].get("secret", ""))
+	return secret.is_empty() or _progress.story.has(secret)
+
+func _ask_where() -> void:
+	var choices := []
+	for id in destinations():
+		choices.append([IslandAtlas.title(id), travel.bind(id)])
+	choices.append(["Stay here", _hud.close_dialogue])
+	_say("The rift goes wherever I have stood before. Where to?", choices)
+
+## Out on the smaller islands he has less to say.
+func _talk_outside() -> void:
+	var words := "You found your way up here without me. Good. An island you reached on your own feet is worth two that I open for you."
+	match place:
+		"gale":
+			words = "Walls to run along, ledges to climb, and a gap that nobody crosses with a single jump. The wind does the teaching here.\n\nWhen you fall, fall forward. I will hold the rift."
+		"ridge":
+			words = "From here you can see how the pieces once fitted together. I try not to look for too long."
+		"anchor":
+			words = "So this is the gate they forgot to tell me about.\n\nI do not like standing here with an open rift. Say where you want to go, and we go."
+	if _defense.fighting():
+		words = "Wellspring is under attack, and somebody is already out there. They can use every pair of hands."
+	var choices := [["Open the rift", _ask_where], ["Stay here", _hud.close_dialogue]]
+	if _defense.fighting():
+		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
+	_say(words, choices)
 
 func _tell_hunger() -> void:
 	_say("The same as always. That island lives off one well of Essence. They sit around it and drink until there is nothing left, and then the island falls apart.\n\nYour mark can wake that well. Mine is known to them.",
@@ -140,7 +208,7 @@ func _tell_upper() -> void:
 
 func _tell_hollow() -> void:
 	_say("We call them the Hollow. Where they come from there is no Essence at all, so they drink it from living worlds, until those worlds fall apart.\n\n" +
-		("They have not been seen here since this one broke. That does not mean they forgot it." if _progress.phase < 2 else "Now they are back. Climb the training tower and look east."),
+		("They have not been seen here since this one broke. That does not mean they forgot it." if _progress.phase < 2 else "Now they are back. Sit on the bench at the far end of the East Meadow and look east."),
 		[["Step through the rift", travel], ["I will be ready", _hud.close_dialogue]])
 
 func _tell_mark() -> void:
@@ -183,6 +251,8 @@ func _talk_school() -> void:
 			[["Keep training", _hud.close_dialogue], ["Return to Willow Run", travel]])
 
 func _say(text: String, choices: Array) -> void:
+	if _hud.page == "dialogue":
+		_hud.play_voice(GameHUD.REPLY)
 	_hud.show_dialogue(guide.target, text, choices)
 
 func next_lesson() -> String:
@@ -195,61 +265,116 @@ func next_lesson() -> String:
 func travel(to := "") -> void:
 	if travelling:
 		return
-	_bound_for = to if NAMES.has(to) else (SCHOOL if place == HOME else HOME)
-	travelling = true
+	if not IslandAtlas.has(to):
+		to = SCHOOL if place == HOME else HOME
+	_bound_for = IslandAtlas.spot(to)
+	departing.emit()
+	_finish_moving()
 	_rift.surge()
-	_hud.play_travel()
-	_hud.flash(Color("#dff6ff"), 0.38, _arrive)
+	if passage.travel(_rift.global_position, _bound_for, RiftPassage.LIGHT, _arrive):
+		_hud.release_pointer()
 
 func _arrive() -> void:
-	place = _bound_for
 	_steps.clear()
 	_gap_side = 0
-	moved.emit(place)
-	_step_out()
-	_settle()
+	_settle(_bound_for)
 	_rift.surge()
-	travelling = false
+	tracker.set_island(_bound_for.island)
+	moved.emit(_bound_for.island)
 
-## Puts the runner in front of the rift of this island, looking ahead.
-func _step_out() -> void:
-	var arrival := _home
-	var facing := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_camera.start_yaw))
-	match place:
-		SCHOOL:
-			arrival = ExpansionLayout.school(ExpansionLayout.ARRIVAL_SCHOOL, 0.14)
-			facing = Vector3(-0.12, 0.0, -1.0).normalized()
-		WELL:
-			arrival = ExpansionLayout.ground(Wellspring.ARRIVAL, 0.14)
-			facing = (Vector3(Wellspring.WELL.x - arrival.x, 0.0, Wellspring.WELL.y - arrival.z)).normalized()
-	_player.spawn = arrival
-	_player.place_at(arrival, atan2(-facing.x, -facing.z))
-	_camera.face(facing)
+func _on_island(id: String) -> void:
+	_player.spawn = IslandAtlas.nearest(id, _player.global_position).arrival_point()
+	_progress.visit(id)
+	_waited = 0.0
+	entered.emit(id)
 
 ## Tharser pulls everybody back to the rift when the well has run dry.
 func regroup() -> void:
 	if place != WELL or travelling:
 		return
-	travelling = true
 	_rift.surge()
-	_hud.flash(Color("#2b1f40"), 0.55, func() -> void:
-		_step_out()
-		_rift.surge()
-		travelling = false)
+	# Too far away to walk, so a rift opens right below everybody.
+	passage.travel(_player.global_position + Vector3.DOWN * 20.0, IslandAtlas.spot(WELL), RiftPassage.NULL_LIGHT, func() -> void: _rift.surge())
 
-func _settle() -> void:
-	var spot := ExpansionLayout.ground(ExpansionLayout.RIFT_MAIN)
-	match place:
-		SCHOOL:
-			spot = ExpansionLayout.school(ExpansionLayout.RIFT_SCHOOL)
-		WELL:
-			spot = ExpansionLayout.ground(Wellspring.RIFT)
-	var toward := (_player.spawn - spot) * Vector3(1, 0, 1)
-	var beside := toward.normalized() * 1.25 + toward.normalized().cross(Vector3.UP) * -1.35
-	_rift.position = spot
-	var stand := Vector2(spot.x + beside.x, spot.z + beside.z)
-	guide.position = ExpansionLayout.ground(stand)
-	guide.set_rest(atan2(-toward.x, -toward.z))
+func _catch() -> void:
+	passage.catch_fall(_player.rescue_spot(), _player.local_input.camera_yaw)
+
+# --- Where Tharser waits ---
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0 or travelling or not is_instance_valid(_player):
+		return
+	_wait = 0.25
+	var wanted := _wanted_post()
+	if wanted == null or (wanted.island == post.island and wanted.number == post.number):
+		_waited = 0.0
+		return
+	if _moving_on != null and _moving_on.is_valid():
+		return
+	_waited += 0.25
+	var there := ExpansionLayout.ground(wanted.rift)
+	if not _in_sight(guide.global_position) and not _in_sight(there):
+		_settle(wanted)
+	elif _waited >= PATIENCE:
+		_move_on(wanted)
+
+## The landing spot closest to the runner, on the island where they are. He
+## does not follow to a place he has never heard of.
+func _wanted_post() -> IslandAtlas.Spot:
+	if not _can_reach(place) or _hud.page == "dialogue":
+		return null
+	var nearest := IslandAtlas.nearest(place, _player.global_position)
+	if nearest.island == post.island and nearest.number != post.number:
+		# Only when it saves a real walk, so he does not go back and forth.
+		var at := Vector2(_player.global_position.x, _player.global_position.z)
+		if at.distance_to(post.arrival) - at.distance_to(nearest.arrival) < 14.0:
+			return post
+	return nearest
+
+func _in_sight(at: Vector3) -> bool:
+	var eye := _camera.view
+	if eye.global_position.distance_to(at) > SIGHT:
+		return false
+	for height: float in [0.2, 2.0, 4.4]:
+		if eye.is_position_in_frustum(at + Vector3.UP * height):
+			return true
+	return false
+
+func _settle(spot: IslandAtlas.Spot) -> void:
+	post = spot
+	_rift.position = ExpansionLayout.ground(spot.rift)
+	guide.position = ExpansionLayout.ground(spot.stand())
+	var toward := spot.arrival - spot.rift
+	guide.set_rest(atan2(-toward.x, -toward.y))
+	guide.reset_physics_interpolation()
+
+## In plain sight he leaves the way he always does: his rift closes behind him
+## and opens again at the new spot.
+func _move_on(spot: IslandAtlas.Spot) -> void:
+	guide.target.enabled = false
+	_rift.surge()
+	_moving_on = create_tween()
+	_moving_on.tween_interval(0.25)
+	_moving_on.tween_callback(guide.fade.bind(false, 0.35))
+	_moving_on.tween_interval(0.4)
+	_moving_on.tween_callback(_rift.set_width.bind(0.0, 0.4))
+	_moving_on.tween_interval(0.5)
+	_moving_on.tween_callback(_settle.bind(spot))
+	_moving_on.tween_callback(_rift.set_width.bind(1.0, 0.6))
+	_moving_on.tween_interval(0.45)
+	_moving_on.tween_callback(_rift.surge)
+	_moving_on.tween_callback(guide.fade.bind(true, 0.45))
+	_moving_on.tween_callback(func() -> void: guide.target.enabled = true)
+
+## Skips to the end of a move, because somebody needs him now.
+func _finish_moving() -> void:
+	if _moving_on == null or not _moving_on.is_valid():
+		return
+	_moving_on.kill()
+	_rift.set_width(1.0, 0.0)
+	guide.fade(true, 0.0)
+	guide.target.enabled = true
 
 func _physics_process(_delta: float) -> void:
 	if not at_school or _progress.tutorial_done() or not is_instance_valid(_player):

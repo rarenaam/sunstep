@@ -10,3 +10,6 @@ var sprint := false
 var slide := false
 var toggle_crouch := false
 var walk := false
+## Only used in free flight: the way the camera looks, up and down included.
+var flight := Vector3.ZERO
+var holding_slide := false

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DayCycle" format=3]
+
+[ext_resource type="Script" path="res://environments/day_cycle.gd" id="1"]
+[ext_resource type="Script" path="res://environments/atmosphere.gd" id="20"]
+[ext_resource type="Resource" path="res://resources/moods/night.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/moods/dawn.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/moods/morning.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/moods/clear_day.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/moods/golden_hour.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/moods/evening.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/moods/dusk.tres" id="8"]
+
+[resource]
+script = ExtResource("1")
+minutes = 24.0
+night_share = 0.3
+start_hour = 17.0
+moods = Array[ExtResource("20")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("2")])
