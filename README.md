@@ -4,7 +4,7 @@ Sunskip is a third-person parkour game in Godot 4. Explore the floating islands 
 
 ## Play
 
-**[Download Sunskip for Windows](https://github.com/rarenaam/dani_joppe/raw/main/download/Sunskip-Windows.zip)**, unpack the zip and start `Sunskip.exe`. It needs 64-bit Windows and nothing else.
+**[Download Sunskip for Windows](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Windows.zip)**, unpack the zip and start `Sunskip.exe`. It needs 64-bit Windows and nothing else.
 
 Windows may say that it does not know the program, because the game is not signed. Choose **More info** and then **Run anyway**.
 
