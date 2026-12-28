@@ -23,13 +23,12 @@ void fragment() {
 	float light = dot(outward, sun_way) * 0.5 + 0.5 + (billow - 0.5) * 0.55 + outward.y * 0.12;
 	vec2 way = place.xz - CAMERA_POSITION_WORLD.xz;
 	float side = air_side(way);
-	vec3 rgb = mix(cloud_dark * 1.25, cloud_dark * 1.6 + shade_tint * 0.25, smoothstep(0.15, 0.55, light));
-	rgb = mix(rgb, cloud_tint * (0.70 + 0.35 * side), smoothstep(0.50, 0.98, light));
+	vec3 rgb = air_cloud(smoothstep(0.18, 1.0, light), side);
 	float rim = 1.0 - clamp(dot(outward, eye), 0.0, 1.0);
-	rgb += glow_tint * pow(side, 5.0) * rim * rim * 0.35;
+	rgb += glow_tint * pow(side, 5.0) * rim * rim * 0.22;
 	// Melt into the cloud sea at the foot and into the haze far away.
 	float away = length(way);
-	ALBEDO = mix(rgb, air_horizon(way), smoothstep(40.0, 420.0, away) * 0.90);
+	ALBEDO = mix(rgb, air_horizon(way), smoothstep(30.0, 400.0, away) * 0.94);
 	float solid = smoothstep(0.98, 0.42, rim + (0.5 - billow) * 0.55);
 	ALPHA = solid * smoothstep(-2.0, 6.0, place.y - sink_level) * smoothstep(8.0, 30.0, length(place - CAMERA_POSITION_WORLD));
 }

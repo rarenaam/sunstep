@@ -81,3 +81,11 @@ The renderer is still Compatibility, because it runs on nearly every computer. I
 ## Next update
 
 Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still to come. The balance of the attack comes from simulated runners and needs people who play it, alone and in groups. A broader control and level-design playtest and feedback from the three trials are still open.
+
+## 0.9
+
+1. Depth: haze now has exactly the color of the sky behind it, so far islands sink into the distance. `air_sky` in `shaders/air.gdshaderinc` draws both. The Compatibility renderer converts ALBEDO, EMISSION and the sky from sRGB once more, but not FOG; `air_seen` makes up for that. Before, haze came out far too pale.
+2. Imitated volumetric fog, because the real one needs the Forward+ renderer. Banks of mist hang in the gaps around the islands (`shaders/air_bank.gdshader`) and fade where they meet land and close to the eye. Shafts of light (`environments/sun_shafts.gd`) look from every point towards the sun and count how much open sky lies on the way. They cost nothing while the sun is out of sight. Both are off on Low.
+3. Clouds: the cloud sea, the banks and the high clouds share one soft palette (`air_cloud`) that stays close to the horizon of the moment.
+4. Light: less light from all around, stronger contact shadows on High, and soft shade below the runner on every surface. Glow starts at 1.25, so only lamps, rifts and the sun have it.
+5. Plants: warmer grass, leaves with less contrast. Waterfalls spread on their way down and end in spray.

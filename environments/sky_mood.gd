@@ -20,6 +20,10 @@ const LIGHT_NAMES := ["Day and night", "Evening", "Bright day"]
 const STEP := 0.25
 ## How much faster than normal the clock may run to catch up with friends.
 const CATCH_UP := 40.0
+## How pale the horizon is, from 0, deep, to 1, like the sky above it.
+const HORIZON := 0.14
+## Only what truly gives light glows (see the threshold in willow_run.tscn).
+const GLOW := 0.8
 
 ## From 0, the mood of the moment, to 1, the mood of the Null.
 var gloom := 0.0
@@ -132,14 +136,16 @@ func _show() -> void:
 	_environment.tonemap_exposure = now.exposure
 	_environment.adjustment_contrast = now.contrast
 	_environment.adjustment_saturation = now.saturation
-	_environment.glow_intensity = now.bloom
-	for property: String in ["zenith", "middle", "cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
+	_environment.glow_intensity = now.bloom * GLOW
+	for property: String in ["cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
 	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and cycle.is_night(hour) else 0.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))
-	_tell(&"haze_tint", _light(now.haze, now.sky_strength))
-	_tell(&"glow_tint", _light(now.glow, now.sky_strength))
+	_tell(&"haze_tint", _light(now.haze, now.sky_strength).lerp(_paint(now.haze, now.sky_strength), HORIZON))
+	_tell(&"glow_tint", _light(now.glow, now.sky_strength).lerp(_paint(now.glow, now.sky_strength), HORIZON))
+	_tell(&"middle_tint", _paint(now.middle, now.sky_strength))
+	_tell(&"zenith_tint", _paint(now.zenith, now.sky_strength))
 	_tell(&"cloud_tint", _light(now.cloud_lit, now.sky_strength))
 	_tell(&"cloud_dark", _light(now.cloud_shade, now.sky_strength))
 	_tell(&"haze_traits", Vector3(_environment.fog_density, now.mist, 0.0))
@@ -156,6 +162,10 @@ func _aim(way: Vector3) -> void:
 func _light(color: Color, strength: float) -> Vector3:
 	var linear := color.srgb_to_linear()
 	return Vector3(linear.r, linear.g, linear.b) * strength
+
+## Colors of the open sky, as the inspector shows them.
+func _paint(color: Color, strength: float) -> Vector3:
+	return Vector3(color.r, color.g, color.b) * strength
 
 func _tell(name: StringName, value: Variant) -> void:
 	RenderingServer.global_shader_parameter_set(name, value)

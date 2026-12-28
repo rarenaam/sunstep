@@ -27,13 +27,15 @@ void fragment() {
 	vec2 sunward = normalize(sun_way.xz + vec2(0.0001, 0.0));
 	float ahead = texture(sky_forms, wide + sunward * 0.016).r * 0.66 + texture(sky_forms, fine + sunward * 0.030).r * 0.24
 		+ texture(sky_forms, edge + sunward * 0.05).g * 0.10;
-	float light = clamp(0.44 + (h - ahead) * 3.4 + (h - 0.5) * 0.9, 0.0, 1.0);
+	// Broad and soft: thick cloud scatters light around its billows.
+	float light = clamp(0.42 + (h - ahead) * 2.1 + (h - 0.5) * 1.15, 0.0, 1.0);
 	vec2 way = plan - CAMERA_POSITION_WORLD.xz;
 	float side = air_side(way);
-	vec3 deep = mix(cloud_dark * 0.80, cloud_dark * 1.35 + shade_tint * 0.10, smoothstep(0.0, 0.5, light));
-	vec3 rgb = mix(deep, cloud_tint * (0.62 + 0.45 * side), smoothstep(0.38, 0.92, light));
+	vec3 rgb = air_cloud(smoothstep(0.12, 0.95, light), side);
 	// The valleys between the billows glow a little on the side of the sun.
-	rgb += glow_tint * pow(side, 6.0) * smoothstep(0.55, 0.25, h) * 0.16;
-	float away = distance(plan, center) / radius;
-	ALBEDO = mix(rgb, air_horizon(way), smoothstep(0.10, 0.74, away));
+	rgb += glow_tint * pow(side, 6.0) * smoothstep(0.55, 0.25, h) * 0.10;
+	// It runs into the horizon, wherever the eye is.
+	float away = length(way);
+	float edge_of_world = distance(plan, center) / radius;
+	ALBEDO = mix(rgb, air_horizon(way), max(smoothstep(30.0, 430.0, away), smoothstep(0.50, 0.74, edge_of_world)));
 }

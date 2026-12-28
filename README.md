@@ -1,4 +1,4 @@
-# Sunskip 0.8
+# Sunskip 0.9
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play alone or together with friends.
 
@@ -119,7 +119,7 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - Everything built shares one material, `shaders/crafted.gdshader`. The palettes at the top of each builder name color and surface together: `Color("#765849", Surfaces.WOOD)`. `environments/surfaces.gd` lists the surfaces.
 - `shaders/ground.gdshader` lays turf, paths, shores and cliffs over the islands. Where they go follows from the trails and streams in `valley_ground.gd`.
 - `environments/plant_forge.gd` makes the trees, bushes and rocks, `valley_vegetation.gd` plants them, and `meadow.gd` grows the grass around them. `Lamplight.hang()` puts a lantern light anywhere.
-- `systems/picture_quality.gd` holds the three quality levels: resolution, edge smoothing, shadows, and how far grass and leaves reach.
+- `systems/picture_quality.gd` holds the three quality levels: resolution, edge smoothing, shadows, shafts of light, mist between the islands, and how far grass and leaves reach.
 - `tools/make_textures.py` draws every texture in `assets/textures/`. It needs Python with numpy and Pillow. Give it names, such as `python tools/make_textures.py bark turf`, to redo only those.
 - `characters/outfit_finish.gd` tells skin, hair and cloth apart by their color in the model.
 - `environments/wellspring.gd` builds the well and the five stones. `essence_land.gd` lets an island lose its color and get it back, and `sky_mood.gd` darkens the sky above it.

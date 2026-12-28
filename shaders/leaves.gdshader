@@ -62,7 +62,8 @@ void fragment() {
 		if (leaf.a < 0.42) {
 			discard;
 		}
-		color = tint * leaf.rgb * 2.0;
+		// The paint of a leaf is loud up close. Keep its shape, tame its contrast.
+		color = tint * mix(vec3(dot(leaf.rgb, vec3(0.34))), leaf.rgb, 0.62) * 1.75 + tint * 0.20;
 	} else if (sprig < 0.0) {
 		color = tint;
 	} else {
@@ -75,11 +76,13 @@ void fragment() {
 	if (living < 9000.0) {
 		color = mix(color, essence_ash(color), essence_lost(place.xz, 0.0)) + ESSENCE_LIGHT * essence_front(place.xz, 0.0) * 0.12;
 	}
+	// Old and young leaves, and dust from the summer: no pure green.
+	color = mix(vec3(dot(color, vec3(0.30, 0.55, 0.15))), color, 0.80) * vec3(1.10, 0.96, 0.92);
 	ALBEDO = color;
 	// Leaves light each other, so the shade below them stays green.
-	EMISSION += color * vec3(0.80, 0.92, 0.66) * dot(shade_tint, vec3(0.5)) * (0.55 + 0.45 * hollow);
+	EMISSION += color * vec3(0.86, 0.92, 0.70) * dot(shade_tint, vec3(0.62)) * (0.55 + 0.45 * hollow);
 	// Low sun shines through the leaves.
-	BACKLIGHT = color * vec3(1.0, 1.1, 0.5) * 0.8;
+	BACKLIGHT = color * vec3(1.15, 1.0, 0.45) * 0.9;
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.12;
 	AO = mix(0.60, 1.0, hollow);

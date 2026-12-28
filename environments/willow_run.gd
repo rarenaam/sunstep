@@ -15,6 +15,8 @@ var wellspring := Wellspring.new()
 var mood := SkyMood.new()
 var meadow := Meadow.new()
 var night := NightLights.new()
+var clouds := Cloudscape.new()
+var shafts := SunShafts.new()
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
@@ -65,10 +67,10 @@ func _ready() -> void:
 	add_child(meadow)
 	meadow.build(wellspring.land)
 
-	var clouds := Cloudscape.new()
 	clouds.name = "Clouds"
 	add_child(clouds)
 	clouds.build(brook.landings)
+	add_child(shafts)
 	mood.name = "Mood"
 	add_child(mood)
 	mood.setup(($WorldEnvironment as WorldEnvironment).environment, $Sun as DirectionalLight3D)
