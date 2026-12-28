@@ -1,61 +1,130 @@
 class_name SkyMood
 extends Node
-## Sets the light, the sky and the air for the place the runner is in, and lets
-## the Null dim them. Shaders read the result through the global uniforms in
-## shaders/air.gdshaderinc.
+## Sets the light, the sky and the air: the hour of the day, or one fixed mood
+## per island for whoever prefers that. The Null can dim all of it. Shaders read
+## the result through the global uniforms in shaders/air.gdshaderinc.
+
+enum Light { CYCLE, EVENING, DAY }
 
 const EVENING := preload("res://resources/moods/evening.tres")
 const CLEAR_DAY := preload("res://resources/moods/clear_day.tres")
 const NULL_NIGHT := preload("res://resources/moods/null_night.tres")
-## The light of each island. A new island only needs a line here.
+const CYCLE := preload("res://resources/day_cycle.tres")
+## The fixed light of each island. All others have evening light.
 const PLACES := {
-	TutorialJourney.HOME: EVENING,
-	TutorialJourney.SCHOOL: preload("res://resources/moods/morning.tres"),
-	TutorialJourney.WELL: preload("res://resources/moods/golden_hour.tres")
+	IslandAtlas.SCHOOL: preload("res://resources/moods/morning.tres"),
+	IslandAtlas.WELL: preload("res://resources/moods/golden_hour.tres")
 }
+const LIGHT_NAMES := ["Day and night", "Evening", "Bright day"]
+## Seconds between two looks at the clock for everything but the sun itself.
+const STEP := 0.25
+## How much faster than normal the clock may run to catch up with friends.
+const CATCH_UP := 40.0
 
-## From 0, the mood of the place itself, to 1, the mood of the Null.
+## From 0, the mood of the moment, to 1, the mood of the Null.
 var gloom := 0.0
 var wanted := 0.0
+var light := Light.CYCLE
+var cycle: DayCycle = CYCLE
+## Where the day is, from 0 to 1. See DayCycle.
+var phase := 0.0
+var hour: float:
+	get: return cycle.hour_at(phase)
+	set(value):
+		phase = cycle.phase_at(value)
+		_show()
+## Friends share one clock: that of the world outside.
+var together := false
+## What is shown right now.
 var here: Atmosphere = EVENING
-## Bright midday light everywhere, for whoever prefers that.
-var by_day := false
+var _place := IslandAtlas.HOME
+var _from: Atmosphere
+var _change := 1.0
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
-var _shown := -1.0
 var _clock := 0.0
+var _wait := 0.0
 
 func setup(environment: Environment, sun: DirectionalLight3D) -> void:
 	_environment = environment
 	_sun = sun
 	_sky = environment.sky.sky_material as ShaderMaterial
 	_sky.set_shader_parameter("sky_forms", Surfaces.TEXTURES.sky_forms)
+	phase = cycle.phase_at(cycle.start_hour)
 	_show()
 
 ## Changes at once, for when the runner steps out of a rift.
 func arrive(place: String, value: float) -> void:
-	here = CLEAR_DAY if by_day else PLACES.get(place, EVENING)
+	_place = place
+	_change = 1.0
 	wanted = value
 	gloom = value
 	_show()
 
+## Changes slowly, for whoever comes on foot.
+func enter(place: String) -> void:
+	if place == _place:
+		return
+	_from = _fixed()
+	_place = place
+	_change = 0.0
+
+func choose(choice: Light) -> void:
+	light = choice
+	_show()
+
+func night_share() -> float:
+	return here.magic
+
 func _process(delta: float) -> void:
 	_clock = fposmod(_clock + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set(&"air_time", _clock)
-	if gloom == wanted and _shown == gloom:
-		return
-	gloom = move_toward(gloom, wanted, delta * 0.35)
-	_show()
+	var moving := light == Light.CYCLE
+	if moving:
+		_turn_clock(delta)
+		_aim(cycle.light_way(hour).lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
+	if gloom != wanted:
+		gloom = move_toward(gloom, wanted, delta * 0.35)
+		moving = true
+	if _change < 1.0:
+		_change = minf(1.0, _change + delta * 0.4)
+		moving = true
+	_wait -= delta
+	if moving and (_wait <= 0.0 or gloom != wanted or _change < 1.0):
+		_wait = STEP
+		_show()
+
+func _turn_clock(delta: float) -> void:
+	var seconds := cycle.minutes * 60.0
+	var step := delta / seconds
+	if together:
+		var behind := fposmod(fposmod(Time.get_unix_time_from_system() / seconds, 1.0) - phase, 1.0)
+		# A little ahead is close enough. It would take a whole day to get there.
+		if behind > 0.002 and behind < 0.995:
+			step = minf(step * CATCH_UP, behind)
+	phase = fposmod(phase + step, 1.0)
+
+func _fixed() -> Atmosphere:
+	return CLEAR_DAY if light == Light.DAY else PLACES.get(_place, EVENING)
 
 func _show() -> void:
-	_shown = gloom
+	var share := 1.0
+	var way := Vector3.ZERO
+	if light == Light.CYCLE:
+		here = cycle.mood_at(hour)
+		way = cycle.light_way(hour)
+		share = lerpf(cycle.light_share(hour), 1.0, gloom)
+	else:
+		here = _fixed()
+		if _change < 1.0 and _from != null:
+			here = _from.toward(here, smoothstep(0.0, 1.0, _change))
+		way = here.sun_place.normalized()
 	var now := here.toward(NULL_NIGHT, gloom)
-	var way := now.sun_place.normalized()
-	var strength := now.sun_strength / PI
-	_sun.basis = Basis.looking_at(-way)
+	_aim(way.lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
+	var strength := now.sun_strength / PI * share
 	_sun.light_color = now.sun
-	_sun.light_energy = now.sun_strength
+	_sun.light_energy = now.sun_strength * share
 	_environment.ambient_light_color = now.shade
 	_environment.ambient_light_energy = now.shade_strength
 	_environment.fog_light_color = now.haze.lerp(now.glow, 0.25)
@@ -64,9 +133,9 @@ func _show() -> void:
 	_environment.adjustment_contrast = now.contrast
 	_environment.adjustment_saturation = now.saturation
 	_environment.glow_intensity = now.bloom
-	for property: String in ["zenith", "middle", "cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength"]:
+	for property: String in ["zenith", "middle", "cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
-	_tell(&"sun_way", way)
+	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and cycle.is_night(hour) else 0.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))
 	_tell(&"haze_tint", _light(now.haze, now.sky_strength))
@@ -76,8 +145,13 @@ func _show() -> void:
 	_tell(&"haze_traits", Vector3(_environment.fog_density, now.mist, 0.0))
 	_tell(&"dampness", now.dampness)
 	_tell(&"lamp_glow", now.lamp_glow)
+	_tell(&"night_glow", now.magic)
 	if is_inside_tree():
 		get_tree().call_group(Lamplight.GROUP, &"burn", now.lamp_glow)
+
+func _aim(way: Vector3) -> void:
+	_sun.basis = Basis.looking_at(-way)
+	_tell(&"sun_way", way)
 
 func _light(color: Color, strength: float) -> Vector3:
 	var linear := color.srgb_to_linear()

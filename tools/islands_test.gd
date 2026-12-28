@@ -133,8 +133,24 @@ func _test_water() -> void:
 					dry = true
 		_check(not dry, "stream at %.1f m stays above its bed" % stream.level)
 
+## Back home on foot. Tharser follows, but nobody sees him move.
+func _come_home() -> void:
+	await _place(_game.valley.spawn_point.global_position)
+	_game.camera.face(Vector3.FORWARD)
+	var seen := 0
+	for i in 600:
+		var before := _journey.guide.global_position
+		var watched := _game.camera.view.is_position_in_frustum(before + Vector3.UP) and before.distance_to(_runner.global_position) < TutorialJourney.SIGHT
+		await _step(MoveCommand.new(), 1)
+		if _journey.guide.global_position.distance_to(before) > 0.5 and watched and _journey.guide.model.visible:
+			seen += 1
+		if _journey.post.island == TutorialJourney.HOME and _journey.guide.target.enabled:
+			break
+	_check(_journey.post.island == TutorialJourney.HOME and seen == 0, "Tharser follows the runner home, and nobody sees him jump")
+
 func _test_guide() -> void:
-	_check(not _journey.at_school and _game.hud._place.text == "Willow Run", "the game starts on the main island")
+	await _come_home()
+	_check(not _journey.at_school and _game.hud._place.text == "Willow Run", "the main island is recognized without a rift")
 	await _place(_beside_guide())
 	_check(_runner.interactions.current == _journey.guide.target, "Tharser can be approached near the spawn")
 	_key(KEY_E)

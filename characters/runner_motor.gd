@@ -9,6 +9,8 @@ signal slide_ended
 signal parkour_action(id: String)
 signal traversal_started(id: String)
 signal repositioned
+## A jump straight out of a landing. The number counts hops in a row.
+signal hopped(chain: int)
 
 enum Mode { GROUND, AIR, CROUCH, SLIDE, LOW_CLEARANCE, VAULT, MANTLE, WALL_RUN, DASH }
 
@@ -30,6 +32,11 @@ var aerial_move := ""
 var last_takeoff_speed := 0.0
 ## The mark carries the runner instead of letting go.
 var floating := false
+## Something else moves the runner, such as a rift.
+var carried := false
+## Free flight, for the developer tools.
+var flying := false
+var hops := 0
 
 var _ledge := TRAVERSAL.new()
 var _jump_buffer := 0.0
@@ -50,6 +57,8 @@ var _air_dash_used := false
 var _float_left := 0.0
 var _probe_left := 0.0
 var _landing_drag := 0.0
+var _grace := 0.0
+var _slide_buffer := 0.0
 
 func _ready() -> void:
 	if tuning == null:
@@ -62,6 +71,11 @@ func _ready() -> void:
 	_ledge.configure(self, tuning)
 
 func simulate(command: MoveCommand, delta: float) -> void:
+	if carried:
+		return
+	if flying:
+		_fly(command, delta)
+		return
 	_tick_timers(command, delta)
 	floating = false
 	if _ledge.climbing:
@@ -121,8 +135,28 @@ func simulate(command: MoveCommand, delta: float) -> void:
 	stamina.tick(delta, sprinting, command.sprint)
 	_update_mode(grounded)
 
+## Goes where the camera looks. Space climbs, Ctrl sinks and Shift is faster.
+func _fly(command: MoveCommand, delta: float) -> void:
+	var way := command.flight
+	way.y += float(command.holding_jump) - float(command.holding_slide)
+	var speed := tuning.fly_speed * (tuning.fly_boost if command.sprint else 1.0)
+	velocity = velocity.lerp(way.limit_length() * speed, 1.0 - exp(-tuning.fly_response * delta))
+	move_and_slide()
+	ground_speed = Vector2(velocity.x, velocity.z).length()
+	if ground_speed > 0.35:
+		travel_heading = Vector3(velocity.x, 0.0, velocity.z).normalized()
+	mode = Mode.AIR
+
+func set_flying(on: bool) -> void:
+	reset_motion()
+	flying = on
+	mode = Mode.AIR if on else Mode.GROUND
+
 func reset_motion() -> void:
 	velocity = Vector3.ZERO
+	hops = 0
+	_grace = 0.0
+	_slide_buffer = 0.0
 	ground_speed = 0.0
 	sprinting = false
 	slide_left = 0.0
@@ -182,6 +216,8 @@ func _tick_timers(command: MoveCommand, delta: float) -> void:
 	_wall_jump_left = maxf(0.0, _wall_jump_left - delta)
 	_probe_left = maxf(0.0, _probe_left - delta)
 	_landing_drag = maxf(0.0, _landing_drag - delta)
+	_grace = maxf(0.0, _grace - delta)
+	_slide_buffer = tuning.slide_buffer if command.slide else maxf(0.0, _slide_buffer - delta)
 	dash_cooldown_left = maxf(0.0, dash_cooldown_left - delta)
 	stamina.apply_training(_factor("endurance"), _skill("recovery"), _skill("efficiency"))
 
@@ -192,7 +228,8 @@ func _try_jump(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 		_finish_slide()
 		stance.requested_crouch = false
 		stance.apply(RunnerStance.Kind.STAND)
-		last_takeoff_speed = planar.length()
+		_hop(command, planar)
+		last_takeoff_speed = Vector2(velocity.x, velocity.z).length()
 		velocity.y = tuning.jump_speed * _factor("jump_power")
 		_jump_buffer = 0.0
 		_coyote = 0.0
@@ -210,7 +247,7 @@ func _try_jump(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 			_finish_wall()
 			_wall_locked = true
 			_wall_jump_left = tuning.wall_jump_lock
-			velocity = planar.slide(normal) * 0.78 + normal * tuning.wall_jump_out
+			velocity = planar.slide(normal) * 0.88 + normal * tuning.wall_jump_out
 			velocity.y = tuning.wall_jump_up * _factor("jump_power")
 			_jump_buffer = 0.0
 			aerial_move = "wall_jump"
@@ -228,6 +265,22 @@ func _try_jump(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 		traversal_started.emit("double_jump")
 		return true
 	return false
+
+## A jump out of a landing keeps the pace and adds a little, as long as the
+## runner goes on in the same direction.
+func _hop(command: MoveCommand, planar: Vector3) -> void:
+	var speed := planar.length()
+	var onward := speed > tuning.run_speed * 0.8 and planar.dot(command.direction) > speed * 0.70
+	if _grace <= 0.0 or not onward:
+		hops = 0
+		return
+	hops += 1
+	var limit := tuning.hop_limit * _factor("speed")
+	if speed < limit:
+		var boosted := planar / speed * minf(limit, speed + tuning.hop_gain)
+		velocity.x = boosted.x
+		velocity.z = boosted.z
+	hopped.emit(hops)
 
 func _try_ledge(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 	if slide_left > 0.0 or mode == Mode.WALL_RUN or stance.kind != RunnerStance.Kind.STAND:
@@ -367,12 +420,14 @@ func _advance_dash(command: MoveCommand, delta: float) -> void:
 		_update_mode(is_on_floor())
 
 func _begin_slide(command: MoveCommand, planar: Vector3, grounded: bool) -> void:
-	if not command.slide or not grounded or _slide_recovery > 0.0 or slide_left > 0.0:
+	if _slide_buffer <= 0.0 or not grounded or _slide_recovery > 0.0 or slide_left > 0.0:
 		return
 	if planar.length() < tuning.slide_entry_speed:
 		return
 	slide_left = tuning.slide_seconds
-	_slide_boost = true
+	_slide_buffer = 0.0
+	# A slide out of a jump keeps its speed. Only a run gets the extra push.
+	_slide_boost = planar.length() < tuning.slide_limit - tuning.slide_impulse
 	stance.apply(RunnerStance.Kind.SLIDE)
 	slide_started.emit()
 
@@ -422,12 +477,7 @@ func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delt
 	var input := command.direction.limit_length()
 	var alignment := planar.normalized().dot(input.normalized())
 	if not grounded:
-		if input.is_zero_approx():
-			return planar
-		if alignment > 0.72:
-			pace = maxf(pace, planar.length())
-		var air_acceleration := tuning.air_reversal if alignment < -0.25 else tuning.air_acceleration
-		return planar.move_toward(input * pace, air_acceleration * _factor("agility") * delta)
+		return _steer(planar, input, pace, alignment, delta)
 
 	var target := input * pace
 	var acceleration := tuning.acceleration
@@ -436,10 +486,32 @@ func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delt
 	elif alignment < 0.55:
 		acceleration = tuning.turn_acceleration
 	elif planar.length() > pace + 0.15:
+		if _grace > 0.0:
+			return planar
 		acceleration = tuning.momentum_decay
 	if _landing_drag > 0.0:
 		acceleration *= 0.72
 	return planar.move_toward(target, acceleration * _factor("agility") * delta)
+
+## In the air the runner turns without losing speed, and only slows down by
+## pulling back.
+func _steer(planar: Vector3, input: Vector3, pace: float, alignment: float, delta: float) -> Vector3:
+	var speed := planar.length()
+	var limit := maxf(pace, tuning.hop_limit * _factor("speed"))
+	if speed > limit:
+		speed = move_toward(speed, limit, tuning.overspeed_drag * delta)
+		planar = planar.normalized() * speed
+	if input.is_zero_approx():
+		return planar
+	var agility := _factor("agility")
+	if alignment < -0.25:
+		return planar.move_toward(input * pace, tuning.air_reversal * agility * delta)
+	var steered := planar.move_toward(input * maxf(pace, speed), tuning.air_acceleration * agility * delta)
+	if speed <= pace or alignment <= 0.0:
+		return steered
+	var turn := deg_to_rad(tuning.air_turn) * agility * delta
+	var gap := planar.signed_angle_to(input, Vector3.UP)
+	return planar.rotated(Vector3.UP, clampf(gap, -turn, turn))
 
 func _move_with_contacts(was_grounded: bool, delta: float) -> void:
 	var impact_speed := maxf(0.0, -velocity.y)
@@ -459,9 +531,10 @@ func _move_with_contacts(was_grounded: bool, delta: float) -> void:
 		if impact_speed > tuning.landing_feedback_threshold:
 			landed.emit(impact_speed)
 		if impact_speed >= tuning.hard_landing_threshold and mode != Mode.DASH:
-			velocity.x *= 0.68
-			velocity.z *= 0.68
+			velocity.x *= tuning.hard_landing_keep
+			velocity.z *= tuning.hard_landing_keep
 			_landing_drag = 0.15
+		_grace = tuning.landing_grace
 		_reset_air_actions()
 	_airborne_time = 0.0
 

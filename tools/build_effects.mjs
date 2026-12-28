@@ -113,3 +113,40 @@ effect('hollow_drink',2.0,1,t=>{
   const wet = Math.sin(tau*(417*t)+3.2*Math.sin(tau*4*t)+1.4*Math.sin(tau*7*t));
   return .20*purr*gulp+.030*wet*(.5+.5*Math.sin(tau*2*t+1.2));
 },false);
+
+// A rift: air drawn in, a deep pull across, and light settling on the far side.
+effect('rift_open',.95,6607,(t,n)=>{
+  const pull = Math.pow(Math.min(1,t/.42),2)*(t < .42 ? 1 : Math.exp(-(t-.42)/.16));
+  return (.22*n.mid+.12*n.high)*pull+.13*tone(t,62,96)*pull+
+    .055*(tone(t,392,210)+tone(t,395.5,214))*pull*(.7+.3*tone(t,11,9))+
+    .05*chime(t,.10,1568,.16)+.045*chime(t,.23,2093,.15)+.04*chime(t,.34,2637,.18);
+});
+effect('rift_cross',1.25,2963,(t,n)=>
+  .27*tone(t,58,-22)*damp(t,.012,.30)+(.30*n.low+.16*n.mid)*damp(t,.030,.26)+
+  .060*(tone(t,293.7,-60)+tone(t,441.2,-88))*damp(t,.020,.34)*(.75+.25*tone(t,7.3))+
+  .035*(tone(t,1174.7,-190)+tone(t,1180.5,-190))*damp(t,.05,.26));
+effect('rift_arrive',1.5,7219,(t,n)=>
+  .15*n.high*damp(t,.004,.085)+.15*tone(t,96,-60)*damp(t,.004,.12)+
+  .060*chime(t,.02,880,.42)+.050*chime(t,.09,1318.5,.40)+.040*chime(t,.17,1760,.38)+.028*chime(t,.27,2637,.34)+
+  .030*n.mid*swell(t,.05,.20,.30));
+effect('voice_greet',1.1,5531,(t,n)=>{
+  // A warm chord, plucked from low to high.
+  const pluck = (at,f,a) => a*(chime(t,at,f,.30)+.35*chime(t,at,f*2.003,.14));
+  return pluck(0,220,.105)+pluck(.07,329.6,.080)+pluck(.15,440,.062)+.05*n.low*damp(t,.02,.12);
+});
+effect('voice_reply',.55,1277,(t,n)=>
+  .085*(chime(t,0,329.6,.16)+.4*chime(t,0,660.5,.08))+.055*chime(t,.055,493.9,.17)+.018*n.high*damp(t,.001,.014));
+effect('voice_part',.85,3511,(t,n)=>
+  .080*(chime(t,0,329.6,.24)+.3*chime(t,0,660,.1))+.085*chime(t,.09,220,.30)+.03*n.low*damp(t,.02,.1));
+effect('hint',.75,4159,(t,n)=>
+  .060*chime(t,0,987.8,.20)+.048*chime(t,.075,1318.5,.24)+.016*n.high*damp(t,.001,.02));
+effect('hint_done',.8,6373,(t,n)=>
+  .055*chime(t,0,1318.5,.16)+.055*chime(t,.07,1568,.18)+.045*chime(t,.14,1975.5,.26));
+effect('hop',.22,8713,(t,n)=>
+  (.20*n.mid+.10*n.high)*damp(t,.004,.040)+.075*tone(t,330,620)*damp(t,.004,.050));
+effect('vault',.34,2087,(t,n)=>
+  (.30*n.mid+.10*n.low)*damp(t,.045,.075)+.17*tone(t,120,-210)*damp(t,.002,.030));
+effect('page',.30,3881,(t,n)=>
+  (.13*n.high+.10*n.mid)*damp(t,.022,.055)+.035*chime(t,.015,740,.09));
+effect('ui_hover',.09,2237,(t,n)=>
+  .070*tone(t,1180,-900)*damp(t,.001,.018)+.02*n.high*damp(t,.001,.008));

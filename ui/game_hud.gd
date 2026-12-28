@@ -9,14 +9,25 @@ signal settings_closed
 signal save_pressed
 signal retry_pressed
 signal practice_changed(enabled: bool)
+signal flight_changed(enabled: bool)
+signal teleport_chosen(spot: IslandAtlas.Spot)
 signal reset_confirmed
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
+const PAGE_SOUND := preload("res://assets/audio/page.wav")
 const TOKEN_SOUND := preload("res://assets/audio/sun_pickup.wav")
 const REWARD_SOUND := preload("res://assets/audio/reward.wav")
-const TRAVEL_SOUND := preload("res://assets/audio/dash.wav")
+const GREET := preload("res://assets/audio/voice_greet.wav")
+const REPLY := preload("res://assets/audio/voice_reply.wav")
+const PART := preload("res://assets/audio/voice_part.wav")
 const WAKE_SOUND := preload("res://assets/audio/mark_wake.wav")
 const OMEN_SOUND := preload("res://assets/audio/hollow_call.wav")
+## The keys at the bottom of the pause menu.
+const KEYS := [["WASD", "Move"], ["MOUSE", "Look"], ["SPACE", "Jump"], ["SHIFT", "Sprint"], ["CTRL", "Slide"], ["C", "Crouch"],
+	["ALT", "Walk"], ["Q", "Dash"], ["E", "Interact"]]
+const SHADE := Color(0.020, 0.036, 0.070, 0.66)
+## Conversations leave the island in view.
+const TALK_SHADE := Color(0.020, 0.036, 0.070, 0.34)
 const LOGO := preload("res://assets/sunskip.svg")
 
 @onready var screen: Control = $Screen
@@ -27,15 +38,14 @@ var trials: ChallengeSession
 var developer_tools := false
 var online: OnlineMenu
 var page := ""
-var _display_font := GameTheme.heading_font()
 var _stamina: StaminaMeter
 var _rate: Label
 var _prompt: PanelContainer
 var _prompt_label: Label
-var _hint: PanelContainer
+var _corner: PanelContainer
 var _overlay: ColorRect
-var _modal_center: CenterContainer
-var _modal_panel: PanelContainer
+var _modal_center: VBoxContainer
+var _modal_panel: OrnateFrame
 var _content: VBoxContainer
 var _title: Label
 var _kicker: Label
@@ -44,6 +54,7 @@ var _sound := AudioStreamPlayer.new()
 var _reward_sound := AudioStreamPlayer.new()
 var _telemetry := RunTelemetry.new()
 var _active_target: InteractionTarget
+var _crossing := false
 var _anim: Tween
 var _place: Label
 var _lessons: PanelContainer
@@ -51,27 +62,40 @@ var _lesson_title: Label
 var _lesson_tip: Label
 var _veil := ColorRect.new()
 var _veil_motion: Tween
+var _voice := AudioStreamPlayer.new()
+var rift_veil := RiftVeil.new()
 var _banner := PhaseBanner.new()
 var attack := DefensePanel.new()
 var frames := FrameCounter.new()
+var hint := HintCard.new()
+var readout := DeveloperReadout.new()
+var _arrival: Label
+var _arrival_motion: Tween
+var _announced := ""
 
 func _ready() -> void:
 	screen.theme = GameTheme.build()
 	_sound.stream = UI_SOUND
-	_sound.volume_db = -12.0
+	_sound.volume_db = -14.0
 	_sound.bus = &"Effects"
 	add_child(_sound)
 	_reward_sound.volume_db = -12.0
 	_reward_sound.bus = &"Effects"
 	add_child(_reward_sound)
+	_voice.volume_db = -11.0
+	_voice.bus = &"Effects"
+	add_child(_voice)
 	_create_location()
 	_create_stamina()
 	_create_prompt()
 	_create_controls()
 	_create_lessons()
+	_create_arrival()
 	screen.add_child(frames)
 	screen.add_child(_banner)
 	_banner.setup(self)
+	screen.add_child(rift_veil)
+	screen.move_child(rift_veil, 0)
 	_create_overlay()
 	_create_veil()
 
@@ -86,35 +110,54 @@ func connect_world(runner: SunskipRunner, training: ParkourProgress, challenge: 
 	progress.ability_unlocked.connect(_on_unlock)
 	progress.combo_finished.connect(_on_combo)
 	_lessons.reparent(_telemetry, false)
+	_arrival.reparent(_telemetry)
+	_telemetry.add_child(hint)
+	readout.setup(self, runner)
+	screen.add_child(readout)
+	screen.move_child(readout, 0)
+	# The rift bends the world, not the words on the screen.
+	screen.move_child(rift_veil, 0)
 	progress.save_failed.connect(func(message: String) -> void: _telemetry.notify(message, GameTheme.HONEY, 3))
 
 func set_stamina(fraction: float, exhausted: bool) -> void:
 	_stamina.update_value(fraction, exhausted)
 	_rate.text = "%d%%" % roundi(fraction * 100.0)
-	_rate.modulate = Color("#f0a184") if exhausted else GameTheme.HONEY
+	_rate.modulate = GameTheme.EMBER if exhausted else GameTheme.HONEY
 
 func set_target(target: InteractionTarget) -> void:
 	_active_target = target
-	_prompt.visible = target != null and page.is_empty()
+	_show_prompt()
 	if target != null:
 		_prompt_label.text = "Start " + target.title if target.has_meta(&"trial") else target.prompt
 
+## Nothing can be used halfway through a rift.
+func set_crossing(busy: bool) -> void:
+	_crossing = busy
+	_show_prompt()
+
+func _show_prompt() -> void:
+	_prompt.visible = is_instance_valid(_active_target) and page.is_empty() and not _crossing
+
 func show_pause() -> void:
-	var opening := page.is_empty()
-	open_page("pause", "SUNSKIP", "Paused", opening)
+	open_page("pause", "SUNSKIP", "Paused", page.is_empty(), 520.0)
 	add_button("Resume", _body, resume_pressed.emit).grab_focus()
-	add_button("Settings", _body, show_settings)
-	add_button("Quit game", _body, quit_pressed.emit)
 	add_button("Field guide", _body, show_journal)
-	var saved := add_button("Save progress", _body, save_pressed.emit)
-	saved.name = "SaveProgress"
 	if online != null:
 		add_button("Play together", _body, online.show_together)
-	if developer_tools:
-		add_button("Development", _body, show_development)
-	var controls := make_text("WASD  Move     Mouse  Look     Space  Jump\nShift  Sprint     Ctrl  Slide     C  Crouch     Alt  Walk\nQ  Dash     E  Interact     P  Field guide", 16, GameTheme.MUTED)
-	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_body.add_child(controls)
+	add_button("Settings", _body, show_settings)
+	var saved := add_button("Save progress", _body, save_pressed.emit)
+	saved.name = "SaveProgress"
+	add_button("Developer Tools", _body, show_development)
+	add_button("Quit game", _body, quit_pressed.emit)
+	_body.add_child(OrnateRule.new())
+	var keys := GridContainer.new()
+	keys.columns = 3
+	keys.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	keys.add_theme_constant_override("h_separation", 26)
+	keys.add_theme_constant_override("v_separation", 6)
+	_body.add_child(keys)
+	for pair: Array in KEYS:
+		keys.add_child(_key_line(pair[0], pair[1]))
 
 func show_journal(trainer: InteractionTarget = null, advice := "") -> void:
 	var spoken_to := is_instance_valid(trainer)
@@ -153,18 +196,44 @@ func show_trial_result(result: Dictionary) -> void:
 	add_button("Back to the trail", _body, resume_pressed.emit)
 
 func show_development() -> void:
-	open_page("development", "SUNSKIP", "Development", false, 560.0)
-	var practice := CheckButton.new()
-	practice.text = "Practice with every ability"
-	practice.button_pressed = progress.developer_unlock
-	practice.toggled.connect(practice_changed.emit)
-	_body.add_child(practice)
-	_body.add_child(make_text("Practice keeps your saved XP, suns, and records intact.", 17, GameTheme.MUTED))
-	add_button("Reset saved progress…", _body, show_reset)
+	open_page("development", "SUNSKIP", "Developer Tools", page.is_empty(), 760.0)
+	var on := progress.developer_unlock
+	var practice := _toggle("Developer mode", on, func(enabled: bool) -> void:
+		practice_changed.emit(enabled)
+		show_development.call_deferred())
+	practice.name = "DeveloperMode"
+	_note("Every ability is open. Your save stands still: no XP, suns, lessons or records until you turn this off. You then go back to where you were.")
+	_body.add_child(OrnateRule.new())
+	var flight := _toggle("Free flight", readout.runner.flying, flight_changed.emit)
+	flight.name = "FreeFlight"
+	flight.disabled = not on
+	var tuning := readout.runner.tuning
+	_slider("Flight speed", 4.0, 60.0, tuning.fly_speed, func(value: float) -> void: tuning.fly_speed = value, "%.0f m/s").name = "FlightSpeed"
+	var keys := make_row(18)
+	_body.add_child(keys)
+	for pair: Array in [["F", "Flight on or off"], ["SPACE", "Up"], ["CTRL", "Down"], ["SHIFT", "Faster"]]:
+		keys.add_child(_key_line(pair[0], pair[1]))
+	_body.add_child(OrnateRule.new())
+	_body.add_child(make_text("Go to", 16, GameTheme.HONEY, true))
+	var grid := GridContainer.new()
+	grid.name = "Teleports"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	_body.add_child(grid)
+	for id: String in IslandAtlas.ISLANDS:
+		for number in IslandAtlas.count(id):
+			var title := IslandAtlas.title(id) + (" %d" % (number + 1) if IslandAtlas.count(id) > 1 else "")
+			var button := add_button(title, grid, func() -> void: teleport_chosen.emit(IslandAtlas.spot(id, number)))
+			button.custom_minimum_size.y = 40.0
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.disabled = not on
+	if developer_tools:
+		add_button("Reset saved progress…", _body, show_reset)
 	add_button("Back", _body, show_pause)
 
 func show_reset(failed := false) -> void:
-	open_page("reset", "DEVELOPMENT", "Reset progress?", false, 616.0)
+	open_page("reset", "DEVELOPER TOOLS", "Reset progress?", false, 616.0)
 	_body.add_child(make_text("A reset starts a fresh profile and keeps the previous save as a backup.", 17, GameTheme.MUTED))
 	if failed:
 		_body.add_child(make_text("Reset could not be saved. Your current progress is intact.", 17, GameTheme.HONEY))
@@ -191,7 +260,7 @@ func connect_defense(runner: SunskipRunner, defense: IslandDefense) -> void:
 
 ## One of the Hollow got through to the runner.
 func on_hurt() -> void:
-	flash(Color("#8d5cf0", 0.26), 0.0)
+	flash(Color("#8d5cf0", 0.26))
 
 func on_island_held(xp: int) -> void:
 	attack.reward(xp)
@@ -240,52 +309,76 @@ func _play_reward(stream: AudioStream) -> void:
 	_reward_sound.play()
 
 func show_settings() -> void:
-	open_page("settings", "SUNSKIP", "Settings", false)
+	open_page("settings", "SUNSKIP", "Settings", page.is_empty(), 940.0)
+	var columns := make_row(44)
+	columns.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_body.add_child(columns)
+	var left := _settings_column(columns, "Sound and controls")
+	var right := _settings_column(columns, "Picture and help")
+	_volume("MasterVolume", "Master volume", &"master", left)
+	_volume("MusicVolume", "Music", &"music", left)
+	_volume("EffectsVolume", "Sound effects", &"effects", left)
+	_volume("AmbienceVolume", "Wind, water and birds", &"ambience", left)
 	_slider("Mouse sensitivity", 0.25, 2.50, settings.sensitivity,
 		func(value: float) -> void:
 			settings.sensitivity = value
-			settings_changed.emit())
-	_slider("Master volume", 0.0, 1.0, settings.master,
-		func(value: float) -> void:
-			settings.master = value
-			settings_changed.emit())
-	_slider("Movement and interface", 0.0, 1.0, settings.effects,
-		func(value: float) -> void:
-			settings.effects = value
-			settings_changed.emit())
-	_slider("Environment volume", 0.0, 1.0, settings.ambience,
-		func(value: float) -> void:
-			settings.ambience = value
-			settings_changed.emit())
-	var shake := CheckButton.new()
-	shake.text = "Camera and speed effects"
-	shake.button_pressed = settings.motion
-	shake.toggled.connect(func(enabled: bool) -> void:
+			settings_changed.emit(), "", left).name = "Sensitivity"
+	_toggle("Tutorial hints", settings.hints, func(enabled: bool) -> void:
+		settings.hints = enabled
+		settings_changed.emit(), right).name = "Hints"
+	_toggle("Camera and speed effects", settings.motion, func(enabled: bool) -> void:
 		settings.motion = enabled
-		settings_changed.emit()
-		_sound.play())
-	_body.add_child(shake)
-	_picture_settings()
-	add_button("Back", _body, leave_settings)
+		settings_changed.emit(), right).name = "Motion"
+	_picture_settings(right)
+	add_button("Back", _body, leave_settings).name = "Back"
 
-func _picture_settings() -> void:
+func _settings_column(parent: Control, title: String) -> VBoxContainer:
+	var column := make_stack(12)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_stretch_ratio = 1.0
+	parent.add_child(column)
+	column.add_child(make_text(title, 16, GameTheme.HONEY, true))
+	return column
+
+func _volume(id: String, label: String, setting: StringName, parent: Control) -> void:
+	_slider(label, 0.0, 1.0, settings.get(setting),
+		func(value: float) -> void:
+			settings.set(setting, value)
+			settings_changed.emit(), "", parent).name = id
+
+func _toggle(label: String, on: bool, callback: Callable, parent: Control = _body) -> CheckButton:
+	var toggle := CheckButton.new()
+	toggle.text = label
+	toggle.button_pressed = on
+	toggle.toggled.connect(func(enabled: bool) -> void:
+		_sound.play()
+		callback.call(enabled))
+	parent.add_child(toggle)
+	return toggle
+
+func _note(words: String) -> void:
+	var note := make_text(words, 16, GameTheme.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(note)
+
+func _picture_settings(parent: Control) -> void:
 	var qualities := ["Automatic"] + PictureQuality.NAMES
 	_choice("Picture quality", func() -> String: return qualities[settings.quality + 1],
-		func() -> void: settings.quality = (settings.quality + 2) % qualities.size() - 1)
-	_choice("Light", func() -> String: return "Bright day" if settings.bright_day else "Evening",
-		func() -> void: settings.bright_day = not settings.bright_day)
+		func() -> void: settings.quality = (settings.quality + 2) % qualities.size() - 1, parent)
+	_choice("Light", func() -> String: return SkyMood.LIGHT_NAMES[settings.light],
+		func() -> void: settings.light = (settings.light + 1) % SkyMood.LIGHT_NAMES.size(), parent)
 	_choice("Frames per second", func() -> String: return "Shown" if settings.show_fps else "Hidden",
-		func() -> void: settings.show_fps = not settings.show_fps)
+		func() -> void: settings.show_fps = not settings.show_fps, parent)
 
 ## A setting with a few values. A press moves on to the next one.
-func _choice(label: String, value: Callable, next: Callable) -> void:
+func _choice(label: String, value: Callable, next: Callable, parent: Control) -> void:
 	var line := make_row(9)
-	_body.add_child(line)
-	var title := make_text(label, 17, GameTheme.MUTED)
+	parent.add_child(line)
+	var title := make_text(label, 18, GameTheme.IVORY)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(title)
 	var button := add_button(value.call(), line, func() -> void: pass)
-	button.custom_minimum_size = Vector2(150.0, 34.0)
+	button.custom_minimum_size = Vector2(170.0, 40.0)
 	button.pressed.connect(func() -> void:
 		next.call()
 		button.text = value.call()
@@ -302,30 +395,41 @@ func leave_settings() -> void:
 		show_pause()
 
 func show_interaction(target: InteractionTarget) -> void:
-	open_page("conversation", target.title.to_upper(), target.speaker if not target.speaker.is_empty() else target.title, true)
+	open_page("conversation", target.title.to_upper(), target.speaker if not target.speaker.is_empty() else target.title, true, 760.0)
 	_kicker.modulate = target.accent
-	var message := make_text(target.message, 22, GameTheme.IVORY)
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.custom_minimum_size.x = 432.0
-	message.add_theme_constant_override("line_spacing", 6)
-	_body.add_child(message)
+	_speech(target.message)
 	add_button("Close", _body, resume_pressed.emit).grab_focus()
 
 ## A page with answers to pick from. Each choice is a label and a callable.
 func show_dialogue(target: InteractionTarget, text: String, choices: Array) -> void:
-	open_page("dialogue", target.title.to_upper(), target.speaker, page.is_empty(), 640.0)
+	open_page("dialogue", target.title.to_upper(), target.speaker, page.is_empty(), 760.0)
 	_kicker.modulate = target.accent
-	var message := make_text(text, 21, GameTheme.IVORY)
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.custom_minimum_size.x = 570.0
-	message.add_theme_constant_override("line_spacing", 6)
-	_body.add_child(message)
+	_speech(text)
+	# Long lists stand in two columns, so the island stays in view.
+	var answers: Container = GridContainer.new() if choices.size() > 3 else make_stack(8)
+	if answers is GridContainer:
+		answers.columns = 2
+		answers.add_theme_constant_override("h_separation", 8)
+		answers.add_theme_constant_override("v_separation", 8)
+	_body.add_child(answers)
 	for i in choices.size():
-		var button := add_button(choices[i][0], _body, choices[i][1])
+		var button := add_button(choices[i][0], answers, choices[i][1])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == 0:
 			button.grab_focus()
 
+## Words appear as if they are being said. Nobody has to wait for them.
+func _speech(text: String) -> void:
+	var message := make_text(text, 21, GameTheme.IVORY)
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.custom_minimum_size.x = 680.0
+	message.add_theme_constant_override("line_spacing", 4)
+	_body.add_child(message)
+	message.visible_ratio = 0.0
+	create_tween().bind_node(message).tween_property(message, "visible_ratio", 1.0, clampf(text.length() / 260.0, 0.25, 1.3))
+
 func close_dialogue() -> void:
+	play_voice(PART)
 	resume_pressed.emit()
 
 func choose_focused() -> void:
@@ -333,33 +437,28 @@ func choose_focused() -> void:
 	if button != null:
 		button.pressed.emit()
 
-## Fades to a color, runs the callable while everything is covered and fades back.
-func flash(tint: Color, seconds: float, halfway := Callable()) -> void:
-	if _veil.mouse_filter == Control.MOUSE_FILTER_STOP and not halfway.is_valid():
-		# Somebody is on the way through a rift. That journey may not be cut off.
-		return
+## A short wash of color over the picture.
+func flash(tint: Color) -> void:
 	if _veil_motion and _veil_motion.is_valid():
 		_veil_motion.kill()
 	_veil.color = tint
+	_veil.modulate.a = 1.0
 	_veil.show()
-	# While the screen fades out, nothing underneath can be clicked anymore.
-	_veil.mouse_filter = Control.MOUSE_FILTER_STOP if halfway.is_valid() else Control.MOUSE_FILTER_IGNORE
-	_veil.modulate.a = 0.0 if seconds > 0.0 else 1.0
 	_veil_motion = create_tween()
-	if seconds > 0.0:
-		_veil_motion.tween_property(_veil, "modulate:a", 1.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	if halfway.is_valid():
-		_veil_motion.tween_callback(halfway)
-		_veil_motion.tween_callback(func() -> void: _veil.mouse_filter = Control.MOUSE_FILTER_IGNORE)
 	_veil_motion.tween_property(_veil, "modulate:a", 0.0, 0.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	_veil_motion.tween_callback(_veil.hide)
 
-func play_travel() -> void:
-	_play_reward(TRAVEL_SOUND)
+func play_voice(stream: AudioStream) -> void:
+	_voice.stream = stream
+	_voice.pitch_scale = randf_range(0.96, 1.05)
+	_voice.play()
+
+func release_pointer() -> void:
 	get_viewport().gui_release_focus()
 
 func show_island(place: String) -> void:
-	_place.text = TutorialJourney.NAMES[place]
+	_place.text = IslandAtlas.title(place)
+	_greet_island()
 	_lessons.visible = place == TutorialJourney.SCHOOL and not progress.tutorial_done()
 	for id: String in TutorialJourney.LESSONS:
 		if not progress.lessons.has(id):
@@ -375,15 +474,42 @@ func on_lesson(title: String, count: int) -> void:
 func on_tutorial_finished() -> void:
 	_telemetry.notify("Training complete   ·   Return to Tharser", GameTheme.HONEY, 5)
 
-func hide_page() -> void:
+func hide_page(at_once := false) -> void:
 	if _anim and _anim.is_valid():
 		_anim.kill()
 	page = ""
-	_overlay.hide()
-	_modal_center.hide()
-	_prompt.visible = is_instance_valid(_active_target)
-	_hint.show()
+	release_pointer()
+	_show_prompt()
+	_corner.show()
 	_telemetry.show()
+	if not at_once:
+		_greet_island()
+	if at_once or not _modal_center.visible:
+		_overlay.hide()
+		_modal_center.hide()
+		return
+	_anim = create_tween().set_parallel(true)
+	_anim.tween_property(_modal_center, "modulate:a", 0.0, 0.12)
+	_anim.tween_property(_overlay, "modulate:a", 0.0, 0.16)
+	_anim.chain().tween_callback(_modal_center.hide)
+	_anim.tween_callback(_overlay.hide)
+
+## The name of an island, once, when somebody sets foot on it.
+func _greet_island() -> void:
+	if not page.is_empty() or _announced == _place.text:
+		return
+	_announced = _place.text
+	if _arrival_motion and _arrival_motion.is_valid():
+		_arrival_motion.kill()
+	_arrival.text = _announced
+	_arrival.modulate.a = 0.0
+	_arrival.show()
+	_arrival_motion = create_tween().set_trans(Tween.TRANS_SINE)
+	_arrival_motion.tween_interval(0.35)
+	_arrival_motion.tween_property(_arrival, "modulate:a", 1.0, 0.7)
+	_arrival_motion.tween_interval(1.7)
+	_arrival_motion.tween_property(_arrival, "modulate:a", 0.0, 0.9)
+	_arrival_motion.tween_callback(_arrival.hide)
 
 ## Pages for playing together are built elsewhere, with the same parts.
 func connect_online(session: NetSession) -> void:
@@ -397,10 +523,15 @@ func page_body() -> VBoxContainer:
 	return _body
 
 func play_ui() -> void:
+	_sound.stream = UI_SOUND
+	_sound.play()
+
+func play_page() -> void:
+	_sound.stream = PAGE_SOUND
 	_sound.play()
 
 func _create_location() -> void:
-	var plate := make_card(screen, Color(0.077, 0.172, 0.156, 0.91), GameTheme.EDGE, 16, 13, 9)
+	var plate := make_card(screen, GameTheme.GLASS, GameTheme.EDGE, 9, 13, 8)
 	plate.position = Vector2(30, 30)
 	var row := make_row(10)
 	plate.add_child(row)
@@ -413,23 +544,23 @@ func _create_location() -> void:
 	row.add_child(icon)
 	var words := make_stack(-2)
 	row.add_child(words)
-	var game_name := make_text("SUNSKIP", 12, GameTheme.HONEY, true)
+	var game_name := make_text("SUNSKIP", 11, GameTheme.HONEY, true)
 	words.add_child(game_name)
 	_place = make_text("Willow Run", 27, GameTheme.IVORY, true)
 	words.add_child(_place)
 
 func _create_stamina() -> void:
-	var box := make_card(screen, Color(0.071, 0.160, 0.151, 0.92), GameTheme.EDGE, 15, 16, 13)
+	var box := make_card(screen, GameTheme.GLASS, GameTheme.EDGE, 9, 16, 10)
 	box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	box.offset_left = 30
 	box.offset_right = 282
-	box.offset_top = -96
+	box.offset_top = -84
 	box.offset_bottom = -27
 	var column := make_stack(8)
 	box.add_child(column)
 	var row := make_row(13)
 	column.add_child(row)
-	var title := make_text("STAMINA", 16, GameTheme.IVORY, true)
+	var title := make_text("STAMINA", 13, GameTheme.IVORY, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	_rate = make_text("100%", 15, GameTheme.HONEY, true)
@@ -438,7 +569,7 @@ func _create_stamina() -> void:
 	column.add_child(_stamina)
 
 func _create_lessons() -> void:
-	_lessons = make_card(screen, Color(0.062, 0.145, 0.128, 0.91), GameTheme.EDGE, 14, 15, 9)
+	_lessons = make_card(screen, GameTheme.GLASS, GameTheme.EDGE, 9, 15, 9)
 	_lessons.position = Vector2(30, 206)
 	_lessons.custom_minimum_size.x = 292.0
 	var lines := make_stack(2)
@@ -463,131 +594,166 @@ func _create_prompt() -> void:
 	align.offset_bottom = -111
 	align.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen.add_child(align)
-	_prompt = make_card(align, GameTheme.PANEL, GameTheme.EDGE, 14, 14, 9)
+	_prompt = make_card(align, Color(GameTheme.PANEL, 0.86), GameTheme.EDGE, 9, 16, 9)
 	var row := make_row(11)
 	_prompt.add_child(row)
-	row.add_child(make_key("E", Color("#f2c780"), Color("#244238")))
+	row.add_child(make_key("E", Color("#e0b566"), GameTheme.WELL))
 	_prompt_label = make_text("Interact", 23, GameTheme.IVORY, true)
 	row.add_child(_prompt_label)
 	_prompt.hide()
 
 func _create_controls() -> void:
-	_hint = make_card(screen, Color(0.074, 0.16, 0.148, 0.78), GameTheme.EDGE, 13, 11, 8)
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_hint.offset_left = -518
-	_hint.offset_right = -30
-	_hint.offset_top = -71
-	_hint.offset_bottom = -27
-	var keys := make_row(13)
-	_hint.add_child(keys)
-	for pair: Array in [["SPACE","Jump"], ["SHIFT","Sprint"], ["CTRL","Slide"], ["P","Field guide"]]:
-		var group := make_row(5)
-		keys.add_child(group)
-		group.add_child(make_key(pair[0], Color("#365a4d"), GameTheme.IVORY))
-		group.add_child(make_text(pair[1], 14, GameTheme.MUTED))
+	_corner = make_card(screen, Color(GameTheme.GLASS, 0.5), Color(GameTheme.EDGE, 0.18), 8, 12, 6)
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_corner.position -= Vector2(30, 27)
+	var keys := make_row(16)
+	_corner.add_child(keys)
+	keys.add_child(_key_line("P", "Field guide"))
+	keys.add_child(_key_line("ESC", "Menu"))
+
+func _create_arrival() -> void:
+	_arrival = make_text("", 58, GameTheme.IVORY, true)
+	_arrival.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_arrival.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.09, 0.75))
+	_arrival.add_theme_constant_override("shadow_offset_y", 3)
+	_arrival.add_theme_constant_override("shadow_outline_size", 14)
+	screen.add_child(_arrival)
+	_arrival.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_arrival.offset_top = 176
+	var rule := OrnateRule.new()
+	rule.strength = 0.8
+	_arrival.add_child(rule)
+	rule.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	rule.offset_left = -210
+	rule.offset_right = 210
+	rule.offset_top = 4
+	rule.offset_bottom = 16
+	_arrival.hide()
 
 func _create_overlay() -> void:
 	_overlay = ColorRect.new()
-	_overlay.color = Color(0.027, 0.082, 0.071, 0.68)
+	_overlay.color = SHADE
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(_overlay)
 
-	_modal_center = CenterContainer.new()
+	_modal_center = make_stack(0)
 	_modal_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(_modal_center)
-	var panel := make_card(_modal_center, GameTheme.PANEL, GameTheme.EDGE, 23, 31, 26)
-	_modal_panel = panel
-	panel.custom_minimum_size.x = 505.0
-	var style := panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	style.shadow_color = Color(0,0.07,0.05,0.55)
-	style.shadow_size = 18
-	style.shadow_offset = Vector2(0,9)
-	panel.add_theme_stylebox_override("panel",style)
-	_content = make_stack(10)
-	panel.add_child(_content)
-	_kicker = make_text("", 14, GameTheme.HONEY, true)
+	_modal_panel = OrnateFrame.new()
+	_modal_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var style := GameTheme.card(GameTheme.PANEL, Color(GameTheme.HONEY, 0.22), 12, 36, 28)
+	style.shadow_color = Color(0.0, 0.01, 0.04, 0.55)
+	style.shadow_size = 22
+	style.shadow_offset = Vector2(0, 9)
+	_modal_panel.add_theme_stylebox_override("panel", style)
+	_modal_center.add_child(_modal_panel)
+	_content = make_stack(8)
+	_modal_panel.add_child(_content)
+	_kicker = make_text("", 13, GameTheme.HONEY, true)
 	_content.add_child(_kicker)
-	_title = make_text("", 47, GameTheme.IVORY, true)
+	_title = make_text("", 40, GameTheme.IVORY, true)
 	_content.add_child(_title)
-	var rule := HSeparator.new()
-	rule.modulate = Color(0.70,0.87,0.74,0.44)
-	_content.add_child(rule)
-	_body = make_stack(12)
+	for label: Label in [_kicker, _title]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content.add_child(OrnateRule.new())
+	_body = make_stack(10)
 	_content.add_child(_body)
-	hide_page()
+	hide_page(true)
 
 func open_page(name: String, kicker: String, title: String, animate: bool, width := 505.0) -> void:
+	if name == "title":
+		_announced = ""
+	var turning := name != page
+	var talking := name in ["dialogue", "conversation"]
 	page = name
 	_prompt.hide()
-	_hint.hide()
+	_corner.hide()
 	_telemetry.hide()
 	_modal_panel.custom_minimum_size.x = width
+	_modal_center.alignment = BoxContainer.ALIGNMENT_END if talking else BoxContainer.ALIGNMENT_CENTER
+	_overlay.color = TALK_SHADE if talking else SHADE
 	_overlay.show()
 	_modal_center.show()
 	if _anim and _anim.is_valid():
 		_anim.kill()
 	_modal_center.modulate.a = 1.0
 	_overlay.modulate.a = 1.0
+	_content.modulate.a = 1.0
+	_rest(-38.0 if talking else 0.0)
 	_kicker.text = kicker
 	_kicker.modulate = GameTheme.HONEY
 	_title.text = title
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
+	if not (animate or turning):
+		return
+	_anim = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if animate:
 		_modal_center.modulate.a = 0.0
 		_overlay.modulate.a = 0.0
-		_anim = create_tween().set_parallel(true)
+		var rest := _modal_center.offset_top
 		_anim.tween_property(_modal_center, "modulate:a", 1.0, 0.18)
-		_anim.tween_property(_overlay, "modulate:a", 1.0, 0.17)
+		_anim.tween_property(_overlay, "modulate:a", 1.0, 0.2)
+		_anim.tween_method(_rest, rest + 16.0, rest, 0.24)
+	else:
+		_content.modulate.a = 0.25
+		_anim.tween_property(_content, "modulate:a", 1.0, 0.16)
 
-func _slider(label: String, minimum: float, maximum: float, value: float, callback: Callable) -> void:
-	var column := make_stack(2)
-	_body.add_child(column)
+func _rest(shift: float) -> void:
+	_modal_center.offset_top = shift
+	_modal_center.offset_bottom = shift
+
+## Shows a percentage, or the value itself when a unit is given.
+func _slider(label: String, minimum: float, maximum: float, value: float, callback: Callable, unit := "", parent: Control = _body) -> VBoxContainer:
+	var column := make_stack(0)
+	parent.add_child(column)
 	var line := make_row(9)
 	column.add_child(line)
-	var title := make_text(label, 17, GameTheme.MUTED)
+	var title := make_text(label, 18, GameTheme.IVORY)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(title)
-	var percent := make_text("%d%%" % roundi(value * 100.0), 16, GameTheme.HONEY, true)
-	line.add_child(percent)
+	var describe := func(amount: float) -> String:
+		return "%d%%" % roundi(amount * 100.0) if unit.is_empty() else unit % amount
+	var amount_label := make_text(describe.call(value), 16, GameTheme.HONEY, true)
+	line.add_child(amount_label)
 	var slider := HSlider.new()
 	slider.min_value = minimum
 	slider.max_value = maximum
-	slider.step = 0.01
+	slider.step = 0.01 if unit.is_empty() else 1.0
 	slider.value = value
-	slider.custom_minimum_size.y = 25.0
+	slider.custom_minimum_size.y = 26.0
 	slider.value_changed.connect(func(new_value: float) -> void:
-		percent.text = "%d%%" % roundi(new_value * 100.0)
+		amount_label.text = describe.call(new_value)
 		callback.call(new_value))
 	column.add_child(slider)
+	return column
 
 func add_button(label: String, parent: Control, callback: Callable) -> Button:
-	var button := Button.new()
+	var button := RuneButton.new()
 	button.text = label
-	button.custom_minimum_size.y = 46.0
-	button.add_theme_font_override("font", _display_font)
+	button.custom_minimum_size.y = 44.0
+	button.add_theme_font_override("font", GameTheme.strong_font())
 	button.pressed.connect(func() -> void:
-		_sound.play()
+		play_ui()
 		callback.call())
 	parent.add_child(button)
 	return button
 
+func _key_line(key: String, words: String) -> HBoxContainer:
+	var line := make_row(7)
+	line.alignment = BoxContainer.ALIGNMENT_BEGIN
+	line.add_child(make_key(key, GameTheme.KEY, GameTheme.IVORY))
+	line.add_child(make_text(words, 15, GameTheme.MUTED))
+	return line
+
 func make_key(value: String, background: Color, tone: Color) -> PanelContainer:
-	var key := PanelContainer.new()
-	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	key.add_theme_stylebox_override("panel", GameTheme.card(background, Color.TRANSPARENT, 6, 6, 3))
-	key.add_child(make_text(value, 14, tone, true))
-	return key
+	return GameTheme.key(value, background, tone)
 
 func make_text(value: String, text_size: int, tone: Color, display := false) -> Label:
-	var label := Label.new()
-	label.text = value
-	label.add_theme_color_override("font_color", tone)
-	label.add_theme_font_size_override("font_size", text_size)
-	if display:
-		label.add_theme_font_override("font", _display_font)
-	return label
+	return GameTheme.text(value, text_size, tone, display)
 
 func make_card(parent: Control, fill: Color, edge: Color, radius: int, x: float, y: float) -> PanelContainer:
 	var panel := PanelContainer.new()

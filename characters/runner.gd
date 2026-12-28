@@ -5,16 +5,25 @@ extends RunnerMotor
 @onready var visual: RunnerAnimator = $Visual
 @onready var interactions: InteractionProbe = $InteractionProbe
 
-## Emitted after a fall into the clouds, once the runner stands on land again.
+## Fell past the edge of an island. Whoever listens can carry the runner back;
+## otherwise they are put on the last safe place at once.
+signal fell
+## Emitted after a fall into the clouds, once the runner is back above land.
 signal recovered
 
 const EDGE_CLEARANCE := 1.3
+## How far below the edge of an island a fall is lost.
+const LOST_BELOW := 7.5
+## Two falls from the same place within this many seconds lead somewhere else.
+const FALL_MEMORY := 9.0
 
 var automatic_simulation := true
 var mark: AstralMark
 var spawn := Vector3.ZERO
 var _safe_spot := Vector3.ZERO
 var _safe_wait := 0.0
+var _since_fall := INF
+var _last_rescue := Vector3.INF
 var _last_speed := 0.0
 var _acceleration := 0.0
 var _turn := 0.0
@@ -37,12 +46,18 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	visual.animate(animation_clip(), ground_speed, _acceleration, _turn, delta, traversal_fraction(), wall_tilt)
-	mark.drawing = mode == Mode.WALL_RUN or floating
+	mark.drawing = mode == Mode.WALL_RUN or floating or carried
 
 func _watch_footing(delta: float) -> void:
-	if global_position.y < ValleyGround.FALL_LIMIT:
-		place_at(_safe_spot, local_input.camera_yaw)
-		recovered.emit()
+	if carried or flying:
+		return
+	_since_fall += delta
+	if _is_lost():
+		fell.emit()
+		if not carried:
+			var spot := rescue_spot()
+			place_at(spot, local_input.camera_yaw)
+			recovered.emit()
 		return
 	_safe_wait -= delta
 	if _safe_wait > 0.0 or mode != Mode.GROUND or not is_on_floor():
@@ -52,7 +67,44 @@ func _watch_footing(delta: float) -> void:
 	if ValleyGround.edge_margin(at) > EDGE_CLEARANCE and ValleyGround.river_edge(at.x, at.y) > 0.0:
 		_safe_spot = global_position + Vector3.UP * 0.05
 
+## Below the edge of the nearest island with nothing left to land on.
+func _is_lost() -> bool:
+	if is_on_floor() or velocity.y > 0.0:
+		return false
+	if global_position.y < ValleyGround.FALL_LIMIT:
+		return true
+	var at := Vector2(global_position.x, global_position.z)
+	var isle := ValleyGround.isle_at(at)
+	var margin := isle.margin(at)
+	var land := isle.lift if margin <= 0.0 else ValleyGround.height_on(isle, at.x, at.y)
+	return global_position.y < land - LOST_BELOW
+
+## The last safe place, or the arrival point of the island when that place has
+## just failed or is gone.
+func rescue_spot() -> Vector3:
+	var spot := _safe_spot
+	var ray := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 0.6, spot + Vector3.DOWN * 1.2, collision_mask)
+	ray.exclude = [get_rid()]
+	var again := _since_fall < FALL_MEMORY and spot.distance_to(_last_rescue) < 2.0
+	if again or get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		var isle := ValleyGround.isle_at(Vector2(spot.x, spot.z)).id
+		spot = IslandAtlas.nearest(isle if IslandAtlas.has(isle) else IslandAtlas.HOME, spot).arrival_point()
+	_since_fall = 0.0
+	_last_rescue = spot
+	return spot
+
+## The last place with solid ground below it.
+func footing() -> Vector3:
+	return _safe_spot
+
+## Falls lead back to here from now on.
+func secure(spot: Vector3) -> void:
+	_safe_spot = spot
+
 func _face_travel(delta: float) -> void:
+	if carried:
+		_turn = 0.0
+		return
 	var real := get_real_velocity()
 	var direction := Vector3(real.x, 0.0, real.z)
 	if mode in [Mode.VAULT, Mode.MANTLE, Mode.DASH]:

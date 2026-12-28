@@ -181,7 +181,7 @@ func _font() -> Font:
 # --- Parts ---
 
 func _build_card() -> void:
-	_card = _hud.make_card(self, Color(MarkEmblem.NIGHT, 0.90), Color(MarkEmblem.LINE, 0.42), 14, 17, 11)
+	_card = _hud.make_card(self, GameTheme.GLASS, Color(MarkEmblem.LINE, 0.42), 8, 17, 11)
 	_card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_card.offset_left = -368
 	_card.offset_right = -30
@@ -204,7 +204,7 @@ func _build_card() -> void:
 	_card.hide()
 
 func _build_moves() -> void:
-	_moves = _hud.make_card(self, Color(MarkEmblem.NIGHT, 0.86), Color(MarkEmblem.LINE, 0.32), 14, 15, 10)
+	_moves = _hud.make_card(self, GameTheme.GLASS, Color(MarkEmblem.LINE, 0.32), 8, 15, 10)
 	_moves.position = Vector2(30, 206)
 	var lines := _hud.make_stack(7)
 	_moves.add_child(lines)

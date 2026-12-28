@@ -9,6 +9,9 @@ render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 uniform sampler2DArray craft_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray craft_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 
+// A plane that hides everything behind it, for whoever is halfway through a rift.
+instance uniform vec4 cut = vec4(0.0);
+
 const float CLOTH = 4.0;
 const float BARK = 7.0;
 varying vec3 rest;
@@ -26,6 +29,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (dot(place, cut.xyz) > cut.w + 0.0001) {
+		discard;
+	}
 	vec3 share = abs(normalize(facing));
 	// The pattern lies on the body from the front, from the side or from above.
 	vec2 uv = share.z >= share.x && share.z >= share.y ? rest.xy : (share.x >= share.y ? rest.zy : rest.xz);

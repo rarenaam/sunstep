@@ -11,7 +11,9 @@ const SOUNDS := {
 	"land": preload("res://assets/audio/land.wav"),
 	"slide": preload("res://assets/audio/slide.wav"),
 	"dash": preload("res://assets/audio/dash.wav"),
-	"air_pop": preload("res://assets/audio/air_pop.wav")
+	"air_pop": preload("res://assets/audio/air_pop.wav"),
+	"hop": preload("res://assets/audio/hop.wav"),
+	"vault": preload("res://assets/audio/vault.wav")
 }
 
 var _steps := AudioStreamPlayer3D.new()
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_air_burst.scale_amount_max = 0.35
 	runner.jumped.connect(_on_jump)
 	runner.landed.connect(_on_land)
+	runner.hopped.connect(_on_hop)
 	runner.slide_started.connect(_on_slide)
 	runner.traversal_started.connect(_on_traversal)
 
@@ -98,6 +101,11 @@ func _surface() -> String:
 func _on_jump() -> void:
 	_play(_action, "jump", -6.8, 1.0)
 
+## Every hop in a row sounds a little higher, up to a point.
+func _on_hop(chain: int) -> void:
+	_play(_slide, "hop", -8.5, 1.0 + 0.045 * mini(chain, 7))
+	_dust(0.30)
+
 func _on_land(impact: float) -> void:
 	_play(_action, "land", lerpf(-11.0, -4.0, clampf(impact / 11.0, 0.0, 1.0)), 1.0)
 	_dust(clampf(impact * 0.10, 0.36, 1.0))
@@ -121,7 +129,7 @@ func _on_traversal(id: String) -> void:
 			_air_burst.restart()
 			_air_burst.emitting = true
 		"vault", "mantle":
-			_play(_action, "trail", -11.0, 1.12 if id == "vault" else 0.89)
+			_play(_action, "vault", -7.5, 1.08 if id == "vault" else 0.90)
 
 func _play(player: AudioStreamPlayer3D, sound: String, volume: float, pitch: float) -> void:
 	player.stream = SOUNDS[sound]

@@ -14,6 +14,7 @@ var old_route := OldRoute.new()
 var wellspring := Wellspring.new()
 var mood := SkyMood.new()
 var meadow := Meadow.new()
+var night := NightLights.new()
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
@@ -71,6 +72,9 @@ func _ready() -> void:
 	mood.name = "Mood"
 	add_child(mood)
 	mood.setup(($WorldEnvironment as WorldEnvironment).environment, $Sun as DirectionalLight3D)
+	night.name = "Night lights"
+	night.mood = mood
+	add_child(night)
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()

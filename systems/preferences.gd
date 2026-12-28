@@ -2,7 +2,7 @@ class_name SunskipPreferences
 extends RefCounted
 
 const FILE := "user://settings.cfg"
-const BUSES := [&"Master", &"Effects", &"Ambience"]
+const BUSES := [&"Master", &"Effects", &"Ambience", &"Music"]
 const STORE := preload("res://progression/local_store.gd")
 
 var file_path := FILE
@@ -10,11 +10,15 @@ var sensitivity := 1.0
 var master := 0.88
 var effects := 0.83
 var ambience := 0.65
+var music := 0.60
+## Short hints at the top of the screen.
+var hints := true
 var motion := true
 ## A level of PictureQuality, or -1 to let the game choose.
 var quality := PictureQuality.AUTOMATIC
 var fitting_quality := PictureQuality.HIGH
-var bright_day := false
+## One of SkyMood.Light.
+var light := SkyMood.Light.CYCLE
 var show_fps := false
 var player_name := ""
 var last_code := ""
@@ -31,9 +35,13 @@ func load_settings() -> void:
 		master = clampf(float(cfg.get_value("audio", "master", master)), 0.0, 1.0)
 		effects = clampf(float(cfg.get_value("audio", "effects", effects)), 0.0, 1.0)
 		ambience = clampf(float(cfg.get_value("audio", "ambience", ambience)), 0.0, 1.0)
+		music = clampf(float(cfg.get_value("audio", "music", music)), 0.0, 1.0)
+		hints = bool(cfg.get_value("help", "hints", hints))
 		quality = clampi(int(cfg.get_value("picture", "quality", quality)), PictureQuality.AUTOMATIC, PictureQuality.HIGH)
 		fitting_quality = clampi(int(cfg.get_value("picture", "fitting", fitting_quality)), PictureQuality.LOW, PictureQuality.HIGH)
-		bright_day = bool(cfg.get_value("picture", "bright_day", bright_day))
+		# Before 0.8 there was only evening light or a bright day.
+		var usual := SkyMood.Light.DAY if cfg.get_value("picture", "bright_day", false) else SkyMood.Light.CYCLE
+		light = clampi(int(cfg.get_value("picture", "light", usual)), SkyMood.Light.CYCLE, SkyMood.Light.DAY)
 		show_fps = bool(cfg.get_value("picture", "show_fps", show_fps))
 		player_name = str(cfg.get_value("online", "name", ""))
 		last_code = str(cfg.get_value("online", "code", ""))
@@ -48,9 +56,11 @@ func save_settings() -> Error:
 	cfg.set_value("audio", "master", master)
 	cfg.set_value("audio", "effects", effects)
 	cfg.set_value("audio", "ambience", ambience)
+	cfg.set_value("audio", "music", music)
+	cfg.set_value("help", "hints", hints)
 	cfg.set_value("picture", "quality", quality)
 	cfg.set_value("picture", "fitting", fitting_quality)
-	cfg.set_value("picture", "bright_day", bright_day)
+	cfg.set_value("picture", "light", light)
 	cfg.set_value("picture", "show_fps", show_fps)
 	cfg.set_value("online", "name", player_name)
 	cfg.set_value("online", "code", last_code)
@@ -66,7 +76,7 @@ func _valid(contents: String) -> bool:
 func apply(camera: FollowCamera) -> void:
 	camera.sensitivity = sensitivity
 	camera.motion_effects = motion
-	var scalars := [master, effects, ambience]
+	var scalars := [master, effects, ambience, music]
 	for index in BUSES.size():
 		var bus := AudioServer.get_bus_index(BUSES[index])
 		if bus >= 0:

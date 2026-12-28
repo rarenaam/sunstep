@@ -11,12 +11,31 @@ uniform vec3 cloud_shade : source_color = vec3(0.42, 0.37, 0.52);
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
 uniform float storm : hint_range(0.0, 1.0) = 0.0;
 uniform float sky_strength = 1.5;
+uniform float stars : hint_range(0.0, 1.0) = 0.0;
+// 1 while the moon stands where the sun does by day.
+uniform float moon : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 null_vein : source_color = vec3(0.70, 0.36, 0.98);
 
 float mass_at(vec2 at, float level) {
 	vec3 big = textureLod(sky_forms, at, level).rgb;
 	float small = textureLod(sky_forms, at * 2.7 + 0.31, level + 1.2).g;
 	return big.r * 0.82 + small * 0.18;
+}
+
+float grain(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+vec3 star_field(vec3 way, float up) {
+	vec3 at = way * 62.0;
+	vec3 cell = floor(at);
+	float luck = grain(cell);
+	vec3 off = (vec3(grain(cell + 7.0), grain(cell + 13.0), grain(cell + 29.0)) - 0.5) * 0.5;
+	float near = length(fract(at) - 0.5 - off);
+	float size = mix(0.05, 0.13, fract(luck * 91.7));
+	float twinkle = 0.75 + 0.25 * sin(air_time * (1.0 + fract(luck * 37.0) * 2.0) + luck * 60.0);
+	vec3 tone = mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.90, 0.78), fract(luck * 17.0));
+	return tone * step(0.80, luck) * smoothstep(size, size * 0.25, near) * twinkle * smoothstep(0.05, 0.35, up);
 }
 
 void sky() {
@@ -27,7 +46,16 @@ void sky() {
 	rgb = mix(rgb, zenith * sky_strength, smoothstep(0.16, 0.75, up));
 	rgb += glow_tint * (pow(toward, 6.0) * 0.16 + pow(toward, 48.0) * 0.32);
 	if (!AT_CUBEMAP_PASS) {
-		rgb += sun_tint * (smoothstep(0.99930, 0.99975, toward) * 5.0 + pow(toward, 900.0) * 1.4);
+		if (stars > 0.0) {
+			rgb += star_field(EYEDIR, up) * stars * 2.6;
+			// Essence that drifts high above the islands.
+			vec2 band = EYEDIR.xz / (up + 0.35);
+			float veil = textureLod(sky_forms, vec2(band.x * 0.10 + air_time * 0.0008, band.y * 0.30), 1.5).b;
+			veil *= smoothstep(0.35, 0.75, textureLod(sky_forms, band * 0.06 + 0.4, 2.0).r);
+			rgb += mix(vec3(0.05, 0.42, 0.46), vec3(0.26, 0.16, 0.60), clamp(band.y * 0.4 + 0.5, 0.0, 1.0)) * veil * stars * stars * smoothstep(0.10, 0.45, up) * 0.55;
+		}
+		float disc = mix(smoothstep(0.99930, 0.99975, toward) * 5.0, smoothstep(0.99840, 0.99862, toward) * 2.6, moon);
+		rgb += sun_tint * (disc + pow(toward, 900.0) * 1.4);
 	}
 
 	// Thin wisps, high up.

@@ -23,6 +23,7 @@ global uniform vec3 walker;
 varying vec3 tint;
 varying vec3 place;
 varying float shine;
+varying float ember;
 
 void vertex() {
 	vec3 root = VERTEX;
@@ -73,10 +74,12 @@ void vertex() {
 	green = mix(green, green * vec3(0.72, 0.98, 0.80), smoothstep(3.0, 0.6, lay.b));
 	tint = green * mix(0.40, 1.12, up * (0.4 + 0.6 * up));
 	shine = up;
+	ember = 0.0;
 	if (flower > 0.5) {
 		float kind = fract(COLOR.g * 5.0 + soft_grain(root.xz * 0.11) * 3.0);
 		vec3 petal = kind < 0.55 ? vec3(0.80, 0.78, 0.74) : (kind < 0.8 ? vec3(0.42, 0.38, 0.72) : vec3(0.84, 0.60, 0.16));
 		tint = mix(vec3(0.62, 0.36, 0.05), petal, smoothstep(0.0, 0.016, length(vec2(UV.x, COLOR.a))));
+		ember = 1.0;
 	}
 	if (living < 9000.0) {
 		tint = mix(tint, essence_ash(tint), essence_lost(root.xz, 0.0)) + ESSENCE_LIGHT * essence_front(root.xz, 0.0) * 0.15 * up;
@@ -87,7 +90,8 @@ void fragment() {
 	ALBEDO = tint;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	BACKLIGHT = tint * vec3(1.1, 1.0, 0.45) * shine;
-	EMISSION = tint * vec3(0.92, 1.04, 0.80) * dot(shade_tint, vec3(0.4));
+	EMISSION = tint * vec3(0.92, 1.04, 0.80) * dot(shade_tint, vec3(0.4))
+		+ (tint + vec3(0.02, 0.10, 0.16)) * ember * night_glow * 1.1;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 	FOG = air_haze(place, CAMERA_POSITION_WORLD);

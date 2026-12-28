@@ -70,7 +70,7 @@ func _finn_path() -> void:
 		[["I will have a look", _hud.close_dialogue]])
 
 func _finn_grey() -> void:
-	_say(_finn, "Wellspring. You can see it from the top of the training tower. It was green this morning. Now nobody wants to look at it.\n\nThere is no bridge that goes there. Maybe your red friend knows a way.",
+	_say(_finn, "Wellspring. You can see it from the bench at the far end of the East Meadow. It was green this morning. Now nobody wants to look at it.\n\nThere is no bridge that goes there. Maybe your red friend knows a way.",
 		[["I will ask him", _hud.close_dialogue]])
 
 func _finn_gate() -> void:

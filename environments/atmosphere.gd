@@ -25,6 +25,7 @@ extends Resource
 @export_range(0.0, 1.0) var cloud_cover := 0.5
 ## Clouds turn around one point overhead, with light in their seams.
 @export_range(0.0, 1.0) var storm := 0.0
+@export_range(0.0, 1.0) var stars := 0.0
 
 @export_group("Air")
 ## Part of the view that is lost per 100 meters.
@@ -35,6 +36,8 @@ extends Resource
 @export_group("Ground")
 @export_range(0.0, 1.0) var dampness := 0.6
 @export_range(0.0, 1.0) var lamp_glow := 1.0
+## Flowers that shine by themselves, fireflies and the light of the mark.
+@export_range(0.0, 1.0) var magic := 0.0
 
 @export_group("Picture")
 @export_range(0.2, 3.0) var exposure := 1.0
@@ -43,7 +46,7 @@ extends Resource
 @export_range(0.0, 2.0) var bloom := 0.7
 
 const BLENDED := ["sun_place", "sun", "sun_strength", "shade", "shade_strength", "sky_strength", "zenith", "middle", "haze", "glow",
-	"cloud_lit", "cloud_shade", "cloud_cover", "storm", "haze_amount", "mist", "dampness", "lamp_glow",
+	"cloud_lit", "cloud_shade", "cloud_cover", "storm", "haze_amount", "mist", "dampness", "lamp_glow", "stars", "magic",
 	"exposure", "contrast", "saturation", "bloom"]
 
 ## Something between this mood and another one.

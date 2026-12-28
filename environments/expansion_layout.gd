@@ -12,13 +12,14 @@ const FOREST := [
 ]
 const STONES_Z := -22.6
 const FOOTBRIDGE_Z := 22.0
-const TOWER := Vector2(44.9, 24.7)
-const HIGH_LANDING := Vector2(57.10, 24.7)
-const SKY_BRIDGES := [[Vector2(-21.9, -2.0), Vector2(-29.6, -7.2)], [Vector2(-48.0, -29.6), Vector2(-47.6, -38.6)]]
-## Where Tharser waits on each island, and where the rift lets you out.
-const RIFT_MAIN := Vector2(-8.4, 3.0)
-const RIFT_SCHOOL := Vector2(-13.1, 6.4)
-const ARRIVAL_SCHOOL := Vector2(-9.0, 7.6)
+## Towers of the training circuit on Gale Meadow.
+const TOWER := ValleyGround.GALE + Vector2(-1.1, 6.2)
+const HIGH_LANDING := ValleyGround.GALE + Vector2(11.10, 6.2)
+const SKY_BRIDGES := [[Vector2(-21.9, -2.0), Vector2(-29.6, -7.2)], [Vector2(-48.0, -29.6), Vector2(-47.6, -38.6)],
+	[Vector2(-117.0, 66.4), Vector2(-119.2, 80.6)]]
+## Open grass with a view to the east. Its trees are planted on their own.
+const VIEWPOINT := Vector2(53.6, 26.6)
+const EAST_MEADOW := Rect2(31.3, 6.0, 29.3, 27.0)
 ## The old route: worn paving to a broken arch, then what is left of a bridge.
 const OLD_PATH := [Vector2(-6.2, -38.6), Vector2(-5.2, -41.6), Vector2(-5.4, -44.9)]
 const OLD_ARCH := Vector2(-5.35, -45.2)
@@ -32,6 +33,10 @@ static func ground(point: Vector2, height := 0.0) -> Vector3:
 ## Ground position from Trail School coordinates.
 static func school(point: Vector2, height := 0.0) -> Vector3:
 	return ground(point + Vector2(ValleyGround.DAWN_ORIGIN.x, ValleyGround.DAWN_ORIGIN.z), height)
+
+## Ground position on Gale Meadow, seen from its middle.
+static func circuit(point: Vector2, height := 0.0) -> Vector3:
+	return ground(point + ValleyGround.GALE, height)
 
 static func forest_pad(index: int) -> Vector3:
 	var point: Vector3 = FOREST[index]
@@ -63,9 +68,9 @@ static func reserved(point: Vector2) -> bool:
 	for crossing: Array in SKY_BRIDGES:
 		if Geometry2D.get_closest_point_to_segment(point, crossing[0], crossing[1]).distance_to(point) < 3.4:
 			return true
-	if point.distance_to(RIFT_MAIN) < 4.5:
+	if point.distance_to(IslandAtlas.ISLANDS[IslandAtlas.HOME].spots[0][0]) < 4.5:
 		return true
-	if Rect2(31.3,6.0,29.3,27.0).has_point(point):
+	if EAST_MEADOW.has_point(point) or Rect2(ValleyGround.GALE + Vector2(-15.0, -13.0), Vector2(29.0, 25.5)).has_point(point):
 		return true
 	return absf(point.y - STONES_Z) < 2.3 or absf(point.y - FOOTBRIDGE_Z) < 2.2
 
@@ -92,8 +97,8 @@ static func tokens() -> Dictionary:
 		"forest-hidden-path": [ground(Vector2(-43.8,-25.5), 0.91), 0],
 		"brook-stones": [stream_step(3) + Vector3.UP * 0.92, 0],
 		"brook-footbridge": [Vector3(ValleyGround.river_center(FOOTBRIDGE_Z), 1.30, FOOTBRIDGE_Z), 0],
-		"east-training": [ground(Vector2(36.8,7.8), 0.91), 0],
-		"east-wall-top": [Vector3(36.6, ground(Vector2(36.6,18.75)).y + 4.60, 19.2), 2],
+		"east-training": [circuit(Vector2(-9.2,-10.7), 0.91), 0],
+		"east-wall-top": [circuit(Vector2(-9.4,0.25), 4.60) + Vector3(0,0,0.45), 2],
 		"east-sky-gap": [Vector3(HIGH_LANDING.x, tower_y() + 1.22, HIGH_LANDING.y), 2],
 		"sun-ridge": [ground(Vector2(-46.5,-46.0), 1.78), 1]
 	}

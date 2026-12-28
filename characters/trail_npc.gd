@@ -13,6 +13,7 @@ var _opacity := 0.0
 var _rest_yaw := 0.0
 var _idle_tick := 0.0
 var _cold_shoulder := 0.0
+var _change: Tween
 
 func _enter_tree() -> void:
 	if profile != null:
@@ -31,6 +32,21 @@ func _ready() -> void:
 	badge.text = profile.role
 	badge.modulate = Color(profile.color, 0.0)
 	badge.outline_modulate = Color(0.055, 0.14, 0.13, 0.0)
+
+## Comes out of a rift or disappears into it: a body that narrows into light.
+func fade(shown: bool, seconds: float) -> void:
+	if _change != null and _change.is_valid():
+		_change.kill()
+	var to := Vector3.ONE if shown else Vector3(0.04, 1.12, 0.04)
+	if seconds <= 0.0:
+		model.scale = to
+		model.visible = shown
+		return
+	model.visible = true
+	_change = create_tween()
+	_change.tween_property(model, "scale", to, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if shown else Tween.EASE_IN)
+	if not shown:
+		_change.tween_callback(model.hide)
 
 func set_rest(yaw: float) -> void:
 	rotation.y = yaw

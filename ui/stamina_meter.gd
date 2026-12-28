@@ -21,10 +21,10 @@ func update_value(value: float, empty: bool) -> void:
 
 func _draw() -> void:
 	var segment := (size.x - 12.0) * 0.25
-	var tint := Color("#ef997b") if exhausted else GameTheme.HONEY
+	var tint := GameTheme.EMBER if exhausted else GameTheme.HONEY
 	for index in 4:
 		var x := index * (segment + 4.0)
-		_draw_bar(x, segment, Color("#294a42"))
+		_draw_bar(x, segment, GameTheme.WELL)
 		var fill := segment * clampf(shown * 4.0 - index, 0.0, 1.0)
 		_draw_bar(x, fill, tint)
 

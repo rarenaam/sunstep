@@ -238,16 +238,14 @@ func _interface() -> void:
 	_tap(KEY_ESCAPE)
 	await _process_frames(3)
 	_check(paused and _game.hud.page == "pause", "Escape opens pause menu")
-	var buttons := _game.hud._body.get_children()
-	_check(buttons[0].text == "Resume" and buttons[1].text == "Settings" and buttons[2].text == "Quit game",
+	_check(_button("Resume") != null and _button("Settings") != null and _button("Quit game") != null,
 		"pause menu contains Resume, Settings, and Quit")
-	buttons[1].pressed.emit()
+	_button("Settings").pressed.emit()
 	await _process_frames(3)
 	_check(_game.hud.page == "settings", "Settings button opens the settings screen")
-	var items := _game.hud._body.get_children()
-	items[0].get_child(1).value = 1.67
-	items[1].get_child(1).value = 0.43
-	items[4].button_pressed = false
+	_setting("Sensitivity").get_child(1).value = 1.67
+	_setting("MasterVolume").get_child(1).value = 0.43
+	_setting("Motion").button_pressed = false
 	await _process_frames(3)
 	_check(is_equal_approx(_game.camera.sensitivity,1.67), "sensitivity slider is applied to camera")
 	_check(absf(AudioServer.get_bus_volume_db(0) - linear_to_db(0.43)) < 0.05, "master volume slider updates audio bus")
@@ -255,7 +253,7 @@ func _interface() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	if not arguments.is_empty():
 		_game.preferences.file_path = arguments[0]
-		_game.hud._body.get_child(5).pressed.emit()
+		_setting("Back").pressed.emit()
 		var reloaded := SunskipPreferences.new()
 		reloaded.file_path = arguments[0]
 		reloaded.load_settings()
@@ -266,11 +264,20 @@ func _interface() -> void:
 	var quit_emitted := [false]
 	_game.hud.quit_pressed.disconnect(_game._quit)
 	_game.hud.quit_pressed.connect(func() -> void: quit_emitted[0] = true)
-	_game.hud._body.get_child(2).pressed.emit()
+	_button("Quit game").pressed.emit()
 	_check(quit_emitted[0], "Quit button sends the exit request")
-	_game.hud._body.get_child(0).pressed.emit()
+	_button("Resume").pressed.emit()
 	await _process_frames(3)
 	_check(not paused and _game.hud.page.is_empty(), "Resume button restores gameplay")
+
+func _button(text: String) -> Button:
+	for button: Button in _game.hud._body.find_children("*", "Button", true, false):
+		if button.text == text:
+			return button
+	return null
+
+func _setting(id: String) -> Node:
+	return _game.hud._body.find_child(id, true, false)
 
 func _move_to(at: Vector3, kind := RunnerStance.Kind.STAND) -> void:
 	_runner.global_position = at
