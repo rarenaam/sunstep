@@ -12,14 +12,14 @@ const LIP_SPEED := 2.3
 const GRAVITY := 9.8
 ## Small springs on the scenic islands: isle and the direction they run off.
 const SPRINGS := {"islet_a": 2.3, "anchor": 2.5, "islet_e": 2.6, "islet_h": 0.4, "islet_i": 0.1,
-	"far_a": 2.2, "far_b": 1.45, "far_d": 0.35, "far_e": 0.9}
+	"far_a": 2.2, "far_b": 1.45, "far_d": 0.35, "far_e": 0.9, "wellspring": 1.42}
 
 ## Where water lands in the clouds, for the mist around it.
 var landings := PackedVector3Array()
 var _water := ShaderMaterial.new()
 var _fall := ShaderMaterial.new()
 
-func build() -> void:
+func build(wellspring: EssenceLand) -> void:
 	_water.shader = WATER
 	_fall.shader = FALL
 	var brook: Array[Vector3] = []
@@ -33,9 +33,12 @@ func build() -> void:
 		_pond(stream.points[0], stream.level)
 		_stream(_resample(stream.points), stream.level, 0.55, "Stream_%d" % i)
 	for isle in ValleyGround.isles():
-		if SPRINGS.has(isle.id):
+		if SPRINGS.has(isle.id) and isle.id != "wellspring":
 			_spring(isle)
 	_mist(Vector3(ValleyGround.STREAMS[0].points[-1].x, WATER_LEVEL + 0.3, -33.2))
+	_water = wellspring.water
+	_fall = wellspring.fall
+	_spring(ValleyGround.find_isle("wellspring"))
 
 static func nearest_water(at: Vector3) -> Vector3:
 	var z := clampf(at.z, ValleyGround.BROOK_HEAD, 41.0)
@@ -123,11 +126,12 @@ func _pond(point: Vector3, level: float) -> void:
 static func spring_course(isle: SkyIsle) -> Array[Vector2]:
 	var angle: float = SPRINGS[isle.id]
 	var length := isle.rim(angle) - 0.4
-	return [isle.center + Vector2.from_angle(angle) * length * 0.3, isle.center + Vector2.from_angle(angle) * length]
+	var source := 3.3 if isle.id == "wellspring" else length * 0.3
+	return [isle.center + Vector2.from_angle(angle) * source, isle.center + Vector2.from_angle(angle) * length]
 
 func _spring(isle: SkyIsle) -> void:
 	var course := spring_course(isle)
-	var width := 0.45 + isle.reach * 0.055
+	var width := 1.25 if isle.id == "wellspring" else 0.45 + isle.reach * 0.055
 	var path: Array[Vector3] = []
 	var steps := maxi(4, roundi(course[0].distance_to(course[1])))
 	for i in steps + 1:

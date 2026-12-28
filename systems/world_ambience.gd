@@ -12,7 +12,7 @@ var _wait := 0.0
 func _ready() -> void:
 	_air.bus = &"Ambience"
 	_air.volume_db = -15.0
-	_air.stream = _loop(WIND)
+	_air.stream = loop(WIND)
 	add_child(_air)
 	_air.play()
 	_river.bus = &"Ambience"
@@ -20,7 +20,7 @@ func _ready() -> void:
 	_river.unit_size = 5.2
 	_river.max_distance = 31.0
 	_river.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-	_river.stream = _loop(CURRENT)
+	_river.stream = loop(CURRENT)
 	add_child(_river)
 	_river.play()
 
@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 	_wait = 0.14
 	_river.global_position = ValleyBrook.nearest_water(listener.global_position)
 
-func _loop(source: AudioStreamWAV) -> AudioStreamWAV:
+static func loop(source: AudioStreamWAV) -> AudioStreamWAV:
 	var stream := source.duplicate() as AudioStreamWAV
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0

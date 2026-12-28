@@ -18,13 +18,14 @@ const ACTION_LABELS := {
 	"jump": "Jump", "sprint_jump": "Sprint Jump", "slide": "Slide",
 	"vault": "Vault", "mantle": "Mantle", "landing": "Platform Landing",
 	"wall_run": "Wall Run", "wall_jump": "Wall Jump",
-	"double_jump": "Double Jump", "dash": "Dash"
+	"double_jump": "Double Jump", "dash": "Dash", "strike": "Hollow Strike"
 }
 const ACTION_TRAINING := {
 	"jump": ["jump_power"], "sprint_jump": ["jump_power", "speed"],
 	"slide": ["agility"], "vault": ["agility"], "mantle": ["agility", "jump_power"],
 	"landing": ["jump_power"], "wall_run": ["endurance", "agility"],
-	"wall_jump": ["jump_power"], "double_jump": ["jump_power"], "dash": ["speed", "agility"]
+	"wall_jump": ["jump_power"], "double_jump": ["jump_power"], "dash": ["speed", "agility"],
+	"strike": ["agility"]
 }
 const LESSON_COUNT := 5
 const SUN_COUNT := 17
@@ -48,6 +49,8 @@ var met_guide := false
 var story: Dictionary = {}
 ## The phase on the road to the UPPER that the runner has lived through.
 var phase := 1
+## How often the runner helped to keep Wellspring alive.
+var defended := 0
 
 var _player: SunskipRunner
 var _path := ""
@@ -154,6 +157,22 @@ func remember(id: String) -> bool:
 	_schedule_save()
 	grown.emit()
 	return true
+
+## One of the Hollow fell to a move of this runner.
+func strike() -> void:
+	_score_event("strike", _player.global_position, true)
+
+## Wellspring lives, and this runner was there. Returns the Mastery XP.
+func defend(level: int) -> int:
+	if developer_unlock:
+		return 0
+	var xp := 80 if defended == 0 else mini(25 + level * 10, 70)
+	defended = mini(defended + 1, 9999)
+	_award("mastery", xp)
+	_award("endurance", xp / 2)
+	_schedule_save()
+	grown.emit()
+	return xp
 
 func medals() -> int:
 	return _records.size()
@@ -344,13 +363,13 @@ func _on_reposition() -> void:
 	if is_instance_valid(_player):
 		_last_position = _player.global_position
 
-func _score_event(id: String, at: Vector3) -> void:
+func _score_event(id: String, at: Vector3, always_new := false) -> void:
 	if not rules.points.has(id):
 		return
-	if _clock < float(_last_event.get(id, -1000.0)) + rules.action_cooldown:
+	if _clock < float(_last_event.get(id, -1000.0)) + (0.0 if always_new else rules.action_cooldown):
 		return
 	_last_event[id] = _clock
-	var scale := _repetition(id, at)
+	var scale := 1.0 if always_new else _repetition(id, at)
 	if scale <= 0.0:
 		return
 	_variety[id] = true
@@ -423,7 +442,8 @@ func _update_unlocks(announce: bool) -> void:
 	for id: String in skill_ids():
 		var definition: Dictionary = rules.skills[id]
 		var requirement := str(definition.requires)
-		if _unlocked.has(id) or _stats.mastery.level < definition.mastery:
+		# What comes with a phase cannot be trained for.
+		if _unlocked.has(id) or not definition.has("mastery") or _stats.mastery.level < definition.mastery:
 			continue
 		if not requirement.is_empty() and not _unlocked.has(requirement):
 			continue
@@ -439,7 +459,8 @@ func _snapshot() -> Dictionary:
 	return {
 		"version": VERSION, "stats": _stats.duplicate(true), "unlocked": _unlocked.keys(),
 		"best_combo": best_combo, "collected": collected.keys(), "records": _records.duplicate(true),
-		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase
+		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
+		"defended": defended
 	}
 
 func _write_state() -> bool:
@@ -489,6 +510,7 @@ func _apply_state(state: Dictionary) -> void:
 	# Saves from before the mark start as The Chosen. What they already earned
 	# counts, so the first phases follow within a moment.
 	phase = _safe_int(state.get("phase"), 1, AstralPath.PHASES.size())
+	defended = _safe_int(state.get("defended"), 0, 9999)
 	story.clear()
 	var saved_story: Variant = state.get("story")
 	if saved_story is Array:

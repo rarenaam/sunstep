@@ -9,6 +9,8 @@ const HERE := "127.0.0.1:47624"
 var _game: SunskipGame
 var _host: NetSession
 var _guests: Array[NetSession] = []
+## Wellspring as Sam sees it.
+var _island: IslandDefense
 var _notices: Array[String] = []
 var _count := 0
 var _failed := 0
@@ -24,6 +26,7 @@ func _run() -> void:
 	await _test_menus()
 	await _test_joining()
 	await _test_running()
+	await _test_defending()
 	await _test_junk()
 	await _test_reconnecting()
 	await _test_refusals()
@@ -254,9 +257,58 @@ func _test_running() -> void:
 	var mila := sam._remotes.values()[0] as RemoteRunner
 	_check(mila.title == "Mila" and mila.position.distance_to(_game.player.global_position) < 0.3, "Sam sees the host as well")
 
+## The host's game leads the attack on Wellspring, Sam fights from another game.
+func _test_defending() -> void:
+	var sam := _guests[0]
+	var isle := Wellspring.new()
+	root.add_child(isle)
+	isle.build()
+	_island = IslandDefense.new()
+	root.add_child(_island)
+	_island.setup(sam._runner, isle, 0)
+	sam.share(_island)
+	sam.changed.connect(func() -> void: _island.lead(sam.state != NetSession.State.PLAYING, 0))
+	_island.lead(false, 0)
+	var led := _game.defense
+	var well := ExpansionLayout.ground(Wellspring.WELL)
+	_check(await _until(func() -> bool: return not led.healed and led.foes.size() == 3, 2.0), "Sam's mark is awake, so the Hollow find the host's Wellspring")
+	_check(await _until(func() -> bool: return _island.foes.size() == 3 and not _island.healed, 3.0), "Sam sees them sitting around the well")
+	sam._runner.place_at(well + Vector3(4.4, 0.6, 1.0), 0.0)
+	await _seconds(0.4)
+	_island.wake()
+	_check(await _until(func() -> bool: return led.stage == IslandDefense.Stage.WAKING and _island.stage == IslandDefense.Stage.WAKING, 1.0), "Sam wakes the well in both games")
+	_check("Wellspring is under attack" in (_game.hud._telemetry._notice_text as Label).text, "the host hears about it on Willow Run")
+	_check(await _until(func() -> bool: return _island.stage == IslandDefense.Stage.WAVE and _island.standing == led.standing and led.standing != 0, 6.0), "the first wave comes in both games")
+	_check(led.crowd == 1 and led.crystals_left() == 1, "it is as strong as the number of runners on the island")
+	led.mind.emerge(HollowCreature.Kind.GAZER, 0)
+	led.mind.emerge(HollowCreature.Kind.LEECH, 0)
+	await _seconds(0.5)
+	var apart := 0.0
+	for i in 40:
+		await physics_frame
+		for id: int in led.foes:
+			apart = maxf(apart, _island.foes[id].place.distance_to(led.foes[id].place) if _island.foes.has(id) else 0.0)
+	_check(_island.foes.size() >= 2 and apart < 1.3, "both games show them in the same places (%.2f m apart at most)" % apart)
+	var prey: IslandDefense.Foe = _island.foes.values()[0]
+	sam._runner.place_at(prey.place + Vector3.UP * 4.0, 0.0)
+	await _seconds(0.3)
+	_check(await _until(func() -> bool:
+		if prey.doomed <= 0.0:
+			sam._runner.place_at(prey.middle() + Vector3.UP * 0.4, 0.0)
+		return not led.foes.has(prey.id) and not _island.foes.has(prey.id), 1.5), "Sam's hit counts in the host's game")
+	sam._runner.place_at(Wellspring.perch(0) + Vector3.UP * 0.1, 0.0)
+	_check(await _until(func() -> bool: return led.standing == 0 and _island.standing == 0, 1.5), "and so does the crystal Sam breaks")
+	led._clear_foes()
+	led._change_stage(IslandDefense.Stage.SAVED)
+	_check(await _until(func() -> bool: return _island.stage == IslandDefense.Stage.SAVED and _island.healed == led.healed, 1.0), "both games end the attack together")
+	led.remember(1)
+	await _seconds(0.3)
+	_check(_island.healed and _island.level == 2, "the island stays as it is in the host's game")
+
 func _test_junk() -> void:
 	var sam := _guests[0]
-	for bytes: PackedByteArray in [PackedByteArray([0]), PackedByteArray([0, 1, 2, 3]), PackedByteArray([99, 1]), PackedByteArray([2, 0, 0, 0, 0]), PackedByteArray([3])]:
+	for bytes: PackedByteArray in [PackedByteArray([0]), PackedByteArray([0, 1, 2, 3]), PackedByteArray([99, 1]), PackedByteArray([2, 0, 0, 0, 0]), PackedByteArray([3]),
+			PackedByteArray([6, 1, 2, 3]), PackedByteArray([7]), PackedByteArray([7, 1, 255, 255]), PackedByteArray([7, 2, 200])]:
 		sam._api.send_bytes(bytes, 1)
 	var flood := RunnerState.new()
 	for i in 400:
@@ -339,6 +391,7 @@ func _test_goodbye() -> void:
 	_check(await _until(func() -> bool: return _guests.all(func(guest: NetSession) -> bool: return guest.state == NetSession.State.OFFLINE), 5.0), "everyone hears that the host stopped")
 	await _frames(3)
 	_check(not said.is_empty() and "Mila stopped the game" in said[-1] and sam._remotes.is_empty(), "and plays on alone")
+	_check(_island.leading and not _island.healed and _island.level == 1, "with Wellspring as it was in Sam's own story")
 	await _frames(3)
 	_check(_host._remotes.is_empty() and _host.state == NetSession.State.OFFLINE and not paused, "the host can go on alone too")
 

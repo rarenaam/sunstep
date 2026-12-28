@@ -15,6 +15,7 @@ const TOKEN_SOUND := preload("res://assets/audio/sun_pickup.wav")
 const REWARD_SOUND := preload("res://assets/audio/reward.wav")
 const TRAVEL_SOUND := preload("res://assets/audio/dash.wav")
 const WAKE_SOUND := preload("res://assets/audio/mark_wake.wav")
+const OMEN_SOUND := preload("res://assets/audio/hollow_call.wav")
 const LOGO := preload("res://assets/sunskip.svg")
 
 @onready var screen: Control = $Screen
@@ -50,6 +51,7 @@ var _lesson_tip: Label
 var _veil := ColorRect.new()
 var _veil_motion: Tween
 var _banner := PhaseBanner.new()
+var attack := DefensePanel.new()
 
 func _ready() -> void:
 	screen.theme = GameTheme.build()
@@ -92,7 +94,7 @@ func set_target(target: InteractionTarget) -> void:
 	_active_target = target
 	_prompt.visible = target != null and page.is_empty()
 	if target != null:
-		_prompt_label.text = "Start " + target.title if target.has_meta(&"trial") else "Interact"
+		_prompt_label.text = "Start " + target.title if target.has_meta(&"trial") else target.prompt
 
 func show_pause() -> void:
 	var opening := page.is_empty()
@@ -178,7 +180,27 @@ func on_phase(phase: int, gifts: Array[String]) -> void:
 	_play_reward(WAKE_SOUND)
 
 func announcing() -> bool:
-	return _banner.is_busy()
+	return _banner.is_busy() or attack.is_busy()
+
+func connect_defense(runner: SunskipRunner, defense: IslandDefense) -> void:
+	_telemetry.add_child(attack)
+	attack.setup(self, runner, defense)
+
+## One of the Hollow got through to the runner.
+func on_hurt() -> void:
+	flash(Color("#8d5cf0", 0.26), 0.0)
+
+func on_island_held(xp: int) -> void:
+	attack.reward(xp)
+	_play_reward(REWARD_SOUND)
+
+## The first sign of the Hollow, seen from far away.
+func on_omen() -> void:
+	attack.announce("The east turns grey", "Something drinks the color out of an island. Ask Tharser.", DefensePanel.DARK, 6.0)
+	_play_reward(OMEN_SOUND)
+
+func on_attack_elsewhere() -> void:
+	_telemetry.notify("Wellspring is under attack   ·   Ask Tharser", MarkEmblem.LINE, 4)
 
 func on_echo(id: String) -> void:
 	_telemetry.notify("Echo   ·   " + Echoes.LIST[id][0], MarkEmblem.LINE, 4)
@@ -283,6 +305,9 @@ func choose_focused() -> void:
 
 ## Fades to a color, runs the callable while everything is covered and fades back.
 func flash(tint: Color, seconds: float, halfway := Callable()) -> void:
+	if _veil.mouse_filter == Control.MOUSE_FILTER_STOP and not halfway.is_valid():
+		# Somebody is on the way through a rift. That journey may not be cut off.
+		return
 	if _veil_motion and _veil_motion.is_valid():
 		_veil_motion.kill()
 	_veil.color = tint
@@ -303,9 +328,9 @@ func play_travel() -> void:
 	_play_reward(TRAVEL_SOUND)
 	get_viewport().gui_release_focus()
 
-func show_island(at_school: bool) -> void:
-	_place.text = "Dawn Isle" if at_school else "Willow Run"
-	_lessons.visible = at_school and not progress.tutorial_done()
+func show_island(place: String) -> void:
+	_place.text = TutorialJourney.NAMES[place]
+	_lessons.visible = place == TutorialJourney.SCHOOL and not progress.tutorial_done()
 	for id: String in TutorialJourney.LESSONS:
 		if not progress.lessons.has(id):
 			_lesson_title.text = "%d / %d   %s" % [progress.lessons.size(), TutorialJourney.LESSONS.size(), TutorialJourney.LESSONS[id][0]]
@@ -315,7 +340,7 @@ func show_island(at_school: bool) -> void:
 func on_lesson(title: String, count: int) -> void:
 	_telemetry.notify("Lesson %d done   ·   %s" % [count, title], GameTheme.MINT, 3)
 	_play_reward(REWARD_SOUND)
-	show_island(true)
+	show_island(TutorialJourney.SCHOOL)
 
 func on_tutorial_finished() -> void:
 	_telemetry.notify("Training complete   ·   Return to Tharser", GameTheme.HONEY, 5)
@@ -411,7 +436,7 @@ func _create_prompt() -> void:
 	_prompt = make_card(align, GameTheme.PANEL, GameTheme.EDGE, 14, 14, 9)
 	var row := make_row(11)
 	_prompt.add_child(row)
-	row.add_child(_key("E", Color("#f2c780"), Color("#244238")))
+	row.add_child(make_key("E", Color("#f2c780"), Color("#244238")))
 	_prompt_label = make_text("Interact", 23, GameTheme.IVORY, true)
 	row.add_child(_prompt_label)
 	_prompt.hide()
@@ -428,7 +453,7 @@ func _create_controls() -> void:
 	for pair: Array in [["SPACE","Jump"], ["SHIFT","Sprint"], ["CTRL","Slide"], ["P","Field guide"]]:
 		var group := make_row(5)
 		keys.add_child(group)
-		group.add_child(_key(pair[0], Color("#365a4d"), GameTheme.IVORY))
+		group.add_child(make_key(pair[0], Color("#365a4d"), GameTheme.IVORY))
 		group.add_child(make_text(pair[1], 14, GameTheme.MUTED))
 
 func _create_overlay() -> void:
@@ -518,7 +543,7 @@ func add_button(label: String, parent: Control, callback: Callable) -> Button:
 	parent.add_child(button)
 	return button
 
-func _key(value: String, background: Color, tone: Color) -> PanelContainer:
+func make_key(value: String, background: Color, tone: Color) -> PanelContainer:
 	var key := PanelContainer.new()
 	key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key.add_theme_stylebox_override("panel", GameTheme.card(background, Color.TRANSPARENT, 6, 6, 3))

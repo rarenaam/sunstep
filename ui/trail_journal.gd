@@ -4,7 +4,7 @@ extends VBoxContainer
 const BASE := Color("#17362e")
 const OUTLINE := Color("#3d5d4e")
 const TRACKS := [
-	["ground_dash","air_dash"], ["double_jump","wall_jump","wall_run"],
+	["ground_dash","air_dash","levitation"], ["double_jump","wall_jump","wall_run"],
 	["recovery","efficiency"]
 ]
 const ATTRIBUTES := [
@@ -112,7 +112,7 @@ func _skill(parent: HBoxContainer, id: String) -> void:
 	button.custom_minimum_size = Vector2(129,53)
 	button.add_theme_font_override("font",_display_font)
 	button.add_theme_font_size_override("font_size",15)
-	var state := "UNLOCKED" if skill.unlocked else "MASTERY %d" % skill.mastery
+	var state := "UNLOCKED" if skill.unlocked else _asked(skill).to_upper()
 	if _progress.developer_unlock and not skill.unlocked:
 		state = "PRACTICE"
 	button.text = "%s\n%s" % [skill.name,state]
@@ -123,9 +123,12 @@ func _skill(parent: HBoxContainer, id: String) -> void:
 	button.pressed.connect(_show_skill.bind(id))
 	parent.add_child(button)
 
+func _asked(skill: Dictionary) -> String:
+	return "Phase " + AstralPath.numeral(skill.phase) if skill.has("phase") else "Mastery %d" % skill.mastery
+
 func _show_skill(id: String) -> void:
 	var skill := _progress.skill_info(id)
-	var status := "Unlocked" if skill.unlocked else "Mastery %d" % skill.mastery
+	var status := "Unlocked" if skill.unlocked else _asked(skill)
 	if not skill.unlocked and not str(skill.requires).is_empty():
 		status += " + " + str(_progress.skill_info(skill.requires).name)
 	_detail_title.text = "%s   ·   %s" % [skill.name,status]
@@ -212,12 +215,17 @@ func _mark() -> void:
 func _echoes() -> void:
 	_select(_echoes_tab)
 	_section.add_child(_paragraph("What you found out about the time before the islands. %d of %d." % [_progress.story.size(),Echoes.LIST.size()],17,GameTheme.MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",9)
+	grid.add_theme_constant_override("v_separation",9)
+	_section.add_child(grid)
 	for id: String in Echoes.LIST:
 		var known := _progress.story.has(id)
-		var card := _column_card(_section,900,MarkEmblem.NIGHT if known else BASE,Color(MarkEmblem.LINE,0.30) if known else OUTLINE)
+		var card := _column_card(grid,445,MarkEmblem.NIGHT if known else BASE,Color(MarkEmblem.LINE,0.30) if known else OUTLINE)
 		if known:
-			card.add_child(_label(Echoes.LIST[id][0],20,MarkEmblem.PALE,true))
-			card.add_child(_paragraph(Echoes.LIST[id][1],17,GameTheme.IVORY))
+			card.add_child(_label(Echoes.LIST[id][0],19,MarkEmblem.PALE,true))
+			card.add_child(_paragraph(Echoes.LIST[id][1],16,GameTheme.IVORY))
 		else:
 			card.add_child(_label("Not found yet",17,Color(GameTheme.MUTED,0.55),true))
 

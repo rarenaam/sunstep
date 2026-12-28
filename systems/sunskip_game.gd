@@ -2,6 +2,7 @@ class_name SunskipGame
 extends Node3D
 
 const TOKEN := preload("res://scenes/sun_token.tscn")
+const OMEN_WAIT := 2.5
 
 @export var progress_path := ParkourProgress.DEFAULT_SAVE
 @export var show_title := true
@@ -16,10 +17,12 @@ var preferences := SunskipPreferences.new()
 var progress := ParkourProgress.new()
 var challenges := ChallengeSession.new()
 var journey := TutorialJourney.new()
+var defense := IslandDefense.new()
 var village := VillageTalk.new()
 var session := NetSession.new()
 var _suns := Node3D.new()
 var _held := false
+var _omen_wait := OMEN_WAIT
 var _quitting := false
 
 func _ready() -> void:
@@ -65,14 +68,25 @@ func _ready() -> void:
 	player.interactions.target_changed.connect(hud.set_target)
 	player.interactions.interaction_requested.connect(_open_interaction)
 
+	defense.name = "IslandDefense"
+	defense.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(defense)
+	defense.setup(player, valley.wellspring, progress.defended, progress.phase >= 2)
+	defense.foe_fell.connect(func(_kind: HollowCreature.Kind, _way: String) -> void: progress.strike())
+	defense.runner_hurt.connect(hud.on_hurt)
+	defense.held.connect(func(level: int) -> void: hud.on_island_held(progress.defend(level)))
+	defense.stage_changed.connect(_follow_attack)
+	hud.connect_defense(player, defense)
+	defense.rehearse(camera.view)
+
 	journey.name = "TutorialJourney"
 	journey.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(journey)
-	journey.setup(player, camera, progress, hud)
+	journey.setup(player, camera, progress, hud, defense)
 	journey.moved.connect(_change_island)
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
-	hud.show_island(false)
+	hud.show_island(journey.place)
 	village.name = "VillageTalk"
 	village.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(village)
@@ -87,7 +101,10 @@ func _ready() -> void:
 	session.name = "NetSession"
 	add_child(session)
 	session.setup(player)
+	session.share(defense)
 	session.changed.connect(_hold)
+	session.changed.connect(func() -> void:
+		defense.lead(session.state != NetSession.State.PLAYING, progress.defended, progress.phase >= 2))
 	session.entered.connect(_enter_together)
 	hud.connect_online(session)
 	if show_title:
@@ -96,12 +113,29 @@ func _ready() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	valley.mood.wanted = defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
+	if progress.phase >= 2 or session.somebody_awakened():
+		defense.invade()
 	if _held or journey.travelling:
 		return
 	player.mark.resonance = maxf(journey.resonance(), valley.old_route.nearness())
-	if progress.can_ascend() and hud.page.is_empty() and challenges.active == null and not hud.announcing():
-		_ascend()
+	if hud.page.is_empty() and challenges.active == null and not hud.announcing() and not _in_battle():
+		if progress.can_ascend():
+			_ascend()
+		elif progress.phase >= 2:
+			_watch_the_east(delta)
+
+## Tells once that Wellspring needs help, as soon as nothing else is going on.
+func _watch_the_east(delta: float) -> void:
+	if _omen_wait <= 0.0:
+		return
+	_omen_wait -= delta
+	if _omen_wait <= 0.0 and progress.defended == 0 and journey.place != TutorialJourney.WELL:
+		hud.on_omen()
+
+func _in_battle() -> bool:
+	return defense.fighting() and defense.on_island(player.global_position)
 
 ## The mark takes its next shape, and with it come new abilities.
 func _ascend() -> void:
@@ -161,7 +195,7 @@ func _hold() -> void:
 
 ## Newcomers line up beside the start instead of inside each other.
 func _enter_together() -> void:
-	if not journey.at_school and player.global_position.distance_to(player.spawn) < 2.5:
+	if journey.place == TutorialJourney.HOME and player.global_position.distance_to(player.spawn) < 2.5:
 		var side := Vector3.RIGHT.rotated(Vector3.UP, camera.yaw)
 		var place := randi_range(1, 2) * (1 if randf() < 0.5 else -1)
 		player.place_at(player.spawn + side * place * 1.1, camera.yaw)
@@ -186,6 +220,9 @@ func _back_or_pause() -> void:
 			resume()
 
 func _open_interaction(target: InteractionTarget) -> void:
+	if target == valley.wellspring.target:
+		defense.wake()
+		return
 	if target.has_meta(&"trial"):
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
 		return
@@ -206,10 +243,18 @@ func _begin_trial(route: ChallengeRoute) -> void:
 	resume()
 	hud.play_ui()
 
-func _change_island(at_school: bool) -> void:
+func _change_island(place: String) -> void:
 	challenges.clear()
-	hud.show_island(at_school)
+	valley.mood.jump_to(defense.gloom() if place == TutorialJourney.WELL else 0.0)
+	hud.show_island(place)
 	resume()
+
+func _follow_attack(stage: IslandDefense.Stage) -> void:
+	var here := defense.on_island(player.global_position)
+	if stage == IslandDefense.Stage.LOST and here:
+		journey.regroup()
+	elif stage == IslandDefense.Stage.WAKING and not here:
+		hud.on_attack_elsewhere()
 
 func _show_result(result: Dictionary) -> void:
 	_freeze()
@@ -243,7 +288,9 @@ func _reset_progress() -> void:
 	if progress.reset_progress():
 		challenges.clear()
 		player.mark.grow(progress.phase, progress.essence(), false)
-		hud.show_island(journey.at_school)
+		defense.remember(progress.defended, false)
+		_omen_wait = OMEN_WAIT
+		hud.show_island(journey.place)
 		for token in _suns.get_children():
 			_suns.remove_child(token)
 			token.queue_free()

@@ -8,6 +8,8 @@ const BRIDGE_Z := -3.4
 ## Trail School keeps its own coordinates. This is where its origin sits.
 const DAWN_ORIGIN := Vector3(-108.0, 5.0, 54.0)
 const FALL_LIMIT := -15.0
+## The spring of Essence in the middle of Wellspring.
+const WELL := Vector2(128.0, 40.0)
 
 ## The brook springs under the highland cliff and leaves over the south edge.
 const BROOK_HEAD := -34.0
@@ -39,13 +41,19 @@ const TRAILS := [
 	# Dawn Isle
 	[Vector2(-116.5, 63.0), Vector2(-118.2, 54.8), Vector2(-122.2, 44.0), Vector2(-127.1, 41.4)],
 	[Vector2(-118.2, 54.8), Vector2(-111.6, 48.0), Vector2(-110.8, 41.6)],
-	[Vector2(-110.8, 37.0), Vector2(-110.8, 31.0)]
+	[Vector2(-110.8, 37.0), Vector2(-110.8, 31.0)],
+	# Wellspring
+	[Vector2(150.0, 43.6), Vector2(141.0, 42.6), Vector2(132.4, 40.8)],
+	[Vector2(124.0, 38.6), Vector2(114.0, 35.4), Vector2(103.4, 33.6)],
+	[Vector2(129.8, 36.0), Vector2(131.6, 30.0), Vector2(131.0, 22.0)],
+	[Vector2(126.2, 44.2), Vector2(123.6, 50.0), Vector2(122.4, 57.0)]
 ]
 const LAND := preload("res://shaders/ground.gdshader")
 
 static var _isles: Array[SkyIsle] = []
 
-## The first four and the anchor isle can be walked. The others frame the view.
+## The first four, the anchor isle and Wellspring can be walked. The others
+## frame the view.
 static func isles() -> Array[SkyIsle]:
 	if _isles.is_empty():
 		_isles = [
@@ -67,14 +75,21 @@ static func isles() -> Array[SkyIsle]:
 			SkyIsle.new("far_c", Vector2(66, 118), [18, 15, 19, 16], -9.0, 26.0, 2.4),
 			SkyIsle.new("far_d", Vector2(-190, -46), [19, 22, 17, 20, 18], 22.0, 30.0, 2.4),
 			SkyIsle.new("far_e", Vector2(-108, -108), [15, 18, 14, 17], 7.0, 24.0, 2.4),
+			SkyIsle.new("wellspring", WELL, [28, 30, 27, 25, 28, 31, 29, 26, 27, 30, 28, 25, 26, 29], 4.0, 25.0, 0.9),
 		]
 	return _isles
 
-func build() -> void:
+func build(wellspring: EssenceLand) -> void:
 	var finish := ShaderMaterial.new()
 	finish.shader = LAND
 	for isle in isles():
-		isle.build(self, finish)
+		isle.build(self, wellspring.ground if isle.id == "wellspring" else finish)
+
+static func find_isle(id: String) -> SkyIsle:
+	for candidate in isles():
+		if candidate.id == id:
+			return candidate
+	return null
 
 static func isle_at(point: Vector2) -> SkyIsle:
 	var nearest: SkyIsle
@@ -139,6 +154,10 @@ static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 			base = _dawn(point, waves)
 		"anchor":
 			base = isle.lift + waves * 0.12 + 1.1 * smoothstep(0.4, 4.2, isle.margin(point))
+		"wellspring":
+			# The well lies on a rise, so its water finds a way to the edge.
+			var away := point.distance_to(WELL)
+			base = isle.lift + waves * 0.42 * smoothstep(4.0, 11.0, away) + 1.3 * (1.0 - smoothstep(5.0, 25.0, away))
 		_:
 			var middle := 1.0 - clampf(point.distance_to(isle.center) / isle.reach, 0.0, 1.0)
 			base = isle.lift + waves * 0.4 + middle * middle * isle.reach * 0.22
@@ -230,7 +249,7 @@ static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
 		grass = grass.lerp(Color("#4f8a5c"), 0.40)
 	# Sunlit turf along the edges draws the outline of each island.
 	grass = grass.lerp(Color("#a9cd68"), (1.0 - smoothstep(0.3, 3.2, isle.margin(point))) * 0.62)
-	if isle.reach < 60.0 and not isle.id in ["willow", "forest", "ridge", "dawn"]:
+	if isle.reach < 60.0 and not isle.id in ["willow", "forest", "ridge", "dawn", "wellspring"]:
 		return grass
 	var distance := trail_distance(point)
 	var wear := 1.0 - smoothstep(0.96, 2.25, distance + sin(x * 1.7 + z * 0.8) * 0.19)

@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_opaque, shadows_disabled;
+#include "res://shaders/essence_land.gdshaderinc"
 
 uniform vec3 deep_tint : source_color = vec3(0.30, 0.68, 0.79);
 uniform vec3 body_tint : source_color = vec3(0.55, 0.85, 0.91);
 uniform vec3 foam_tint : source_color = vec3(0.96, 1.0, 1.0);
 varying float vanish;
+varying float dry;
 
 float seed(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -19,6 +21,7 @@ float noise2(vec2 p) {
 
 void vertex() {
 	vanish = COLOR.a;
+	dry = living < 9000.0 ? essence_lost((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, 0.0) : 0.0;
 }
 
 void fragment() {
@@ -33,5 +36,5 @@ void fragment() {
 	float ragged = smoothstep(0.02, 0.10, side - strands * 0.16 * smoothstep(0.0, 0.4, UV.y));
 	float ending = 1.0 - smoothstep(0.52, 0.98, UV2.y + (strands - 0.5) * 0.30);
 	ALBEDO = tint;
-	ALPHA = 0.94 * ragged * mix(1.0, ending, vanish);
+	ALPHA = 0.94 * ragged * mix(1.0, ending, vanish) * (1.0 - dry);
 }

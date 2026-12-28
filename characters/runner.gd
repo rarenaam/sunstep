@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	visual.animate(animation_clip(), ground_speed, _acceleration, _turn, delta, traversal_fraction(), wall_tilt)
-	mark.drawing = mode == Mode.WALL_RUN
+	mark.drawing = mode == Mode.WALL_RUN or floating
 
 func _watch_footing(delta: float) -> void:
 	if global_position.y < ValleyGround.FALL_LIMIT:
@@ -80,6 +80,8 @@ func place_at(at: Vector3, heading: float) -> void:
 func animation_clip() -> RunnerAnimator.Clip:
 	match mode:
 		Mode.AIR:
+			if floating:
+				return RunnerAnimator.Clip.JUMP
 			if velocity.y > 0.55 and aerial_move == "wall_jump":
 				return RunnerAnimator.Clip.WALL_JUMP
 			if velocity.y > 0.55 and aerial_move == "double_jump":

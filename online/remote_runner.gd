@@ -126,7 +126,8 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 		visual.clear_reaction()
 	if clip in FLARES and (_shown == null or clip != _shown.clip):
 		mark.flare()
-	mark.drawing = clip == RunnerAnimator.Clip.WALL_RUN
+	# Whoever sinks slowly in the middle of a jump is carried by the mark.
+	mark.drawing = clip == RunnerAnimator.Clip.WALL_RUN or clip == RunnerAnimator.Clip.JUMP and state.velocity.y < -0.1
 	mark.grow(state.phase, state.essence, _shown != null)
 	if _play - state.time > 1500.0:
 		# Nothing heard for a while: stand still instead of running on the spot.

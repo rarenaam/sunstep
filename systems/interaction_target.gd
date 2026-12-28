@@ -4,6 +4,8 @@ extends Area3D
 signal activated(actor: Node3D)
 
 @export var title := "Interact"
+## The words next to the key.
+@export var prompt := "Interact"
 @export var speaker := ""
 @export_multiline var message := ""
 @export var accent := Color("#f4bb74")

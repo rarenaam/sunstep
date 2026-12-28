@@ -37,6 +37,13 @@ func refill() -> void:
 	recovery_left = 0.0
 	changed.emit(ratio(), exhausted)
 
+## Loses a part of the full reserve at once.
+func spend(fraction: float) -> void:
+	value = maxf(0.0, value - capacity * fraction)
+	recovery_left = tuning.recovery_delay
+	exhausted = exhausted or value <= 0.0
+	changed.emit(ratio(), exhausted)
+
 func ratio() -> float:
 	return clampf(value / capacity, 0.0, 1.0)
 

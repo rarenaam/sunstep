@@ -28,6 +28,8 @@ var travel_heading := Vector3.FORWARD
 var wall_tilt := 0.0
 var aerial_move := ""
 var last_takeoff_speed := 0.0
+## The mark carries the runner instead of letting go.
+var floating := false
 
 var _ledge := TRAVERSAL.new()
 var _jump_buffer := 0.0
@@ -45,6 +47,7 @@ var _jumped_walls: Array[RID] = []
 var _wall_jump_left := 0.0
 var _double_used := false
 var _air_dash_used := false
+var _float_left := 0.0
 var _probe_left := 0.0
 var _landing_drag := 0.0
 
@@ -60,6 +63,7 @@ func _ready() -> void:
 
 func simulate(command: MoveCommand, delta: float) -> void:
 	_tick_timers(command, delta)
+	floating = false
 	if _ledge.climbing:
 		_advance_climb(command, delta)
 		return
@@ -94,6 +98,7 @@ func simulate(command: MoveCommand, delta: float) -> void:
 	)
 	if not launched:
 		_apply_gravity(grounded, delta)
+		_levitate(command, grounded, delta)
 		_begin_slide(command, planar, grounded)
 
 	if slide_left > 0.0:
@@ -136,6 +141,30 @@ func reset_motion() -> void:
 	mode = Mode.GROUND
 	stamina.refill()
 	repositioned.emit()
+
+## Throws the runner up again, off the back of something. Whatever could be
+## done once in the air can be done again.
+func bounce(speed: float) -> void:
+	_let_go()
+	velocity.y = speed
+	jumped.emit()
+
+## Knocks the runner away. The controls come back after a moment.
+func shove(push: Vector3) -> void:
+	_let_go()
+	velocity = push
+	_wall_jump_left = 0.24
+
+func _let_go() -> void:
+	_finish_slide()
+	_finish_wall()
+	_ledge.clear()
+	_dash_left = 0.0
+	_jump_buffer = 0.0
+	_coyote = 0.0
+	_reset_air_actions()
+	stance.settle()
+	mode = Mode.AIR
 
 func traversal_fraction() -> float:
 	if mode == Mode.VAULT or mode == Mode.MANTLE:
@@ -376,6 +405,13 @@ func _apply_gravity(grounded: bool, delta: float) -> void:
 		var gravity := tuning.rising_gravity if velocity.y > 0.0 else tuning.falling_gravity
 		velocity.y = maxf(-tuning.terminal_speed, velocity.y - gravity * delta)
 
+func _levitate(command: MoveCommand, grounded: bool, delta: float) -> void:
+	if grounded or not command.holding_jump or velocity.y > 0.0 or _float_left <= 0.0 or not _skill("levitation"):
+		return
+	floating = true
+	_float_left -= delta
+	velocity.y = maxf(velocity.y, move_toward(velocity.y, -tuning.levitation_fall, 70.0 * delta))
+
 func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delta: float) -> Vector3:
 	var pace := tuning.walk_speed if command.walk else tuning.run_speed
 	if stance.kind != RunnerStance.Kind.STAND:
@@ -438,6 +474,7 @@ func _reset_air_actions() -> void:
 	_jumped_walls.clear()
 	_double_used = false
 	_air_dash_used = false
+	_float_left = tuning.levitation_seconds
 	aerial_move = ""
 
 func _update_mode(grounded: bool) -> void:

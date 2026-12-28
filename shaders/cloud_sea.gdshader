@@ -8,6 +8,9 @@ uniform vec3 lit : source_color = vec3(1.0, 0.985, 0.955);
 uniform vec3 middle : source_color = vec3(0.90, 0.935, 0.985);
 uniform vec3 shade : source_color = vec3(0.755, 0.835, 0.955);
 uniform vec3 horizon : source_color = vec3(0.80, 0.905, 0.955);
+// How far the Null has dimmed the day, from 0 to 1. The horizon matches the sky.
+uniform float gloom : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 null_horizon : source_color = vec3(0.56, 0.50, 0.68);
 varying vec2 plan;
 
 float height_at(vec2 p) {
@@ -30,5 +33,6 @@ void fragment() {
 	vec3 tint = mix(shade, middle, smoothstep(0.10, 0.46, light));
 	tint = mix(tint, lit, smoothstep(0.48, 0.74, light));
 	float away = distance(plan, center) / radius;
-	ALBEDO = mix(tint, horizon, smoothstep(0.12, 0.80, away));
+	tint = mix(tint, tint * vec3(0.42, 0.36, 0.56), gloom);
+	ALBEDO = mix(tint, mix(horizon, null_horizon, gloom), smoothstep(0.12, 0.80, away));
 }

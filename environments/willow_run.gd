@@ -11,17 +11,19 @@ const NPCS := [
 @onready var spawn_point: Marker3D = $Spawn
 var residents: Array[TrailNPC] = []
 var old_route := OldRoute.new()
+var wellspring := Wellspring.new()
+var mood := SkyMood.new()
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
 	terrain.name = "Valley terrain"
 	add_child(terrain)
-	terrain.build()
+	terrain.build(wellspring.land)
 
 	var brook := ValleyBrook.new()
 	brook.name = "Willow Brook"
 	add_child(brook)
-	brook.build()
+	brook.build(wellspring.land)
 
 	var structures := Trailworks.new()
 	structures.name = "Trails and landmarks"
@@ -48,15 +50,22 @@ func _ready() -> void:
 	add_child(old_route)
 	old_route.build()
 
+	wellspring.name = "Wellspring"
+	add_child(wellspring)
+	wellspring.build()
+
 	var vegetation := ValleyVegetation.new()
 	vegetation.name = "Vegetation"
 	add_child(vegetation)
-	vegetation.build()
+	vegetation.build(wellspring.land)
 
 	var clouds := Cloudscape.new()
 	clouds.name = "Clouds"
 	add_child(clouds)
 	clouds.build(brook.landings)
+	mood.name = "Mood"
+	add_child(mood)
+	mood.setup(($WorldEnvironment as WorldEnvironment).environment, $AfternoonSun as DirectionalLight3D, clouds)
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()

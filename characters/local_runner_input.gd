@@ -12,6 +12,7 @@ func sample() -> MoveCommand:
 	var axes := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	command.direction = Vector3(axes.x, 0.0, axes.y).rotated(Vector3.UP, camera_yaw)
 	command.jump = Input.is_action_just_pressed("jump")
+	command.holding_jump = Input.is_action_pressed("jump")
 	command.dash = Input.is_action_just_pressed("dash")
 	command.sprint = Input.is_action_pressed("sprint")
 	command.slide = Input.is_action_just_pressed("slide")

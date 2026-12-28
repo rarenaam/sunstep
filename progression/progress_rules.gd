@@ -47,6 +47,11 @@ extends Resource
 		"name": "Air Dash", "mastery": 8, "requires": "ground_dash",
 		"description": "Dash in midair to bridge gaps.",
 		"tutorial": "Jump toward a far roof and press Q to extend your reach."
+	},
+	"levitation": {
+		"name": "Levitation", "phase": 4, "requires": "",
+		"description": "Let the air carry you for a moment.",
+		"tutorial": "Hold Space while you fall. The mark carries you for a second and a half."
 	}
 }
 
@@ -72,7 +77,8 @@ extends Resource
 @export_range(0.01, 0.50) var mastery_per_point := 0.10
 @export var points := {
 	"jump": 35, "sprint_jump": 68, "slide": 55, "vault": 80, "mantle": 94,
-	"wall_run": 115, "wall_jump": 95, "double_jump": 65, "dash": 52, "landing": 55
+	"wall_run": 115, "wall_jump": 95, "double_jump": 65, "dash": 52, "landing": 55,
+	"strike": 14
 }
 @export_group("Rewards")
 @export var medal_xp := {"bronze": 10, "silver": 20, "gold": 32}
