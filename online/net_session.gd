@@ -11,7 +11,7 @@ signal entered
 signal refused(reason: String)
 
 enum State { OFFLINE, HOSTING, JOINING, PLAYING, RECONNECTING }
-enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG }
+enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK }
 
 const PORT := 47624
 ## Raise this for bigger groups. Player colors repeat after ten.
@@ -37,7 +37,10 @@ var version: String = ProjectSettings.get_setting("application/config/version")
 
 var _api := SceneMultiplayer.new()
 var _runner: SunskipRunner
+var _defense: IslandDefense
 var _remotes := {}
+## Where everybody else was last seen.
+var _places := {}
 var _name := ""
 var _address := ""
 var _password := ""
@@ -53,6 +56,7 @@ var _landings := 0
 var _impact := 0.0
 var _relocations := 0
 var _ticks := 0
+var _rounds := 0
 var _attempt := 0
 var _wait := 0.0
 var _clock := 0.0
@@ -77,6 +81,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	leave()
+	if is_instance_valid(_defense):
+		_defense.others = func() -> Array: return []
 	for i in 6 if _farewell != null else 0:
 		_farewell.poll()
 		OS.delay_msec(20)
@@ -88,6 +94,18 @@ func setup(runner: SunskipRunner) -> void:
 		_landings += 1
 		_impact = impact)
 	_runner.repositioned.connect(func() -> void: _relocations += 1)
+
+## Lets everybody fight for the same island. The host's game leads.
+func share(defense: IslandDefense) -> void:
+	_defense = defense
+	_defense.others = func() -> Array: return _places.values()
+	_defense.asked.connect(func(request: PackedByteArray) -> void:
+		if state == State.PLAYING:
+			_send(1, Kind.ASK, request))
+
+## Whether one of the others already carries a mark that is awake.
+func somebody_awakened() -> bool:
+	return _remotes.values().any(func(remote: RemoteRunner) -> bool: return remote.mark.phase >= 2)
 
 func is_online() -> bool:
 	return state in [State.HOSTING, State.PLAYING, State.RECONNECTING]
@@ -422,6 +440,9 @@ func _physics_process(delta: float) -> void:
 	elif state == State.HOSTING:
 		_pending[1] = [_observe(velocity).encode()]
 		_broadcast()
+		_rounds += 1
+		if _rounds % 2 == 0 and players.size() > 1:
+			_share_attack()
 
 func _observe(velocity: Vector3) -> RunnerState:
 	var moment := RunnerState.new()
@@ -465,6 +486,16 @@ func _broadcast() -> void:
 					bytes.append_array(news[other])
 			_send(id, Kind.WORLD, bytes)
 
+## What the Hollow are up to, for everybody who can keep up.
+func _share_attack() -> void:
+	var news := _defense.report() if _defense != null else PackedByteArray()
+	if news.is_empty():
+		return
+	for id: int in players:
+		var line := _line(id) if id != 1 else null
+		if line != null and line.get_current_outbound_buffered_amount() < CONGESTED:
+			_send(id, Kind.ATTACK, news)
+
 ## The connection to somebody, or null when it is gone.
 func _line(id: int) -> WebSocketPeer:
 	var peer := _api.multiplayer_peer as WebSocketMultiplayerPeer
@@ -489,6 +520,10 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		match bytes[0]:
 			Kind.REPORT:
 				_take_report(id, body)
+			Kind.ASK:
+				if _defense != null and _places.has(id) and body.size() < 8 and _allowance[id] >= 1.0:
+					_allowance[id] -= 1.0
+					_defense.take_request(body, _places[id])
 			Kind.PING:
 				if body.size() < 32 and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
@@ -497,6 +532,9 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 		match bytes[0]:
 			Kind.WORLD:
 				_read_world(body)
+			Kind.ATTACK:
+				if _defense != null:
+					_defense.take_report(body)
 			Kind.ROSTER:
 				_read_roster(bytes_to_var(body))
 			Kind.PONG:
@@ -536,11 +574,13 @@ func _show_remote(id: int, moment: RunnerState) -> void:
 		_remotes[id] = remote
 		add_child(remote)
 	_remotes[id].receive(moment, Time.get_ticks_msec())
+	_places[id] = moment.position
 
 func _clear_remotes() -> void:
 	for id: int in _remotes:
 		_remotes[id].queue_free()
 	_remotes.clear()
+	_places.clear()
 
 func _announce_roster() -> void:
 	var list := []
@@ -585,6 +625,7 @@ func _fit_remotes() -> void:
 		else:
 			_remotes[id].queue_free()
 			_remotes.erase(id)
+			_places.erase(id)
 
 func own_slot() -> int:
 	var me := _api.get_unique_id() if is_online() and state != State.RECONNECTING else 1

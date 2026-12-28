@@ -3,7 +3,7 @@ extends Node3D
 ## Tharser, his rift and the lessons on Dawn Isle. One guide travels along with
 ## the runner, so he is always waiting on the island where you are.
 
-signal moved(at_school: bool)
+signal moved(place: String)
 signal lesson_learned(id: String, count: int)
 signal finished
 
@@ -19,7 +19,14 @@ const REWARD := 30
 const STEPS := [Vector2(-10.20, -4.7), Vector2(-10.34, -8.1), Vector2(-10.07, -11.9),
 	Vector2(-10.58, -16.0), Vector2(-10.21, -20.3), Vector2(-10.38, -24.2)]
 
-var at_school := false
+const HOME := "home"
+const SCHOOL := "school"
+const WELL := "wellspring"
+const NAMES := {HOME: "Willow Run", SCHOOL: "Dawn Isle", WELL: "Wellspring"}
+
+var place := HOME
+var at_school: bool:
+	get: return place == SCHOOL
 var travelling := false
 var guide: TrailNPC
 var _rift := SkyRift.new()
@@ -27,12 +34,16 @@ var _player: SunskipRunner
 var _camera: FollowCamera
 var _progress: ParkourProgress
 var _hud: GameHUD
+var _defense: IslandDefense
+var _bound_for := HOME
 var _home := Vector3.ZERO
 var _steps := {}
 var _gap_side := 0
+var _heard_of_well := false
 
-func setup(player: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, hud: GameHUD) -> void:
+func setup(player: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, hud: GameHUD, defense: IslandDefense) -> void:
 	_player = player
+	_defense = defense
 	_camera = camera
 	_progress = progress
 	_hud = hud
@@ -50,11 +61,20 @@ func setup(player: SunskipRunner, camera: FollowCamera, progress: ParkourProgres
 func talk() -> void:
 	if at_school:
 		_talk_school()
+	elif place == WELL:
+		_talk_well()
+	elif _defense.fighting():
+		_say("Wellspring is under attack, and somebody is already out there. Go. They can use every pair of hands.",
+			[["Take me to Wellspring", travel.bind(WELL)], ["Not yet", _hud.close_dialogue]])
+	elif _progress.phase >= 2 and _progress.defended == 0 and not _heard_of_well:
+		_heard_of_well = true
+		_say("I felt your mark wake up. I was not the only one.\n\nLook east, past the training tower. That grey island was green this morning. It is called Wellspring, and the Hollow have found it.",
+			_with_well([["What do they want?", _tell_hunger], ["Not yet", _hud.close_dialogue]]))
 	elif _progress.story.has("anchor") and not _progress.story.has("tharser_gate"):
 		_say("You are quiet. Something is on your mind.",
 			[["I found an anchor without a rift", _tell_gate], ["Return to Dawn Isle", travel], ["It is nothing", _hud.close_dialogue]])
 	elif _progress.tutorial_done():
-		_say(_praise(), [["Return to Dawn Isle", travel], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]])
+		_say(_praise(), _with_well([["Return to Dawn Isle", travel], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
 	elif _progress.lessons.is_empty() and not _progress.met_guide:
 		_progress.meet_guide()
 		_say("Easy. Look at my neck. You know that blue mark, because you were born with the same one. That makes us the same kind.\n\nI am Tharser.",
@@ -63,6 +83,46 @@ func talk() -> void:
 		_say("Dawn Isle lies beyond this rift. Learn how to move there first. The monsters will not wait while you find your feet.",
 			[["Step through the rift", travel], ["Why am I here?", _tell_upper], ["What is this mark?", _tell_mark], ["Not now", _hud.close_dialogue]])
 
+## Whoever has an awakened mark can follow him to Wellspring.
+func _with_well(choices: Array) -> Array:
+	if _progress.phase >= 2:
+		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
+	return choices
+
+func _tell_hunger() -> void:
+	_say("The same as always. That island lives off one well of Essence. They sit around it and drink until there is nothing left, and then the island falls apart.\n\nYour mark can wake that well. Mine is known to them.",
+		_with_well([["I need a moment", _hud.close_dialogue]]))
+
+# --- Wellspring ---
+
+func _talk_well() -> void:
+	if _defense.fighting():
+		_say("Do not look at me, look at the well! Break the crystals on the old stones, or they keep coming. I am holding the rift.",
+			[["On my way", _hud.close_dialogue], ["Take me back to Willow Run", travel.bind(HOME)]])
+	elif not _defense.healed:
+		_say("They have almost drunk it dry. Touch the well in the middle, and your mark will wake it. Then they will come for it, all of them at once.\n\nI have to hold this rift open. If it closes, nobody gets home.",
+			[["How do I fight them?", _tell_fight], ["I am ready", _hud.close_dialogue], ["Take me back to Willow Run", travel.bind(HOME)]])
+	elif _progress.defended > 0 and not _progress.story.has("hollow_hunt"):
+		_say("You held it. A whole island breathes because of you.\n\nI watched them come. They had a hundred islands to choose from, and they waited until the day your mark woke up.",
+			[["They came for me?", _tell_hunt], ["Take me back to Willow Run", travel.bind(HOME)], ["Let me catch my breath", _hud.close_dialogue]])
+	else:
+		_say("Quiet. I had almost forgotten what that sounds like.\n\nThey will be back one day. The well knows your mark now. Touch it, if you want to meet them on your own terms.",
+			[["I will stay a while", _hud.close_dialogue], ["How do I fight them?", _tell_fight], ["Take me back to Willow Run", travel.bind(HOME)]])
+
+func _tell_fight() -> void:
+	_say("You do not need a weapon. Your mark burns them. Come down on top of them, dash through them, slide into the ones on the ground. Just do not let them touch you first.\n\nThey come through dark crystals on the old stones. Climb up there and break them with your bare hands.",
+		[["I am ready", _hud.close_dialogue], ["Take me back to Willow Run", travel.bind(HOME)]])
+
+func _tell_hunt() -> void:
+	if _progress.remember("hollow_hunt"):
+		_hud.on_echo("hollow_hunt")
+	_say("They go where one of us is born. I was a child when the first of them came to my world, and nobody knew what the light in my neck meant.\n\nI was not strong enough then. You were, today.",
+		[["Then what about my home?", _tell_earth], ["I am sorry", _hud.close_dialogue]])
+
+func _tell_earth() -> void:
+	_say("Time stands still there, for as long as you are here with me. They cannot reach a moment that does not pass.\n\nBut you will want to go home one day. Be ready before you do.",
+		[["I will be", _hud.close_dialogue]])
+
 ## He starts as a trainer and speaks to you more and more as his equal.
 func _praise() -> String:
 	match _progress.phase:
@@ -70,14 +130,17 @@ func _praise() -> String:
 			return "You move like one of us now. Your mark is still asleep, though. Look for the golden suns: each one feeds it, and three are enough to wake it."
 		2:
 			return "Your mark has woken. I felt it before I saw you.\n\nThe rift to Dawn Isle stays open, should you want to sharpen your steps."
-	return "Look at you. The air makes room when you move. We call that an initiate.\n\nI came here to train a recruit. It is good to have company."
+		3:
+			return "Look at you. The air makes room when you move. We call that an initiate.\n\nI came here to train a recruit. It is good to have company."
+	return "Guardian. That is what they call you now, and I did not even have to ask them.\n\nI have trained many. I have stood next to very few."
 
 func _tell_upper() -> void:
 	_say("Before you were born, the UPPER chose you. They made us soldiers, to guard living worlds against the monsters that hunt them.\n\nTime stands still at home. Help us, and you return to the moment you left, far stronger and without a second lost.",
 		[["Step through the rift", travel], ["What kind of monsters?", _tell_hollow], ["I need a moment", _hud.close_dialogue]])
 
 func _tell_hollow() -> void:
-	_say("We call them the Hollow. Where they come from there is no Essence at all, so they drink it from living worlds, until those worlds fall apart.\n\nThey have not been seen here since this one broke. That does not mean they forgot it.",
+	_say("We call them the Hollow. Where they come from there is no Essence at all, so they drink it from living worlds, until those worlds fall apart.\n\n" +
+		("They have not been seen here since this one broke. That does not mean they forgot it." if _progress.phase < 2 else "Now they are back. Climb the training tower and look east."),
 		[["Step through the rift", travel], ["I will be ready", _hud.close_dialogue]])
 
 func _tell_mark() -> void:
@@ -128,33 +191,59 @@ func next_lesson() -> String:
 			return id
 	return ""
 
-func travel() -> void:
+## Through the rift. Without a destination it goes to Dawn Isle and back.
+func travel(to := "") -> void:
 	if travelling:
 		return
+	_bound_for = to if NAMES.has(to) else (SCHOOL if place == HOME else HOME)
 	travelling = true
 	_rift.surge()
 	_hud.play_travel()
 	_hud.flash(Color("#dff6ff"), 0.38, _arrive)
 
 func _arrive() -> void:
-	at_school = not at_school
+	place = _bound_for
 	_steps.clear()
 	_gap_side = 0
-	moved.emit(at_school)
-	var arrival := _home
-	var facing := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_camera.start_yaw))
-	if at_school:
-		arrival = ExpansionLayout.school(ExpansionLayout.ARRIVAL_SCHOOL, 0.14)
-		facing = Vector3(-0.12, 0.0, -1.0).normalized()
-	_player.spawn = arrival
-	_player.place_at(arrival, atan2(-facing.x, -facing.z))
-	_camera.face(facing)
+	moved.emit(place)
+	_step_out()
 	_settle()
 	_rift.surge()
 	travelling = false
 
+## Puts the runner in front of the rift of this island, looking ahead.
+func _step_out() -> void:
+	var arrival := _home
+	var facing := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(_camera.start_yaw))
+	match place:
+		SCHOOL:
+			arrival = ExpansionLayout.school(ExpansionLayout.ARRIVAL_SCHOOL, 0.14)
+			facing = Vector3(-0.12, 0.0, -1.0).normalized()
+		WELL:
+			arrival = ExpansionLayout.ground(Wellspring.ARRIVAL, 0.14)
+			facing = (Vector3(Wellspring.WELL.x - arrival.x, 0.0, Wellspring.WELL.y - arrival.z)).normalized()
+	_player.spawn = arrival
+	_player.place_at(arrival, atan2(-facing.x, -facing.z))
+	_camera.face(facing)
+
+## Tharser pulls everybody back to the rift when the well has run dry.
+func regroup() -> void:
+	if place != WELL or travelling:
+		return
+	travelling = true
+	_rift.surge()
+	_hud.flash(Color("#2b1f40"), 0.55, func() -> void:
+		_step_out()
+		_rift.surge()
+		travelling = false)
+
 func _settle() -> void:
-	var spot := ExpansionLayout.school(ExpansionLayout.RIFT_SCHOOL) if at_school else ExpansionLayout.ground(ExpansionLayout.RIFT_MAIN)
+	var spot := ExpansionLayout.ground(ExpansionLayout.RIFT_MAIN)
+	match place:
+		SCHOOL:
+			spot = ExpansionLayout.school(ExpansionLayout.RIFT_SCHOOL)
+		WELL:
+			spot = ExpansionLayout.ground(Wellspring.RIFT)
 	var toward := (_player.spawn - spot) * Vector3(1, 0, 1)
 	var beside := toward.normalized() * 1.25 + toward.normalized().cross(Vector3.UP) * -1.35
 	_rift.position = spot

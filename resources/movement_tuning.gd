@@ -69,6 +69,10 @@ extends Resource
 @export var dash_cooldown := 1.35
 @export var dash_exit_speed := 10.4
 
+@export_group("Levitation")
+@export var levitation_seconds := 1.5
+@export var levitation_fall := 0.65
+
 @export_group("Capsule")
 @export var radius := 0.31
 @export var standing_height := 1.86

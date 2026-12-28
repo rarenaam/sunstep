@@ -40,6 +40,18 @@ Quick tunnels are meant for trying things out: Cloudflare gives no guarantee and
 5. Gave Finn, Owen, Marcus and Tharser words that follow what the runner has done, and six echoes to find. Owen ends the conversation when the attack comes up.
 6. Added the pages **The mark** and **Echoes** to the Field guide, a banner for new phases, and `tools/lore_test.gd` with a runner that walks the old route and has every conversation.
 
+## 0.6
+
+1. Added Wellspring, an island that lives off a well of Essence, with five old stones to climb: steps, ledges, a fallen column, half an arch and loose stones beyond the edge. All of them can be climbed with basic moves.
+2. Added the first Hollow, built in code: the Leech hops and leaps, the Gazer floats and drinks from a distance, and the Herald comes last. They are beaten with parkour: land on them, dash through them or slide into them.
+3. An attack has three waves out of dark crystals. The island, its plants, stones and water lose their color as the well runs dry and get it back when it is saved. The sky above it follows.
+4. The Hollow come when the mark wakes up. Tharser, Finn and Owen talk about it, there is a seventh echo, and phase IV asks for a saved Wellspring. Its gift is Levitation: hold Space while falling.
+5. Friends defend the same island. The host's game leads and sends 12 bytes plus 10 for each of the Hollow, 10 times per second. Hits show at once in the game that made them, and the host has the last word. When the host leaves, everybody fights on in their own game.
+6. A bigger group gets more crystals and more of the Hollow, while each one drinks a little less.
+7. One of every creature is drawn once behind the title screen, too small to see, so the graphics card does not have to stop for them in the first fight.
+8. Added seven sounds, `tools/hollow_test.gd` with a runner that defends the island from start to finish, and a shared defence in the online suite.
+9. The page for joining now says where the code comes from, after a player filled in a name there.
+
 ## Next update
 
-The first Hollow: dark creatures that drain an island, and a runner who defends it. The island loses its color and gets it back. A broader control and level-design playtest and feedback from the three trials are still open.
+Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still to come. The balance of the attack comes from simulated runners and needs people who play it, alone and in groups. A broader control and level-design playtest and feedback from the three trials are still open.

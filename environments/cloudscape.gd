@@ -9,6 +9,7 @@ const CENTER := Vector3(-30.0, 0.0, 5.0)
 const RADIUS := 860.0
 
 var _drifting := Node3D.new()
+var _finishes: Array[ShaderMaterial] = []
 
 func build(landings: PackedVector3Array) -> void:
 	_sea()
@@ -35,6 +36,10 @@ func build(landings: PackedVector3Array) -> void:
 	add_child(_drifting)
 	_banks(_drifting, high, "High clouds")
 
+func dim(gloom: float) -> void:
+	for finish in _finishes:
+		finish.set_shader_parameter("gloom", gloom)
+
 func _process(delta: float) -> void:
 	_drifting.rotate_y(delta * 0.0022)
 
@@ -47,6 +52,7 @@ func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: floa
 func _banks(parent: Node3D, frames: Array[Transform3D], title: String) -> void:
 	var finish := ShaderMaterial.new()
 	finish.shader = PUFF
+	_finishes.append(finish)
 	finish.set_shader_parameter("sink_level", LEVEL if parent == self else -9999.0)
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
@@ -82,6 +88,7 @@ func _sea() -> void:
 	picture.generate_mipmaps()
 	var finish := ShaderMaterial.new()
 	finish.shader = SEA
+	_finishes.append(finish)
 	finish.set_shader_parameter("billows", ImageTexture.create_from_image(picture))
 	finish.set_shader_parameter("center", Vector2(CENTER.x, CENTER.z))
 	finish.set_shader_parameter("radius", RADIUS)

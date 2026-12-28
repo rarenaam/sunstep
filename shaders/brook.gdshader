@@ -1,13 +1,16 @@
 shader_type spatial;
 render_mode diffuse_lambert, cull_disabled, specular_schlick_ggx;
+#include "res://shaders/essence_land.gdshaderinc"
 
 uniform vec3 deep_tint : source_color = vec3(0.075, 0.47, 0.62);
 uniform vec3 shore_tint : source_color = vec3(0.36, 0.76, 0.68);
 uniform vec3 reflected_sky : source_color = vec3(0.62, 0.84, 0.93);
 uniform float flow_speed = 0.68;
 varying vec2 river_world;
+varying float dry;
 
 void vertex() {
+	dry = living < 9000.0 ? essence_lost((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, 0.0) : 0.0;
 	// Meters across and along the stream, so the ripples follow every bend.
 	river_world = UV2;
 	VERTEX.y += sin(VERTEX.z * 1.6 - TIME * 1.8 + VERTEX.x * 0.7) * 0.013;
@@ -32,6 +35,8 @@ void fragment() {
 		* smoothstep(0.36, 0.98, sin(flow.x * 3.35 + flow.y * .64));
 	ALBEDO = mix(hue, reflected_sky, fresnel * (0.32 + ripples * 0.09));
 	ALBEDO += vec3(0.23, 0.29, 0.24) * (glints * 0.76 + foam * 0.56 + crest * 0.23);
-	ROUGHNESS = 0.24 + 0.10 * small;
-	SPECULAR = 0.42;
+	// Without its well the stream leaves a dull bed behind.
+	ALBEDO = mix(ALBEDO, vec3(0.075, 0.062, 0.105) + 0.018 * broad, dry);
+	ROUGHNESS = mix(0.24 + 0.10 * small, 0.95, dry);
+	SPECULAR = 0.42 * (1.0 - dry);
 }

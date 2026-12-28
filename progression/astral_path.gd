@@ -10,7 +10,8 @@ const PHASES := [
 		"text": "You use Astral Essence on purpose now, and the mark answers every move that asks for it."},
 	{"name": "Astral Initiate", "form": "Awakened", "gifts": ["wall_jump", "wall_run", "air_dash"],
 		"text": "The laws of the world begin to give way around you."},
-	{"name": "Astral Guardian", "form": "Awakened", "text": "The UPPER see you as a protector of living worlds."},
+	{"name": "Astral Guardian", "form": "Awakened", "gifts": ["levitation"],
+		"text": "The UPPER see you as a protector of living worlds."},
 	{"name": "The Ascended", "form": "Ascended", "text": "You leave part of your mortal limits behind."},
 	{"name": "Demigod", "form": "Ascended", "text": "You travel between worlds on your own."},
 	{"name": "Divine Ascension", "form": "Divine", "text": "You are one of the UPPER."}
@@ -39,6 +40,10 @@ static func steps(phase: int, progress: ParkourProgress) -> Array:
 			return [["Trail Suns", progress.collected.size(), 10],
 				["Medals in different trials", progress.medals(), 2],
 				["Follow the old route north of the tarn", int(progress.story.has("anchor")), 1]]
+		4:
+			return [["Trail Suns", progress.collected.size(), 14],
+				["Medals in different trials", progress.medals(), 3],
+				["Keep Wellspring alive", mini(progress.defended, 1), 1]]
 	return []
 
 static func ready(phase: int, progress: ParkourProgress) -> bool:

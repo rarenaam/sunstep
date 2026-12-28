@@ -1,4 +1,4 @@
-# Sunskip 0.5
+# Sunskip 0.6
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs and training walls. Play alone or together with friends.
 
@@ -30,7 +30,7 @@ Falling into the clouds costs nothing. You return to the last safe spot on land.
 | --- | --- |
 | W, A, S, D | Move relative to the camera |
 | Mouse | Orbit |
-| Space | Jump, mantle a reachable ledge, or use a learned aerial move |
+| Space | Jump, mantle a reachable ledge, or use a learned aerial move. Hold it while falling to levitate, once unlocked |
 | Left Shift | Sprint or hold while jumping alongside a wall after unlocking Wall Run |
 | Left Ctrl | Slide at speed |
 | C | Toggle crouch |
@@ -48,6 +48,17 @@ The blue mark in your neck lights up when you dash, double jump, kick off a wall
 
 The village has a past that nobody likes to talk about. Ask Owen and Finn, follow the old paving north of the tarn, and tell Tharser what you found there. **Echoes** in the Field guide keeps everything you learn.
 
+### The Hollow
+
+As soon as your mark wakes up, something else does too: the island in the east turns grey. Tharser takes you to **Wellspring**, where the Hollow drink an island dry. Touch the well with **E** to wake it, and hold out for three waves.
+
+- Your mark burns them. Land on top of them, dash through them, or slide into the ones on the ground. Any other touch hurts: it pushes you away and costs stamina.
+- They come through dark crystals on five old stones around the well, each with a climb of its own. Touch a crystal to break it.
+- The color of the island shows how much Essence the well has left. When it runs dry, you can simply try again.
+- At the end comes the Herald. It takes three hits and flees to one of the stones after each.
+
+With friends you defend the same island together, and a bigger group meets more of them. Whoever keeps Wellspring alive, with fourteen suns and a medal in every trial, becomes an Astral Guardian and learns to levitate.
+
 Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and try the walls and Sky Gap in East Meadow. There are 17 collectible suns.
 
 ## Saves and testing
@@ -56,7 +67,7 @@ The game saves automatically after progression. **Save progress** is also availa
 
 To show **Development** on the pause screen, run `godot --path . -- --parkour-dev`. Development practice grants temporary access to abilities and leaves lifetime progress and records intact. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, and the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, and the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -68,8 +79,10 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
 - `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
+- `hollow/island_defense.gd` holds the rules of the attack: waves, crystals, how fast they drink and what a hit is worth. The numbers are at the top. `hollow_mind.gd` decides where they go, `hollow_creature.gd` builds and moves their bodies, and `ui/defense_panel.gd` shows it all on the screen.
+- `environments/wellspring.gd` builds the well and the five stones. `essence_land.gd` lets an island lose its color and get it back, and `sky_mood.gd` darkens the sky above it.
 - `characters/astral_mark.gd` puts the mark on a runner. All its forms are drawn in `shaders/astral_mark.gdshaderinc`, which the Field guide and the stone at the anchor use too.
-- `online/net_session.gd` runs the connection: who may join, who plays, and the reports that go around 20 times per second. `MAX_PLAYERS` sets the size of a game. `remote_runner.gd` plays back other runners, and `host_tunnel.gd` starts and stops cloudflared.
+- `online/net_session.gd` runs the connection: who may join, who plays, and the reports that go around 20 times per second. `MAX_PLAYERS` sets the size of a game. The host's game also leads the attack on Wellspring and reports it 10 times per second. `remote_runner.gd` plays back other runners, and `host_tunnel.gd` starts and stops cloudflared.
 - Raise `config/version` in the project settings with every release. Games with different versions refuse to connect.
 - `ui/online_menu.gd` holds the title screen and the pages for playing together.
 - `challenges/willow_trials.gd` configures the three introductory trials. New routes use `ChallengeRoute` Resources.

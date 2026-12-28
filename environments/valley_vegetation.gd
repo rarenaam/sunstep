@@ -9,7 +9,7 @@ const CANOPY := [
 	[Color("#c26f8a"), Color("#eeb0b8")]
 ]
 const STYLES := ["oak", "willow", "gold", "pine", "blossom"]
-const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor"]
+const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor", "wellspring"]
 
 var _random := RandomNumberGenerator.new()
 var _solid := StandardMaterial3D.new()
@@ -17,7 +17,7 @@ var _trees: Array[Vector2] = []
 var _layers: Dictionary = {}
 var _shadow_layers: Dictionary = {}
 
-func build() -> void:
+func build(wellspring: EssenceLand) -> void:
 	_random.seed = 572401
 	_solid.vertex_color_use_as_albedo = true
 	_solid.roughness = 0.96
@@ -64,14 +64,23 @@ func build() -> void:
 			_plant_tree(buckets, Vector2(tree.x, tree.y), tree.z, int(tree.w))
 
 	for isle in ValleyGround.isles():
-		_grow(buckets, isle)
+		if isle.id != "wellspring":
+			_grow(buckets, isle)
 	_plant_gardens(buckets)
 	_plant_tree(buckets, Vector2(-20.5, -66.7), 0.88, 4)
 	_plant_ring(buckets)
+	_show_batches(buckets, null)
+
+	_random.seed = 90217
+	buckets = {}
+	_grow(buckets, ValleyGround.find_isle("wellspring"))
+	_show_batches(buckets, wellspring)
+
+func _show_batches(buckets: Dictionary, land: EssenceLand) -> void:
 	for tile_key: Vector2i in buckets:
 		var tile: Dictionary = buckets[tile_key]
 		for model: String in tile:
-			_make_batch(model, tile_key, tile[model])
+			_make_batch(model, tile_key, tile[model], land)
 
 func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 	var walkable := isle.id in WALKABLE
@@ -82,7 +91,7 @@ func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 		var point := _scatter(isle)
 		if not ValleyGround.vegetation_allowed(point, 2.35 if walkable else 1.0) or _near_tree(point, (4.9 if walkable else 3.2) * size):
 			continue
-		if walkable and ExpansionLayout.reserved(point):
+		if walkable and (ExpansionLayout.reserved(point) or Wellspring.keeps_clear(point)):
 			continue
 		# Keep the plaza and the houses around it open.
 		if point.x > -20.0 and point.x < 10.0 and point.y > -6.0 and point.y < 17.0:
@@ -92,7 +101,7 @@ func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 			style = 2
 		elif isle.id in ["forest", "ridge", "far_b", "far_d"] and attempt % 4 != 0:
 			style = 3
-		elif isle.id == "dawn" and attempt % 2 == 0 or attempt % 13 == 5:
+		elif isle.id in ["dawn", "wellspring"] and attempt % 2 == 0 or attempt % 13 == 5:
 			style = 4
 		_plant_tree(buckets, point, _random.randf_range(0.70, 1.39) * size, style, walkable, far)
 
@@ -109,7 +118,7 @@ func _grow(buckets: Dictionary, isle: SkyIsle) -> void:
 				model = "flowers"
 			elif attempt % 45 == 0:
 				model = "rock"
-			if model in ["fern", "rock"] and ExpansionLayout.reserved(point):
+			if model in ["fern", "rock"] and (ExpansionLayout.reserved(point) or Wellspring.keeps_clear(point)):
 				continue
 			_collect(buckets, model, point, Vector3.ONE * factor)
 		elif attempt % 3 == 0 and absf(point.y - ValleyGround.BRIDGE_Z) > 3.6:
@@ -169,11 +178,16 @@ func _collect(buckets: Dictionary, model: String, point: Vector2, size: Vector3,
 	var where := Vector3(point.x, ValleyGround.height(point.x,point.y) - 0.015, point.y)
 	buckets[tile][model].append(Transform3D(axes, where))
 
-func _make_batch(model: String, tile: Vector2i, transforms: Array) -> void:
-	var batch := _multimesh(_layers[model], transforms)
+func _make_batch(model: String, tile: Vector2i, transforms: Array, land: EssenceLand) -> void:
+	var mesh: Mesh = _layers[model]
+	var batch := _multimesh(mesh, transforms)
 	var display := MultiMeshInstance3D.new()
 	display.name = "%s_%d_%d" % [model, tile.x, tile.y]
 	display.multimesh = batch
+	if land != null:
+		# Plants on this land wither and recover with its well.
+		var brush := mesh.surface_get_material(0) as ShaderMaterial
+		display.material_override = land.plant(brush.get_shader_parameter("amplitude") if brush != null else 0.0)
 	display.extra_cull_margin = 0.36
 	if model in ["flowers", "grass", "fern", "rock", "ivy"]:
 		display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

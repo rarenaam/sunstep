@@ -7,7 +7,8 @@ const FINN_ROUTES := "Start the Speed Run at Stonebridge. On the far bank, the t
 const TRAINING := {
 	1: "Chain a jump, vault, and slide before your combo expires. Each new kind of move increases the multiplier.",
 	2: "That mark lights up before your feet leave the ground. Trust it: dash, jump, and jump again. Each new kind of move increases the multiplier.",
-	3: "There is not much left that I can teach you. Show me a line I have never seen. Wall run, kick off, dash."
+	3: "There is not much left that I can teach you. Show me a line I have never seen. Wall run, kick off, dash.",
+	4: "Hold Space while you fall, and the air holds you back. I cannot teach you that. I would like to know how it feels, though."
 }
 
 var _hud: GameHUD
@@ -17,6 +18,7 @@ var _finn: TrailNPC
 var _owen: TrailNPC
 ## The last phase that Finn has said something about.
 var _finn_noticed := 1
+var _finn_saw_green := false
 
 func setup(valley: WillowRun, progress: ParkourProgress, hud: GameHUD) -> void:
 	_progress = progress
@@ -47,17 +49,29 @@ func _talk_finn() -> void:
 		_say(_finn, "You went all the way across? What is up there?",
 			[["A gate without a rift", _finn_gate], ["Not much", _hud.close_dialogue]])
 		return
+	if _progress.defended > 0 and not _finn_saw_green:
+		_finn_saw_green = true
+		_say(_finn, "The grey island in the east is green again. I put it back on my map this morning.\n\nI will not ask how. But I know who came back with mud on their shoes.",
+			[["Somebody had to", _hud.close_dialogue]])
+		return
 	var text := FINN_ROUTES
 	var news := _progress.phase > _finn_noticed
 	_finn_noticed = _progress.phase
 	if news:
 		text = "Is your neck glowing? No, do not tell me. I like a good mystery." if _progress.phase == 2 \
 			else "I saw you from the other bank. I have walked these paths all my life, and I never saw anybody move like that."
-	_say(_finn, text, [["Is there a path without a sign?", _finn_path], ["Thanks, Finn", _hud.close_dialogue]])
+	var choices := [["Is there a path without a sign?", _finn_path], ["Thanks, Finn", _hud.close_dialogue]]
+	if _progress.phase >= 2 and _progress.defended == 0:
+		choices.insert(1, ["What is that grey island?", _finn_grey])
+	_say(_finn, text, choices)
 
 func _finn_path() -> void:
 	_say(_finn, "One. It leaves the highland north of the tarn, through a broken arch. After that it is mostly air.\n\nThe old folk say it led somewhere, once. I turned back halfway. You might not.",
 		[["I will have a look", _hud.close_dialogue]])
+
+func _finn_grey() -> void:
+	_say(_finn, "Wellspring. You can see it from the top of the training tower. It was green this morning. Now nobody wants to look at it.\n\nThere is no bridge that goes there. Maybe your red friend knows a way.",
+		[["I will ask him", _hud.close_dialogue]])
 
 func _finn_gate() -> void:
 	_learn("finn_gate")
@@ -81,8 +95,10 @@ func _talk_owen() -> void:
 		var opening := "Look up at the village roofs. See those golden sunbursts? Every one you touch makes that light in your neck a little stronger.\n\nYes, I noticed it. I have seen that blue before."
 		if _progress.phase > 1:
 			opening = "That light of yours is not so small anymore. It has been a long time since I saw one that bright."
-		_say(_owen, opening,
-			[["What are those golden suns?", _owen_suns], ["Have you always lived here?", _owen_road], ["Goodbye", _hud.close_dialogue]])
+		var choices := [["What are those golden suns?", _owen_suns], ["Have you always lived here?", _owen_road], ["Goodbye", _hud.close_dialogue]]
+		if _progress.phase >= 2:
+			choices.insert(2, ["Have you seen the grey island?", _owen_grey] if _progress.defended == 0 else ["Wellspring is green again", _owen_green])
+		_say(_owen, opening, choices)
 
 func _owen_suns() -> void:
 	_say(_owen, "Sparks. The UPPER poured their own strength into these islands to keep them from falling. Seventeen sparks never settled in the rock. They are still drifting around.",
@@ -92,6 +108,14 @@ func _owen_road() -> void:
 	_learn("wider_world")
 	_say(_owen, "All my life. The houses are still the same ones.\n\nThere used to be a road behind the store. You could follow it for days, all the way to the sea. It did not end in clouds.",
 		[["What happened to it?", _owen_silent], ["Goodbye", _hud.close_dialogue]])
+
+func _owen_grey() -> void:
+	_say(_owen, "I have. First the color goes, then the birds, and then the ground under your feet.\n\nThat is how it began the last time, too.",
+		[["The last time?", _owen_silent], ["I will stop it", _hud.close_dialogue]])
+
+func _owen_green() -> void:
+	_say(_owen, "I saw it come back. I stood here for an hour, just looking.\n\nNobody did that for us, back then. Thank you.",
+		[["What happened back then?", _owen_silent], ["You are welcome", _hud.close_dialogue]])
 
 func _owen_gate() -> void:
 	_learn("owen_gate")

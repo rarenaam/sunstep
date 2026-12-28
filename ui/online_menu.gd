@@ -3,6 +3,8 @@ extends Node
 ## The title screen and the pages for playing together.
 
 const INTRO := "Your game runs the world for everyone. Friends join with a code, as long as your game stays open."
+const WHERE_CODE := "Your friend gets a code after Start hosting. Ask for it and fill it in here."
+const NO_CODE := "This does not look like a code. It is a few words with dashes in between, such as amber-river-walk-home."
 const DOWNLOAD := "The first time, Sunskip downloads cloudflared (55 MB), a free program from Cloudflare that lets friends in without opening your router. Only the host needs it."
 
 var at_title := false
@@ -51,7 +53,8 @@ func show_together() -> void:
 func show_join() -> void:
 	_hud.open_page("join", "PLAY TOGETHER", "Join a friend", false, 560.0)
 	var body := _hud.page_body()
-	_code = _field("Code", _suggested_code(), "Paste the code your friend sent you", func(text: String) -> void:
+	_paragraph(WHERE_CODE, GameTheme.MUTED)
+	_code = _field("The code from your friend", _suggested_code(), "Paste the code here", func(text: String) -> void:
 		_settings.last_code = text.strip_edges())
 	_settings.last_code = _code.text
 	_code.text_submitted.connect(func(_text: String) -> void: _start_join())
@@ -86,7 +89,7 @@ func _start_join() -> void:
 	_settings.last_password = _password.text
 	_hud.settings_closed.emit()
 	if not _session.join(_settings.player_name, _settings.last_code, _settings.last_password if _password.get_parent().visible else ""):
-		_complaint = "This does not look like a code. It is a few words with dashes in between."
+		_complaint = NO_CODE
 	_refresh()
 
 func _on_refused(reason: String) -> void:

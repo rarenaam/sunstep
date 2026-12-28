@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
+#include "res://shaders/essence_land.gdshaderinc"
 
 uniform vec3 cliff_light : source_color = vec3(0.65, 0.59, 0.61);
 uniform vec3 cliff_dark : source_color = vec3(0.565, 0.52, 0.585);
@@ -40,4 +41,16 @@ void fragment() {
 	float steep = (1.0 - smoothstep(0.60, 0.72, upright + soft_patches * 0.10)) * step(0.5, tint.a);
 	ALBEDO = mix(tint.rgb, rock, steep) * (1.0 + detail);
 	ROUGHNESS = 0.95;
+	if (living < 9000.0) {
+		vec2 at = ground_position.xz;
+		float rough = soft_patches * 2.4 + (softened_grain(at * 0.45) - 0.5) * 4.0;
+		float lost = essence_lost(at, rough);
+		// Cracks run through drained ground. Two noises keep them apart.
+		vec2 bent = at * 0.62 + vec2(softened_grain(at * 0.9 + 7.0), softened_grain(at * 0.9 - 3.0)) * 1.5 + ground_position.y * 0.35;
+		float seam = abs(softened_grain(bent) - 0.5);
+		float crack = (1.0 - smoothstep(0.004, 0.035, seam)) * smoothstep(0.42, 0.62, softened_grain(at * 0.21 + 11.0));
+		float beat = 0.72 + 0.28 * sin(TIME * 1.7 + at.x * 0.31 + at.y * 0.23);
+		ALBEDO = mix(ALBEDO, essence_ash(ALBEDO) * (1.0 - crack * 0.5), lost);
+		EMISSION = NULL_LIGHT * crack * lost * lost * beat * 0.85 + ESSENCE_LIGHT * essence_front(at, rough) * 0.42 * step(0.5, tint.a);
+	}
 }
