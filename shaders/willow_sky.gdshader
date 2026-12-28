@@ -4,8 +4,6 @@ shader_type sky;
 // decks of clouds that catch its light.
 
 uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
-uniform vec3 zenith : source_color = vec3(0.2, 0.2, 0.42);
-uniform vec3 middle : source_color = vec3(0.5, 0.4, 0.6);
 uniform vec3 cloud_lit : source_color = vec3(1.0, 0.7, 0.6);
 uniform vec3 cloud_shade : source_color = vec3(0.42, 0.37, 0.52);
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
@@ -42,9 +40,7 @@ void sky() {
 	float up = max(EYEDIR.y, 0.0);
 	float toward = max(dot(EYEDIR, sun_way), 0.0);
 	float side = air_side(EYEDIR.xz);
-	vec3 rgb = mix(air_horizon(EYEDIR.xz), middle * sky_strength, smoothstep(0.02, 0.24 + 0.16 * side, up));
-	rgb = mix(rgb, zenith * sky_strength, smoothstep(0.16, 0.75, up));
-	rgb += glow_tint * (pow(toward, 6.0) * 0.16 + pow(toward, 48.0) * 0.32);
+	vec3 rgb = air_sky(EYEDIR);
 	if (!AT_CUBEMAP_PASS) {
 		if (stars > 0.0) {
 			rgb += star_field(EYEDIR, up) * stars * 2.6;

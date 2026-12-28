@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Sunskip"
-config/version="0.8.0"
+config/version="0.9.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/sunskip.svg"
@@ -151,6 +151,14 @@ haze_tint={
 glow_tint={
 "type": "vec3",
 "value": Vector3(1, 0.32, 0.11)
+}
+middle_tint={
+"type": "vec3",
+"value": Vector3(0.27, 0.21, 0.42)
+}
+zenith_tint={
+"type": "vec3",
+"value": Vector3(0.08, 0.07, 0.18)
 }
 cloud_tint={
 "type": "vec3",

@@ -6,10 +6,12 @@ const SEA := preload("res://shaders/cloud_sea.gdshader")
 const PUFF := preload("res://shaders/cloud_puff.gdshader")
 const CARD := preload("res://shaders/cloud_card.gdshader")
 const LEVEL := ValleyBrook.CLOUD_LEVEL
+const BANK := preload("res://shaders/air_bank.gdshader")
 const CENTER := Vector3(-30.0, 0.0, 5.0)
 const RADIUS := 860.0
 
 var _drifting := Node3D.new()
+var _mist: MultiMeshInstance3D
 
 func build(landings: PackedVector3Array) -> void:
 	_sea()
@@ -26,6 +28,8 @@ func build(landings: PackedVector3Array) -> void:
 			var frame := Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(5.5, 3.6, 5.5)), landing)
 			low.push_back(frame.translated(Vector3(i * 5.0 - 2.5, 0.6, i * 2.0)))
 	_banks(low)
+
+	_between(random, landings)
 
 	var high: Array[Transform3D] = []
 	for i in 34:
@@ -44,6 +48,31 @@ func build(landings: PackedVector3Array) -> void:
 
 func _process(delta: float) -> void:
 	_drifting.rotate_y(delta * 0.0022)
+
+## Mist in the gaps around the islands that can be walked, below their edges.
+func _between(random: RandomNumberGenerator, landings: PackedVector3Array) -> void:
+	var frames: Array[Transform3D] = []
+	for isle in ValleyGround.isles():
+		if isle.reach < 7.5:
+			continue
+		var count := clampi(roundi(isle.reach * 0.30), 3, 14)
+		for i in count:
+			var angle := (i + random.randf_range(-0.35, 0.35)) * TAU / count
+			var at := isle.edge_point(angle, -random.randf_range(5.0, 17.0))
+			var wide := random.randf_range(36.0, 62.0)
+			var y := isle.lift - isle.depth * random.randf_range(0.30, 0.85)
+			frames.push_back(Transform3D(Basis.from_scale(Vector3(wide, wide * random.randf_range(0.24, 0.36), wide)), Vector3(at.x, y, at.y)))
+	# Spray where a waterfall reaches the clouds.
+	for landing in landings:
+		frames.push_back(Transform3D(Basis.from_scale(Vector3(15.0, 26.0, 15.0)), landing + Vector3.UP * 8.0))
+		frames.push_back(Transform3D(Basis.from_scale(Vector3(34.0, 13.0, 34.0)), landing + Vector3.UP * 4.0))
+	var card := QuadMesh.new()
+	card.material = Surfaces.finish(BANK)
+	_mist = _batch(self, frames, card, "Mist between the islands")
+	_mist.extra_cull_margin = 60.0
+
+func show_mist(shown: bool) -> void:
+	_mist.visible = shown
 
 func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: float) -> Transform3D:
 	var angle := random.randf() * TAU

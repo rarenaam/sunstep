@@ -51,7 +51,7 @@ void fragment() {
 
 	// Edges lose their paint and catch the light.
 	float edge = smoothstep(0.30, 0.95, UV2.x + (face.height - 0.5) * 0.5 + (fine - 0.5) * 0.5);
-	color = mix(color, color * 1.28 + 0.030, edge * 0.55);
+	color = mix(color, color * 1.18 + 0.022, edge * 0.55);
 
 	float moss = traits.z * smoothstep(0.30, 0.85, upward) * smoothstep(0.52, 0.80, patch * 0.62 + fine * 0.38 + (0.5 - face.height) * 0.35);
 	if (moss > 0.01) {
@@ -73,6 +73,9 @@ void fragment() {
 		lost = essence_lost(place.xz, ragged);
 		color = mix(color, essence_ash(color), lost * 0.92);
 		EMISSION = ESSENCE_LIGHT * essence_front(place.xz, ragged) * 0.22;
+	}
+	if (upward > 0.3) {
+		color *= air_footing(place);
 	}
 	ALBEDO = color;
 	METALLIC = kind == 5 ? 0.75 : 0.0;

@@ -131,6 +131,11 @@ func _test_moods() -> void:
 	var half := SkyMood.EVENING.toward(SkyMood.NULL_NIGHT, 0.5)
 	_check(is_equal_approx(half.haze_amount, (SkyMood.EVENING.haze_amount + SkyMood.NULL_NIGHT.haze_amount) * 0.5), "Any mood can lie between two others")
 
+	# Haze, sky and clouds must read the same colors, or far islands look cut out.
+	var haze := FileAccess.get_file_as_string("res://shaders/air.gdshaderinc")
+	var sky := FileAccess.get_file_as_string("res://shaders/willow_sky.gdshader")
+	_check("air_sky(EYEDIR)" in sky and "vec3 color = air_sky(way)" in haze and "air_seen(color)" in haze, "Haze takes the color of the sky behind it")
+
 	mood.choose(SkyMood.Light.DAY)
 	mood.arrive(TutorialJourney.HOME, 0.0)
 	_check(mood.here == SkyMood.CLEAR_DAY, "Bright day replaces the evening")
@@ -151,8 +156,11 @@ func _test_quality() -> void:
 	var air := (_game.valley.get_node("WorldEnvironment") as WorldEnvironment).environment
 	quality.choose(PictureQuality.LOW, PictureQuality.HIGH)
 	_check(not air.ssao_enabled and root.msaa_3d == Viewport.MSAA_DISABLED and root.scaling_3d_scale < 1.0, "Low quality leaves the heavy work out")
+	_check(not _game.valley.shafts.visible and not _game.valley.clouds.find_child("Mist between the islands", true, false).visible, "Including shafts of light and mist between the islands")
 	quality.choose(PictureQuality.HIGH, PictureQuality.LOW)
 	_check(air.ssao_enabled and root.msaa_3d == Viewport.MSAA_4X and is_equal_approx(root.scaling_3d_scale, 1.0), "High quality has it all")
+	_check(_game.valley.shafts.visible and _game.valley.clouds.find_child("Mist between the islands", true, false).visible, "Including shafts of light and mist between the islands")
+	_check(air.glow_hdr_threshold > 1.0 and air.glow_intensity < 0.8, "Only real light glows")
 	_check(not quality.automatic, "A chosen level stays")
 
 	var told: Array[int] = []

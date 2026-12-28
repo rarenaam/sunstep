@@ -18,8 +18,6 @@ uniform float blade_height = 0.40;
 uniform float blade_width = 0.026;
 /// Blades shrink away towards this distance.
 uniform float reach = 18.0;
-// Blades bend away from the runner.
-global uniform vec3 walker;
 varying vec3 tint;
 varying vec3 place;
 varying float shine;
@@ -68,11 +66,12 @@ void vertex() {
 	NORMAL = normalize(vec3(lean.x * 0.30 + side.x * UV.x * 0.25, 1.0, lean.z * 0.30 + side.z * UV.x * 0.25));
 
 	vec3 green = textureLod(turf, uv, 0.0).rgb;
-	green *= mix(0.72, 1.18, COLOR.g) * vec3(0.72, 0.88, 0.62);
+	green *= mix(0.72, 1.18, COLOR.g) * vec3(0.80, 0.90, 0.60);
 	green = mix(green, green * vec3(1.45, 1.08, 0.66), smoothstep(0.66, 0.95, COLOR.b * 0.6 + broad * 0.4) * up);
 	// Reeds and wet roots by the water.
 	green = mix(green, green * vec3(0.72, 0.98, 0.80), smoothstep(3.0, 0.6, lay.b));
-	tint = green * mix(0.40, 1.12, up * (0.4 + 0.6 * up));
+	tint = green * mix(0.46, 1.10, up * (0.4 + 0.6 * up));
+	tint *= air_footing(vec3(root.x, lay.r, root.z));
 	shine = up;
 	ember = 0.0;
 	if (flower > 0.5) {
@@ -90,7 +89,7 @@ void fragment() {
 	ALBEDO = tint;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	BACKLIGHT = tint * vec3(1.1, 1.0, 0.45) * shine;
-	EMISSION = tint * vec3(0.92, 1.04, 0.80) * dot(shade_tint, vec3(0.4))
+	EMISSION = tint * vec3(0.98, 1.00, 0.76) * dot(shade_tint, vec3(0.50))
 		+ (tint + vec3(0.02, 0.10, 0.16)) * ember * night_glow * 1.1;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;

@@ -18,7 +18,7 @@ void vertex() {
 
 float mass_at(vec2 uv) {
 	vec2 at = uv * vec2(0.30, 0.13) + seat;
-	return textureLod(sky_forms, at, 2.0).r * 0.80 + textureLod(sky_forms, at * 2.6 + vec2(TIME * 0.0012, 0.0), 2.0).g * 0.20;
+	return textureLod(sky_forms, at, 3.4).r * 0.86 + textureLod(sky_forms, at * 2.2 + vec2(TIME * 0.0012, 0.0), 3.4).r * 0.14;
 }
 
 void fragment() {
@@ -26,15 +26,14 @@ void fragment() {
 	// Flat below, billowing above.
 	float form = 1.0 - length(vec2(p.x, p.y < 0.25 ? (p.y - 0.25) * 0.82 : (p.y - 0.25) * 1.9));
 	float mass = mass_at(UV);
-	float dense = smoothstep(0.46, 0.92, mass * 0.95 + form * 0.52);
+	float dense = smoothstep(0.42, 1.05, mass * 0.80 + form * 0.62);
 	vec2 up = vec2(sign(dot(cross(normalize(way), vec3(0.0, 1.0, 0.0)), sun_way)) * 0.06, -0.09);
 	float light = clamp(0.40 + (mass - mass_at(UV + up)) * 2.2 - p.y * 0.35, 0.0, 1.0);
 	float side = air_side(way.xz);
-	// Clouds across from the sun stand in its light, those before it are dark
-	// with a bright rim.
-	vec3 rgb = mix(cloud_dark * 1.7, cloud_tint, light * (0.85 - 0.35 * side));
-	rgb += glow_tint * pow(side, 4.0) * (1.0 - dense) * 0.25;
+	vec3 rgb = air_cloud(light * (0.90 - 0.30 * side), side);
+	// Before the sun a bright rim runs around them.
+	rgb += glow_tint * pow(side, 4.0) * (1.0 - dense) * 0.20;
 	float away = length(way);
-	ALBEDO = mix(rgb, air_horizon(way.xz), smoothstep(60.0, 520.0, away) * 0.70);
-	ALPHA = dense * 0.62 * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(1.0, 0.7, abs(p.y));
+	ALBEDO = mix(rgb, air_sky(way / max(away, 0.001)), smoothstep(60.0, 460.0, away) * 0.82);
+	ALPHA = dense * 0.58 * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(1.0, 0.7, abs(p.y));
 }

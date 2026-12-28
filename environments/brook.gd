@@ -153,7 +153,8 @@ func _waterfall(lip: PackedVector3Array, direction: Vector2, floor_level: float,
 		for column in COLUMNS + 1:
 			var u := float(column) / COLUMNS
 			var bulge := (1.0 - pow(u * 2.0 - 1.0, 2.0)) * minf(time, 1.0) * 0.45
-			var vertex := lip[column] + (lip[column] - center) * time * 0.05
+			# Water that falls into the clouds spreads and tears on the way.
+			var vertex := lip[column] + (lip[column] - center) * time * lerpf(0.05, 0.45, vanish)
 			vertex += out * (LIP_SPEED * time + bulge) + Vector3.DOWN * GRAVITY * 0.5 * time * time
 			# The shader scrolls in seconds, so streaks stretch as the water speeds up.
 			surface.set_uv(Vector2((u - 0.5) * lip[0].distance_to(lip[-1]), time))

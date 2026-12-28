@@ -144,7 +144,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	valley.mood.wanted = _gloom()
-	RenderingServer.global_shader_parameter_set(&"walker", player.global_position)
+	RenderingServer.global_shader_parameter_set(&"walker", player.get_global_transform_interpolated().origin)
 	if progress.phase >= 2 or session.somebody_awakened():
 		defense.invade()
 	if _held or journey.travelling:

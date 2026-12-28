@@ -55,7 +55,7 @@ void fragment() {
 		if (path < 0.995) {
 			land = from_above(TURF, 2.4);
 			// The texture brings light and dark, the tint the color.
-			land.color = land.color * tint * vec3(3.6, 3.7, 3.3) * (0.80 + 0.36 * middle);
+			land.color = land.color * tint * vec3(3.80, 3.72, 3.1) * (0.80 + 0.36 * middle);
 			float fallen = smoothstep(0.60, 0.74, broad * 0.7 + small * 0.3) * 0.85;
 			if (fallen > 0.01) {
 				land = cover_layer(land, from_above(LEAVES, 2.8), fallen, 0.22);
@@ -139,6 +139,7 @@ void fragment() {
 		color = mix(color, essence_ash(color) * (1.0 - crack * 0.5), lost);
 		EMISSION = NULL_LIGHT * crack * lost * lost * beat * 0.85 + ESSENCE_LIGHT * essence_front(at, ragged) * 0.42 * COLOR.a;
 	}
+	color *= air_footing(place);
 	ALBEDO = color;
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	SPECULAR = 0.45;
