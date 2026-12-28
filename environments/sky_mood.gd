@@ -10,6 +10,8 @@ const EVENING := preload("res://resources/moods/evening.tres")
 const CLEAR_DAY := preload("res://resources/moods/clear_day.tres")
 const NULL_NIGHT := preload("res://resources/moods/null_night.tres")
 const CYCLE := preload("res://resources/day_cycle.tres")
+## Places where day and night do not exist, whatever the light setting says.
+const OUTSIDE := {BeyondLayout.ID: preload("res://resources/moods/beyond.tres")}
 ## The fixed light of each island. All others have evening light.
 const PLACES := {
 	IslandAtlas.SCHOOL: preload("res://resources/moods/morning.tres"),
@@ -41,6 +43,12 @@ var hour: float:
 var together := false
 ## What is shown right now.
 var here: Atmosphere = EVENING
+## Lightning right now, from 0 to 1. Only islands outside the day have it.
+var flash := 0.0:
+	set(value):
+		flash = value
+		if _outside():
+			_show()
 var _place := IslandAtlas.HOME
 var _from: Atmosphere
 var _change := 1.0
@@ -84,9 +92,10 @@ func night_share() -> float:
 func _process(delta: float) -> void:
 	_clock = fposmod(_clock + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set(&"air_time", _clock)
-	var moving := light == Light.CYCLE
-	if moving:
+	var moving := light == Light.CYCLE and not _outside()
+	if light == Light.CYCLE:
 		_turn_clock(delta)
+	if moving:
 		_aim(cycle.light_way(hour).lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
 	if gloom != wanted:
 		gloom = move_toward(gloom, wanted, delta * 0.35)
@@ -109,13 +118,18 @@ func _turn_clock(delta: float) -> void:
 			step = minf(step * CATCH_UP, behind)
 	phase = fposmod(phase + step, 1.0)
 
+func _outside() -> bool:
+	return OUTSIDE.has(_place)
+
 func _fixed() -> Atmosphere:
+	if _outside():
+		return OUTSIDE[_place]
 	return CLEAR_DAY if light == Light.DAY else PLACES.get(_place, EVENING)
 
 func _show() -> void:
 	var share := 1.0
 	var way := Vector3.ZERO
-	if light == Light.CYCLE:
+	if light == Light.CYCLE and not _outside():
 		here = cycle.mood_at(hour)
 		way = cycle.light_way(hour)
 		share = lerpf(cycle.light_share(hour), 1.0, gloom)
@@ -126,6 +140,10 @@ func _show() -> void:
 		way = here.sun_place.normalized()
 	var now := here.toward(NULL_NIGHT, gloom)
 	_aim(way.lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
+	if flash > 0.0 and _outside():
+		now = now.duplicate()
+		now.shade_strength *= 1.0 + flash * 0.9
+		now.sky_strength *= 1.0 + flash * 0.55
 	var strength := now.sun_strength / PI * share
 	_sun.light_color = now.sun
 	_sun.light_energy = now.sun_strength * share
@@ -139,7 +157,8 @@ func _show() -> void:
 	_environment.glow_intensity = now.bloom * GLOW
 	for property: String in ["cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
-	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and cycle.is_night(hour) else 0.0)
+	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and not _outside() and cycle.is_night(hour) else 0.0)
+	_sky.set_shader_parameter("disc_share", 0.0 if _outside() else 1.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))
 	_tell(&"haze_tint", _light(now.haze, now.sky_strength).lerp(_paint(now.haze, now.sky_strength), HORIZON))

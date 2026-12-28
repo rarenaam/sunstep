@@ -46,6 +46,10 @@ var anchor_height := 0.0
 var pull := 0.0
 ## Looks down along a fall, from 0 to 1.
 var dive := 0.0
+## A picture that somebody else composes: from 0, the runner's own camera, to 1.
+var shot_share := 0.0
+var _shot := Transform3D.IDENTITY
+var _shot_fov := 50.0
 var _dive := 0.0
 var _wanted_yaw := 0.0
 var _wanted_pitch := 0.0
@@ -91,6 +95,11 @@ func settle(at: Vector3) -> void:
 	_follow = at
 	pull = 0.0
 	_dive = 0.0
+
+## Where the composed picture is taken from and what is in its middle.
+func compose(at: Vector3, look: Vector3, fov := 50.0) -> void:
+	_shot = Transform3D(Basis.looking_at(look - at, Vector3.UP), at)
+	_shot_fov = fov
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and target != null:
@@ -164,6 +173,11 @@ func _step(delta: float, snap: bool) -> void:
 	if motion_effects and pull > 0.0:
 		wanted_fov += rift_fov_boost * pull
 	view.fov = lerpf(view.fov, wanted_fov, 1.0 - exp(-5.4 * delta))
+	if shot_share > 0.0:
+		var share := smoothstep(0.0, 1.0, shot_share)
+		view.global_transform = view.global_transform.interpolate_with(_shot, share)
+		view.fov = lerpf(neutral_fov, _shot_fov, share)
+		target.visual.visible = view.global_position.distance_to(target.global_position + Vector3.UP) > 0.9
 
 func _on_land(impact: float) -> void:
 	_dip = clampf(impact / 9.0, 0.25, 1.0) * landing_dip

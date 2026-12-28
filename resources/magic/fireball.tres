@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MagicAbility" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://magic/magic_ability.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/magic/fireball.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/icons/fireball.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "fireball"
+title = "Fireball"
+description = "Throws a ball of living fire at whatever you look at. It bursts on the first thing it hits."
+emblem = ExtResource("3")
+tint = Color(1, 0.62, 0.3, 1)
+from_awakening = true
+mastery_level = 1
+promise = "The wizard wakes this power."
+effect = ExtResource("2")
+controls = "LEFT MOUSE"
+cooldown = 0.55
+cost = 20.0
+damage = 20.0
+speed = 30.0
+reach = 46.0
+size = 0.22

@@ -14,6 +14,9 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	hide()
 
+## The violet rift takes the world apart instead of only bending it.
+var dust := false
+
 func show_crossing(bend: float, cover: float, tint: Color) -> void:
 	visible = bend > 0.004 or cover > 0.004
 	if not visible:
@@ -26,5 +29,6 @@ func show_crossing(bend: float, cover: float, tint: Color) -> void:
 	color = Color.WHITE
 	_finish.set_shader_parameter("bend", bend)
 	_finish.set_shader_parameter("cover", cover)
+	_finish.set_shader_parameter("dust", bend if dust else 0.0)
 	_finish.set_shader_parameter("light", tint)
-	_finish.set_shader_parameter("deep", Color("#2873f2").lerp(tint, 0.15) if tint.get_luminance() > 0.4 else Color("#4a2a86"))
+	_finish.set_shader_parameter("deep", Color("#5a2fae") if dust else Color("#2873f2").lerp(tint, 0.15) if tint.get_luminance() > 0.4 else Color("#4a2a86"))

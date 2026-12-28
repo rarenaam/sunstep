@@ -21,6 +21,8 @@ const GREET := preload("res://assets/audio/voice_greet.wav")
 const REPLY := preload("res://assets/audio/voice_reply.wav")
 const PART := preload("res://assets/audio/voice_part.wav")
 const WAKE_SOUND := preload("res://assets/audio/mark_wake.wav")
+const LEVEL_SOUND := preload("res://assets/audio/magic_level.wav")
+const UNLOCK_SOUND := preload("res://assets/audio/magic_unlock.wav")
 const OMEN_SOUND := preload("res://assets/audio/hollow_call.wav")
 ## The keys at the bottom of the pause menu.
 const KEYS := [["WASD", "Move"], ["MOUSE", "Look"], ["SPACE", "Jump"], ["SHIFT", "Sprint"], ["CTRL", "Slide"], ["C", "Crouch"],
@@ -72,6 +74,13 @@ var readout := DeveloperReadout.new()
 var _arrival: Label
 var _arrival_motion: Tween
 var _announced := ""
+var arcane := ArcaneBanner.new()
+var magic := MagicPanel.new()
+var primer: MagicPrimer
+var _cinema := CinemaBars.new()
+var _staged := false
+var _fixtures: Array[Control] = []
+var _fixture_motion: Tween
 
 func _ready() -> void:
 	screen.theme = GameTheme.build()
@@ -96,8 +105,12 @@ func _ready() -> void:
 	_banner.setup(self)
 	screen.add_child(rift_veil)
 	screen.move_child(rift_veil, 0)
+	screen.add_child(_cinema)
+	screen.add_child(arcane)
+	arcane.setup(self)
 	_create_overlay()
 	_create_veil()
+	screen.move_child(_veil, _cinema.get_index())
 
 func connect_world(runner: SunskipRunner, training: ParkourProgress, challenge: ChallengeSession, suns: int) -> void:
 	progress = training
@@ -136,7 +149,7 @@ func set_crossing(busy: bool) -> void:
 	_show_prompt()
 
 func _show_prompt() -> void:
-	_prompt.visible = is_instance_valid(_active_target) and page.is_empty() and not _crossing
+	_prompt.visible = is_instance_valid(_active_target) and page.is_empty() and not _crossing and not _staged
 
 func show_pause() -> void:
 	open_page("pause", "SUNSKIP", "Paused", page.is_empty(), 520.0)
@@ -159,16 +172,18 @@ func show_pause() -> void:
 	for pair: Array in KEYS:
 		keys.add_child(_key_line(pair[0], pair[1]))
 
-func show_journal(trainer: InteractionTarget = null, advice := "") -> void:
+func show_journal(trainer: InteractionTarget = null, advice := "", on_magic := false) -> void:
 	var spoken_to := is_instance_valid(trainer)
 	var title := trainer.speaker if spoken_to else "Field guide"
 	open_page("training" if spoken_to else "journal",
-		"PARKOUR TRAINER" if spoken_to else "WILLOW RUN", title, page.is_empty(), 963.0)
+		"PARKOUR TRAINER" if spoken_to else _place.text.to_upper(), title, page.is_empty(), 963.0)
 	if spoken_to:
 		_body.add_child(make_text(advice, 17, GameTheme.MUTED))
 	var journal := TrailJournal.new()
 	_body.add_child(journal)
-	journal.setup(progress, trials.routes)
+	journal.setup(progress, trials.routes, self)
+	if on_magic:
+		journal.show_mastery()
 	add_button("Back to the trail", _body, resume_pressed.emit).grab_focus()
 
 func show_trial_result(result: Dictionary) -> void:
@@ -252,7 +267,57 @@ func on_phase(phase: int, gifts: Array[String]) -> void:
 	_play_reward(WAKE_SOUND)
 
 func announcing() -> bool:
-	return _banner.is_busy() or attack.is_busy()
+	return _banner.is_busy() or attack.is_busy() or arcane.is_busy() or _staged
+
+# --- Magic ---
+
+func connect_magic(caster: MagicCaster) -> void:
+	_telemetry.add_child(magic)
+	magic.setup(self, caster)
+	var mastery := caster.mastery
+	mastery.experienced.connect(func(amount: int, _reason: String) -> void: magic.show_gain(amount))
+	mastery.level_reached.connect(func(level: int) -> void:
+		arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
+		_play_reward(LEVEL_SOUND))
+	mastery.ability_unlocked.connect(func(ability: MagicAbility) -> void:
+		# The first one belongs to the awakening.
+		if not ability.from_awakening:
+			arcane.announce("ABILITY UNLOCKED — %s" % ability.title.to_upper(),
+				"See the Mastery tab in your Field guide." if ability.usable() else "It is yours. How to use it will show itself in a later chapter.", ability.emblem, 6.0)
+			_play_reward(UNLOCK_SOUND))
+
+## During a scene there are only dark bars and the picture.
+func set_scene(on: bool) -> void:
+	_staged = on
+	_show_prompt()
+	_cinema.turn(on)
+	if _fixture_motion and _fixture_motion.is_valid():
+		_fixture_motion.kill()
+	_fixture_motion = create_tween().set_parallel(true)
+	for part in _fixtures + [_telemetry, _corner]:
+		_fixture_motion.tween_property(part, "modulate:a", 0.0 if on else 1.0, 0.45)
+
+func title_card(title: String, line: String) -> void:
+	_cinema.show_title(title, line)
+
+func on_violet_rift() -> void:
+	_telemetry.notify("A violet rift opens   ·   Next to Owen", CinemaBars.VIOLET, 5)
+	_play_reward(WAKE_SOUND)
+
+func on_awakening() -> void:
+	arcane.announce("MAGIC AWAKENED", "New Ability Unlocked — Fireball", preload("res://resources/magic/fireball.tres").emblem, 4.2, 1.1)
+
+## The short explanation of magic, with moving pictures.
+func show_primer(who: InteractionTarget = null) -> void:
+	open_page("primer", "THE WIZARD" if who != null else "FIELD GUIDE", "The way of magic", page.is_empty(), 960.0)
+	_kicker.modulate = CinemaBars.VIOLET
+	primer = MagicPrimer.new()
+	_body.add_child(primer)
+	primer.setup(self, progress)
+	primer.over.connect(close_primer)
+
+func close_primer() -> void:
+	resume_pressed.emit()
 
 func connect_defense(runner: SunskipRunner, defense: IslandDefense) -> void:
 	_telemetry.add_child(attack)
@@ -326,6 +391,8 @@ func show_settings() -> void:
 	_toggle("Tutorial hints", settings.hints, func(enabled: bool) -> void:
 		settings.hints = enabled
 		settings_changed.emit(), right).name = "Hints"
+	_choice("Motion blur", func() -> String: return MotionBlur.NAMES[settings.blur],
+		func() -> void: settings.blur = (settings.blur + 1) % MotionBlur.NAMES.size(), right)
 	_toggle("Camera and speed effects", settings.motion, func(enabled: bool) -> void:
 		settings.motion = enabled
 		settings_changed.emit(), right).name = "Motion"
@@ -448,9 +515,9 @@ func flash(tint: Color) -> void:
 	_veil_motion.tween_property(_veil, "modulate:a", 0.0, 0.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	_veil_motion.tween_callback(_veil.hide)
 
-func play_voice(stream: AudioStream) -> void:
+func play_voice(stream: AudioStream, depth := 1.0) -> void:
 	_voice.stream = stream
-	_voice.pitch_scale = randf_range(0.96, 1.05)
+	_voice.pitch_scale = randf_range(0.96, 1.05) * depth
 	_voice.play()
 
 func release_pointer() -> void:
@@ -499,6 +566,9 @@ func _greet_island() -> void:
 	if not page.is_empty() or _announced == _place.text:
 		return
 	_announced = _place.text
+	if _place.text == IslandAtlas.title(BeyondLayout.ID):
+		# That one introduces itself.
+		return
 	if _arrival_motion and _arrival_motion.is_valid():
 		_arrival_motion.kill()
 	_arrival.text = _announced
@@ -533,6 +603,7 @@ func play_page() -> void:
 func _create_location() -> void:
 	var plate := make_card(screen, GameTheme.GLASS, GameTheme.EDGE, 9, 13, 8)
 	plate.position = Vector2(30, 30)
+	_fixtures.append(plate)
 	var row := make_row(10)
 	plate.add_child(row)
 	var icon := TextureRect.new()
@@ -556,6 +627,7 @@ func _create_stamina() -> void:
 	box.offset_right = 282
 	box.offset_top = -84
 	box.offset_bottom = -27
+	_fixtures.append(box)
 	var column := make_stack(8)
 	box.add_child(column)
 	var row := make_row(13)

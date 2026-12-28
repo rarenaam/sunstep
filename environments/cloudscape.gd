@@ -12,6 +12,9 @@ const RADIUS := 860.0
 
 var _drifting := Node3D.new()
 var _mist: MultiMeshInstance3D
+var _sea_finish: ShaderMaterial
+var _misty := true
+var _away := false
 
 func build(landings: PackedVector3Array) -> void:
 	_sea()
@@ -53,7 +56,7 @@ func _process(delta: float) -> void:
 func _between(random: RandomNumberGenerator, landings: PackedVector3Array) -> void:
 	var frames: Array[Transform3D] = []
 	for isle in ValleyGround.isles():
-		if isle.reach < 7.5:
+		if isle.reach < 7.5 or isle.id == BeyondLayout.ID:
 			continue
 		var count := clampi(roundi(isle.reach * 0.30), 3, 14)
 		for i in count:
@@ -72,7 +75,16 @@ func _between(random: RandomNumberGenerator, landings: PackedVector3Array) -> vo
 	_mist.extra_cull_margin = 60.0
 
 func show_mist(shown: bool) -> void:
-	_mist.visible = shown
+	_misty = shown
+	_mist.visible = _misty and not _away
+
+## Brings the sea of clouds along to another world, or back home.
+func surround(point: Vector2, away: bool) -> void:
+	_away = away
+	show_mist(_misty)
+	position = Vector3(point.x - CENTER.x, 0.0, point.y - CENTER.z) if away else Vector3.ZERO
+	_sea_finish.set_shader_parameter("center", point if away else Vector2(CENTER.x, CENTER.z))
+	reset_physics_interpolation()
 
 func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: float) -> Transform3D:
 	var angle := random.randf() * TAU
@@ -112,6 +124,7 @@ func _batch(parent: Node3D, frames: Array[Transform3D], mesh: Mesh, title: Strin
 
 func _sea() -> void:
 	var finish := Surfaces.finish(SEA)
+	_sea_finish = finish
 	finish.set_shader_parameter("center", Vector2(CENTER.x, CENTER.z))
 	finish.set_shader_parameter("radius", RADIUS)
 

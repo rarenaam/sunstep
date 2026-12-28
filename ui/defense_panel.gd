@@ -19,6 +19,7 @@ var _title: Label
 var _status: Label
 var _bar: ProgressBar
 var _moves: PanelContainer
+var _fire: HBoxContainer
 var _banner := CenterContainer.new()
 var _banner_title: Label
 var _banner_line: Label
@@ -91,6 +92,7 @@ func _process(delta: float) -> void:
 	var calm := _defense.stage == Stage.QUIET and _defense.healed
 	_card.visible = _here() and not calm
 	_moves.visible = _card.visible and _hud.progress.defended == 0
+	_fire.visible = _hud.progress.magic.has("fireball")
 	_find_markers()
 	if not _card.visible:
 		return
@@ -215,6 +217,11 @@ func _build_moves() -> void:
 		lines.add_child(row)
 		row.add_child(_hud.make_key(move[0], Color("#26476b"), Color.WHITE))
 		row.add_child(_hud.make_text(move[1], 16, MarkEmblem.PALE))
+	_fire = _hud.make_row(9)
+	_fire.alignment = BoxContainer.ALIGNMENT_BEGIN
+	lines.add_child(_fire)
+	_fire.add_child(_hud.make_key("LEFT MOUSE", Color("#3d2a6e"), Color.WHITE))
+	_fire.add_child(_hud.make_text("Throw a Fireball", 16, MarkEmblem.PALE))
 	lines.add_child(_hud.make_text("Walk into a dark crystal to break it.", 16, DARK))
 	_moves.hide()
 

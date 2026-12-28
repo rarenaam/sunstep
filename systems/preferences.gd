@@ -14,6 +14,8 @@ var music := 0.60
 ## Short hints at the top of the screen.
 var hints := true
 var motion := true
+## One of MotionBlur.NAMES: off, subtle or strong.
+var blur := 1
 ## A level of PictureQuality, or -1 to let the game choose.
 var quality := PictureQuality.AUTOMATIC
 var fitting_quality := PictureQuality.HIGH
@@ -31,6 +33,7 @@ func load_settings() -> void:
 	var contents: String = STORE.read(file_path, _valid)
 	if not contents.is_empty() and cfg.parse(contents) == OK:
 		sensitivity = clampf(float(cfg.get_value("camera", "sensitivity", sensitivity)), 0.25, 2.50)
+		blur = clampi(int(cfg.get_value("camera", "blur", blur)), 0, 2)
 		motion = bool(cfg.get_value("camera", "motion", motion))
 		master = clampf(float(cfg.get_value("audio", "master", master)), 0.0, 1.0)
 		effects = clampf(float(cfg.get_value("audio", "effects", effects)), 0.0, 1.0)
@@ -53,6 +56,7 @@ func save_settings() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("camera", "sensitivity", sensitivity)
 	cfg.set_value("camera", "motion", motion)
+	cfg.set_value("camera", "blur", blur)
 	cfg.set_value("audio", "master", master)
 	cfg.set_value("audio", "effects", effects)
 	cfg.set_value("audio", "ambience", ambience)

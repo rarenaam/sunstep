@@ -12,6 +12,8 @@ uniform float sky_strength = 1.5;
 uniform float stars : hint_range(0.0, 1.0) = 0.0;
 // 1 while the moon stands where the sun does by day.
 uniform float moon : hint_range(0.0, 1.0) = 0.0;
+// Some skies have a light of their own instead.
+uniform float disc_share = 1.0;
 uniform vec3 null_vein : source_color = vec3(0.70, 0.36, 0.98);
 
 float mass_at(vec2 at, float level) {
@@ -50,7 +52,7 @@ void sky() {
 			veil *= smoothstep(0.35, 0.75, textureLod(sky_forms, band * 0.06 + 0.4, 2.0).r);
 			rgb += mix(vec3(0.05, 0.42, 0.46), vec3(0.26, 0.16, 0.60), clamp(band.y * 0.4 + 0.5, 0.0, 1.0)) * veil * stars * stars * smoothstep(0.10, 0.45, up) * 0.55;
 		}
-		float disc = mix(smoothstep(0.99930, 0.99975, toward) * 5.0, smoothstep(0.99840, 0.99862, toward) * 2.6, moon);
+		float disc = disc_share * mix(smoothstep(0.99930, 0.99975, toward) * 5.0, smoothstep(0.99840, 0.99862, toward) * 2.6, moon);
 		rgb += sun_tint * (disc + pow(toward, 900.0) * 1.4);
 	}
 

@@ -27,9 +27,13 @@ var _training_tab: Button
 var _trials_tab: Button
 var _mark_tab: Button
 var _echoes_tab: Button
+## Only for whoever has met the wizard and woke up their magic.
+var _mastery_tab: Button
+var _hud: GameHUD
 
-func setup(progress: ParkourProgress, routes: Array[ChallengeRoute]) -> void:
+func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHUD = null) -> void:
 	_progress = progress
+	_hud = hud
 	_definitions = routes
 	custom_minimum_size.x = 900
 	add_theme_constant_override("separation",12)
@@ -40,9 +44,20 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute]) -> void:
 	_trials_tab = _tab("Trial records",tabs,_trials)
 	_mark_tab = _tab("The mark",tabs,_mark)
 	_echoes_tab = _tab("Echoes",tabs,_echoes)
+	if _hud != null and (progress.magic.met or progress.magic.practice):
+		_mastery_tab = _tab("Mastery",tabs,show_mastery)
+		_mastery_tab.add_theme_color_override("font_color",MasteryPage.VIOLET.lightened(0.35))
 	_section = VBoxContainer.new()
 	add_child(_section)
 	_training()
+
+func show_mastery() -> void:
+	if _mastery_tab == null:
+		return
+	_select(_mastery_tab)
+	var page := MasteryPage.new()
+	_section.add_child(page)
+	page.setup(_progress,_hud)
 
 func _training() -> void:
 	_select(_training_tab)
@@ -248,7 +263,9 @@ func _select(button: Button) -> void:
 	for child in _section.get_children():
 		_section.remove_child(child)
 		child.queue_free()
-	for tab: Button in [_training_tab,_trials_tab,_mark_tab,_echoes_tab]:
+	for tab: Button in [_training_tab,_trials_tab,_mark_tab,_echoes_tab,_mastery_tab]:
+		if tab == null:
+			continue
 		tab.set_pressed_no_signal(button == tab)
 
 func _tab(text: String,parent: Control,callback: Callable) -> Button:

@@ -21,6 +21,8 @@ const SILENT := -60.0
 
 var mood: SkyMood
 var defense: IslandDefense
+## On another world this piece is silent.
+var away := false
 var _piece := AudioStreamSynchronized.new()
 var _player := AudioStreamPlayer.new()
 var _shares := PackedFloat32Array([0.0, 0.0, 0.0])
@@ -53,13 +55,15 @@ func _process(delta: float) -> void:
 		_left = _random.randf_range(range.x, range.y)
 	var wanted := wanted_shares()
 	for i in LAYERS.size():
-		_shares[i] = move_toward(_shares[i], wanted[i], delta / fade_seconds)
+		_shares[i] = move_toward(_shares[i], wanted[i], delta / (2.6 if away else fade_seconds))
 		_piece.set_sync_stream_volume(i, maxf(SILENT, linear_to_db(maxf(0.0001, _shares[i] * _shares[i] * (3.0 - 2.0 * _shares[i])))))
 	var quiet := 7.0 if get_tree().paused else 0.0
 	_player.volume_db = move_toward(_player.volume_db, level_db - quiet, delta * 9.0)
 
 ## How loud each layer should be right now, from 0 to 1.
 func wanted_shares() -> PackedFloat32Array:
+	if away:
+		return PackedFloat32Array([0.0, 0.0, 0.0])
 	var fight := defense != null and mood != null and mood.gloom > 0.4
 	if fight:
 		return PackedFloat32Array([0.55, 0.0, 0.0])

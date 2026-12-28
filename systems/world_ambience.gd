@@ -5,6 +5,8 @@ const WIND := preload("res://assets/audio/meadow_breeze.wav")
 const CURRENT := preload("res://assets/audio/brook_current.wav")
 
 var listener: Node3D
+## Wind and river of the valley stay behind on another world.
+var away := false
 var _river := AudioStreamPlayer3D.new()
 var _air := AudioStreamPlayer.new()
 var _wait := 0.0
@@ -25,6 +27,7 @@ func _ready() -> void:
 	_river.play()
 
 func _physics_process(delta: float) -> void:
+	_air.volume_db = move_toward(_air.volume_db, -60.0 if away else -15.0, delta * 22.0)
 	_wait -= delta
 	if _wait > 0.0 or not is_instance_valid(listener):
 		return

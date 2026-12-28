@@ -192,7 +192,7 @@ func _test_islands() -> void:
 			await _ticks(50)
 			var title := "%s, spot %d" % [IslandAtlas.title(id), number + 1]
 			_check(_journey.place == id and _runner.is_on_floor() and _runner.global_position.distance_to(spot.arrival_point()) < 0.6,
-				"%s: safe to arrive, and the game knows where the runner is" % title)
+				"%s: safe to arrive, and the game knows where the runner is (%s, %.2f m off)" % [title, _journey.place, _runner.global_position.distance_to(spot.arrival_point())])
 			var body := PhysicsShapeQueryParameters3D.new()
 			body.shape = CapsuleShape3D.new()
 			(body.shape as CapsuleShape3D).radius = 0.42
@@ -200,6 +200,10 @@ func _test_islands() -> void:
 			body.transform.origin = ExpansionLayout.ground(spot.stand()) + Vector3.UP * 1.25
 			body.collision_mask = 1
 			_check(space.intersect_shape(body, 1).is_empty(), "%s: room for Tharser" % title)
+			if IslandAtlas.has_own_door(id):
+				await _ticks(120)
+				_check(_journey.post.island != id, "%s: Tharser stays away from it" % title)
+				continue
 			await _until_ticks(func() -> bool: return _journey.post.island == id and _journey.guide.target.enabled, 900)
 			if id == "anchor":
 				_check(_journey.post.island != id, "Tharser does not know the way to the Nameless Isle")

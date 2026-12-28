@@ -24,8 +24,13 @@ var quality := PictureQuality.new()
 var soundtrack := Soundtrack.new()
 var developer := DeveloperMode.new()
 var hints := FieldHints.new()
+var magic := MagicCaster.new()
+var beyond := BeyondJourney.new()
+var blur := MotionBlur.new()
 var _suns := Node3D.new()
 var _held := false
+## A conversation in a place where the world may go on.
+var _living := false
 var _omen_wait := OMEN_WAIT
 var _quitting := false
 
@@ -38,6 +43,7 @@ func _ready() -> void:
 		resident.watcher = player
 	valley.old_route.watcher = player
 	valley.night.walker = player
+	valley.beyond.visitor = player
 
 	progress.name = "Progress"
 	progress.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -106,6 +112,26 @@ func _ready() -> void:
 	journey.entered.connect(_enter_island)
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
+	magic.name = "Magic"
+	magic.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(magic)
+	magic.setup(player, camera, defense, progress.magic)
+	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or player.flying
+	defense.scorched.connect(progress.magic.award)
+	hud.connect_magic(magic)
+	magic.rehearse(camera.view)
+	beyond.name = "BeyondJourney"
+	beyond.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(beyond)
+	beyond.setup(player, camera, progress, hud, journey, valley)
+	beyond.staged.connect(func(on: bool) -> void:
+		_hold()
+		if not on and progress.magic.awakened and not progress.magic.explained:
+			magic.turn(true))
+	beyond.speaking.connect(_speak)
+	blur.setup(camera, player, preferences)
+	hud.screen.add_child(blur)
+	hud.screen.move_child(blur, 0)
 	hud.show_island(journey.place)
 	_set_mood()
 	developer.name = "DeveloperMode"
@@ -114,7 +140,7 @@ func _ready() -> void:
 	hints.name = "FieldHints"
 	hints.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hints)
-	hints.setup(player, camera, progress, preferences, hud, journey, challenges)
+	hints.setup(player, camera, progress, preferences, hud, journey, challenges, magic)
 	village.name = "VillageTalk"
 	village.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(village)
@@ -130,6 +156,7 @@ func _ready() -> void:
 	add_child(session)
 	session.setup(player)
 	session.share(defense)
+	session.share_magic(magic)
 	session.changed.connect(_hold)
 	session.changed.connect(func() -> void: valley.mood.together = session.is_online())
 	session.changed.connect(func() -> void:
@@ -189,6 +216,14 @@ func _ascend() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or journey.travelling:
 		return
+	if beyond.staging():
+		if event.is_action_pressed("pause_game") or event.is_action_pressed("interact"):
+			beyond.skip()
+			get_viewport().set_input_as_handled()
+		return
+	if hud.page == "primer" and hud.primer.take(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause_game"):
 		_back_or_pause()
 	elif event.is_action_pressed("interact"):
@@ -222,6 +257,7 @@ func resume() -> void:
 	hud.hide_page()
 	hud.online.at_title = false
 	_held = false
+	_living = false
 	_hold()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -232,8 +268,13 @@ func _freeze() -> void:
 
 ## A page stops the world, but not while friends are running around in it.
 func _hold() -> void:
-	get_tree().paused = _held and not session.is_online()
-	player.local_input.enabled = not _held
+	get_tree().paused = _held and not _living and not session.is_online()
+	player.local_input.enabled = not _held and not beyond.staging()
+
+## Nothing in The Beyond is in a hurry, so talking there stops nobody.
+func _speak() -> void:
+	_living = true
+	_freeze()
 
 ## Newcomers line up beside the start instead of inside each other.
 func _enter_together() -> void:
@@ -268,6 +309,12 @@ func _open_interaction(target: InteractionTarget) -> void:
 	if target.has_meta(&"trial"):
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
 		return
+	if beyond.open(target):
+		return
+	if beyond.is_wizard(target):
+		hud.play_page()
+		beyond.talk()
+		return
 	_freeze()
 	hud.play_page()
 	if target == journey.guide.target:
@@ -286,6 +333,9 @@ func _begin_trial(route: ChallengeRoute) -> void:
 	hud.play_ui()
 
 func _enter_island(place: String) -> void:
+	valley.show_world(place)
+	soundtrack.away = place == BeyondLayout.ID
+	ambience.away = soundtrack.away
 	if journey.travelling:
 		valley.mood.arrive(place, _gloom())
 	else:

@@ -14,9 +14,12 @@ signal runner_hurt
 signal held(level: int)
 ## Something for the leading game, when that is somebody else's.
 signal asked(request: PackedByteArray)
+## Magic of this runner did something that counts. The event is unique, the
+## reason is one of MagicRules.rewards.
+signal scorched(event: String, reason: String)
 
 enum Stage { QUIET, WAKING, WAVE, BREATHER, SAVED, LOST }
-enum Ask { WAKE, STRIKE, SHATTER }
+enum Ask { WAKE, STRIKE, SHATTER, BOLT }
 
 const Kind := HollowCreature.Kind
 const Mood := HollowCreature.Mood
@@ -36,6 +39,13 @@ const FOE_WORTH := 0.018
 const CRYSTAL_WORTH := 0.06
 const WAVE_WORTH := 0.12
 const HERALD_HITS := 3
+## How much magic it takes to do the work of one hit with the body, per kind.
+## The body stays the stronger weapon, magic has the longer arm.
+const TOUGHNESS := [20.0, 40.0, 60.0]
+const CRYSTAL_TOUGHNESS := 60.0
+const REASONS := ["leech", "gazer", "herald"]
+## The host believes a bolt from this far away.
+const BOLT_REACH := 70.0
 const REACH := 6.5
 ## A little more than the time between two reports, so nobody stops halfway.
 const BETWEEN_REPORTS := 0.115
@@ -51,6 +61,8 @@ class Foe:
 	var hits := 1
 	## Struck here. The leading game has the last word on it.
 	var doomed := 0.0
+	## Magic that has not added up to a hit yet.
+	var scorch := 0.0
 	var body: HollowCreature
 	# For the game that leads.
 	var clock := 0.0
@@ -95,6 +107,10 @@ var _dash_echo := 0.0
 var _broken := {}
 var _idle_reports := 0
 var _herald_here := false
+var _crystal_scorch := {}
+## Counts every crystal that ever grew, so each of them pays out once.
+var _grown := 0
+var _birthdays := {}
 var _sequence := 0
 var _voices: Array[AudioStreamPlayer3D] = []
 var _hum := AudioStreamPlayer3D.new()
@@ -346,8 +362,14 @@ func _call_herald() -> void:
 ## Somebody hit one of them. The leading game checks if that is possible.
 func _strike(id: int, at: Vector3) -> void:
 	var foe: Foe = foes.get(id)
-	if foe == null or at.distance_to(foe.middle()) > REACH or foe.mood == Mood.FLEEING:
+	if foe != null and at.distance_to(foe.middle()) <= REACH:
+		_land(foe)
+
+## A hit that counts, in the leading game.
+func _land(foe: Foe) -> void:
+	if foe.mood == Mood.FLEEING:
 		return
+	foe.scorch = 0.0
 	foe.hits -= 1
 	if stage == Stage.WAVE:
 		life = minf(1.0, life + FOE_WORTH * (3.0 if foe.kind == Kind.HERALD else 1.0) / _share())
@@ -383,6 +405,115 @@ func take_request(request: PackedByteArray, at: Vector3) -> void:
 		Ask.SHATTER:
 			if request.size() == 2 and request[1] < Wellspring.PERCHES.size():
 				_shatter(request[1], at)
+		Ask.BOLT:
+			if request.size() == 5:
+				_take_bolt(request[1] == 1, request.decode_u16(2), float(request[4]), at)
+
+# --- Magic ---
+
+## The first thing a bolt touches on its way: {"foe": Foe}, {"crystal": int}
+## or nothing. Always with "at", the place.
+func touched(from: Vector3, to: Vector3, size: float) -> Dictionary:
+	var best := {}
+	var nearest := INF
+	for foe: Foe in foes.values():
+		if foe.doomed > 0.0 or foe.mood == Mood.FLEEING:
+			continue
+		var middle := foe.middle()
+		var point := Geometry3D.get_closest_point_to_segment(middle, from, to)
+		if point.distance_to(middle) < HollowCreature.RADIUS[foe.kind] + size and from.distance_to(point) < nearest:
+			nearest = from.distance_to(point)
+			best = {"foe": foe, "at": point}
+	for i in _isle.crystals.size():
+		if standing >> i & 1 == 0 or _broken.has(i):
+			continue
+		var middle := Wellspring.perch(i) + Vector3.UP * NullCrystal.HEIGHT * 0.5
+		var spine := Vector3.UP * NullCrystal.HEIGHT * 0.4
+		var pair := Geometry3D.get_closest_points_between_segments(from, to, middle - spine, middle + spine)
+		if pair[0].distance_to(pair[1]) < 0.55 + size and from.distance_to(pair[0]) < nearest:
+			nearest = from.distance_to(pair[0])
+			best = {"crystal": i, "at": pair[0]}
+	return best
+
+## What magic can aim for, as places.
+func targets() -> PackedVector3Array:
+	var places := PackedVector3Array()
+	for foe: Foe in foes.values():
+		if foe.doomed <= 0.0 and foe.mood != Mood.FLEEING:
+			places.append(foe.middle())
+	for i in _isle.crystals.size():
+		if standing >> i & 1 == 1 and not _broken.has(i):
+			places.append(Wellspring.perch(i) + Vector3.UP * NullCrystal.HEIGHT * 0.5)
+	return places
+
+## A bolt of this runner hit one of them.
+func scorch(found: Dictionary, damage: float) -> void:
+	if found.has("foe"):
+		_scorch_foe(found.foe, damage)
+	elif found.has("crystal"):
+		_scorch_crystal(found.crystal, damage)
+
+func _scorch_foe(foe: Foe, damage: float) -> void:
+	foe.scorch += damage
+	_runner.mark.flare(0.4)
+	if foe.body != null:
+		foe.body.struck()
+	var event := "foe %d %d" % [foe.id, foe.hits]
+	var felled: bool = foe.scorch >= TOUGHNESS[foe.kind]
+	var last := foe.hits <= 1
+	if leading:
+		if felled:
+			_land(foe)
+	else:
+		_ask_bolt(false, foe.id, damage)
+		if felled:
+			foe.scorch = 0.0
+			if last and foe.kind != Kind.HERALD:
+				foe.doomed = 0.9
+				_burst(foe)
+	if felled:
+		scorched.emit(event, REASONS[foe.kind] if last else "herald_hit")
+
+func _scorch_crystal(index: int, damage: float) -> void:
+	_crystal_scorch[index] = float(_crystal_scorch.get(index, 0.0)) + damage
+	var gone: bool = _crystal_scorch[index] >= CRYSTAL_TOUGHNESS
+	_sparks.burst(Wellspring.perch(index) + Vector3.UP * 0.9, 0.7)
+	if leading:
+		if gone:
+			_shatter(index, Wellspring.perch(index))
+	else:
+		_ask_bolt(true, index, damage)
+		if gone:
+			_broken[index] = Time.get_ticks_msec()
+			_isle.crystals[index].shatter()
+			_splinter_crystal(index)
+	if gone:
+		_crystal_scorch.erase(index)
+		crystal_fell.emit(true)
+		scorched.emit("crystal %d" % _birthdays.get(index, 0), "crystal")
+
+func _ask_bolt(crystal_hit: bool, id: int, damage: float) -> void:
+	var request := PackedByteArray([Ask.BOLT, int(crystal_hit), 0, 0, clampi(roundi(damage), 0, 255)])
+	request.encode_u16(2, id)
+	asked.emit(request)
+
+## Somebody else's bolt, in the leading game.
+func _take_bolt(crystal_hit: bool, id: int, damage: float, at: Vector3) -> void:
+	damage = minf(damage, CRYSTAL_TOUGHNESS)
+	if crystal_hit:
+		if id >= Wellspring.PERCHES.size() or standing >> id & 1 == 0 or at.distance_to(Wellspring.perch(id)) > BOLT_REACH:
+			return
+		_crystal_scorch[id] = float(_crystal_scorch.get(id, 0.0)) + damage
+		if _crystal_scorch[id] >= CRYSTAL_TOUGHNESS:
+			_crystal_scorch.erase(id)
+			_shatter(id, Wellspring.perch(id))
+		return
+	var foe: Foe = foes.get(id)
+	if foe == null or at.distance_to(foe.middle()) > BOLT_REACH:
+		return
+	foe.scorch += damage
+	if foe.scorch >= TOUGHNESS[foe.kind]:
+		_land(foe)
 
 # --- Reports ---
 
@@ -611,6 +742,9 @@ func _set_crystals(mask: int) -> void:
 			else:
 				continue
 		if wanted and not crystal.standing:
+			_grown += 1
+			_birthdays[i] = _grown
+			_crystal_scorch.erase(i)
 			crystal.grow()
 			_say("call", crystal.global_position, -9.0, 1.5)
 		elif not wanted and crystal.standing:

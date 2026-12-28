@@ -5,7 +5,7 @@ extends MeshInstance3D
 
 const LIGHT := preload("res://shaders/astral_mark.gdshader")
 const BONE := "Head"
-const SPOT := Vector3(0.0, 1.457, 0.104)
+const SPOT := Vector3(0.0, 1.530, 0.092)
 const SMALLEST := 0.034
 const LARGEST := 0.054
 const WAVE_SECONDS := 0.6

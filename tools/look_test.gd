@@ -49,7 +49,9 @@ func _test_textures() -> void:
 
 func _test_world() -> void:
 	var sum := Vector3.ZERO
-	var shapes := _game.valley.find_children("*", "CollisionShape3D", true, false)
+	# The Beyond is a world of its own, and has its own test.
+	var shapes := _game.valley.find_children("*", "CollisionShape3D", true, false).filter(func(node: Node) -> bool:
+		return not _game.valley.beyond.is_ancestor_of(node) and not node.has_meta(&"beyond"))
 	for node in shapes:
 		sum += (node as CollisionShape3D).global_position
 	_check(shapes.size() == SHAPES, "The world has the shapes it should have (%d)" % shapes.size())

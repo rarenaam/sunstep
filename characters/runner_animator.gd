@@ -35,6 +35,16 @@ var _landing_duration := 0.25
 var _hard_landing := false
 var _lean := 0.0
 var _bank := 0.0
+## The right hand holds magic: ready to throw, from 0 to 1.
+var armed := 0.0
+var _armed := 0.0
+var _cast_left := 0.0
+var _cast_pitch := 0.0
+## Arms open and head back, while magic streams in. From 0 to 1.
+var offering := 0.0
+## How far the upper body turns towards the aim, to the left in radians.
+var twist := 0.0
+var _twist := 0.0
 
 func _ready() -> void:
 	if outfit == null:
@@ -69,6 +79,50 @@ func mark_landing(impact: float, hard := false) -> void:
 
 func clear_reaction() -> void:
 	_landing_left = 0.0
+
+const CAST_SECONDS := 0.42
+
+## Throws with the right hand, up or down along the aim.
+func cast(pitch: float) -> void:
+	_cast_left = CAST_SECONDS
+	_cast_pitch = clampf(pitch, -0.9, 0.9)
+
+func hand_place() -> Vector3:
+	var bone := _bones[9]
+	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin if bone >= 0 else global_position + Vector3.UP * 1.2
+
+## Whatever the legs do, the hand that throws goes its own way.
+func _magic_arm(delta: float) -> float:
+	_cast_left = maxf(0.0, _cast_left - delta)
+	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN]
+	_armed = move_toward(_armed, 0.0 if climbing else armed, delta * 5.0)
+	_twist = lerpf(_twist, twist if _cast_left > 0.0 else 0.0, 1.0 - exp(-16.0 * delta))
+	_angles[1].y += _twist * 0.45
+	_angles[2].y += _twist * 0.55
+	if offering > 0.0:
+		_angles[4] = _angles[4].lerp(Vector3(0.35, 0.0, -0.85), offering)
+		_angles[7] = _angles[7].lerp(Vector3(0.35, 0.0, 0.85), offering)
+		_angles[5] = _angles[5].lerp(Vector3(0.45, 0.0, 0.0), offering)
+		_angles[8] = _angles[8].lerp(Vector3(0.45, 0.0, 0.0), offering)
+		_angles[2].x += 0.16 * offering
+		_angles[3].x += 0.34 * offering
+		for knee: int in [10, 13]:
+			_angles[knee].x += 0.12 * offering
+	if _cast_left > 0.0:
+		var t := 1.0 - _cast_left / CAST_SECONDS
+		var push := smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.55, 1.0, t))
+		_angles[7] = _angles[7].lerp(Vector3(1.62 + _cast_pitch - _angles[1].x - _angles[2].x, 0.0, 0.10), push)
+		_angles[8] = _angles[8].lerp(Vector3(0.10, 0.0, 0.0), push)
+		_angles[9] = Vector3(0.55 * push, 0.0, 0.0)
+		_angles[4] = _angles[4].lerp(Vector3(-0.45, 0.0, -0.25), push * 0.8)
+		_angles[5].x = lerpf(_angles[5].x, 0.9, push * 0.8)
+		_angles[2].y += 0.28 * push
+		return push
+	if _armed > 0.0:
+		var calm := _armed * (1.0 if active_clip in [Clip.IDLE, Clip.WALK, Clip.CROUCH] else 0.35)
+		_angles[7] = _angles[7].lerp(Vector3(0.42 + 0.03 * sin(_time * 2.1), 0.0, 0.22), calm)
+		_angles[8] = _angles[8].lerp(Vector3(1.25, 0.0, 0.0), calm)
+	return 0.0
 
 func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: float,
 		fraction := 0.0, wall_side := 0.0) -> void:
@@ -115,6 +169,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 		Clip.DASH:
 			_dash(fraction)
 
+	var push := _magic_arm(delta)
+
 	# Ease into a new pose, then follow the stride closely. A constant slow blend
 	# shortens every step and makes the feet skate.
 	if active_clip != _last_clip:
@@ -134,7 +190,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 		var bone := _bones[index]
 		if bone >= 0:
 			var rotation := Quaternion.from_euler(_angles[index])
-			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(rotation, blend))
+			var pace := maxf(blend, 1.0 - exp(-45.0 * delta)) if push > 0.0 and index in [7, 8, 9] else blend
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(rotation, pace))
 	var pelvis := _bones[0]
 	if pelvis >= 0:
 		skeleton.set_bone_pose_position(pelvis, skeleton.get_bone_rest(pelvis).origin + _blended_root)

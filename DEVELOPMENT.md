@@ -78,10 +78,6 @@ The renderer is still Compatibility, because it runs on nearly every computer. I
 9. Gave every menu and the HUD one style: night blue, gold lines, and the fonts Cinzel and Alegreya Sans, both under the SIL Open Font License (`assets/fonts/`). Conversations stand at the bottom, so the island stays in view.
 10. Added `tools/update_08_test.gd`.
 
-## Next update
-
-Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still to come. The balance of the attack comes from simulated runners and needs people who play it, alone and in groups. A broader control and level-design playtest and feedback from the three trials are still open.
-
 ## 0.9
 
 1. Depth: haze now has exactly the color of the sky behind it, so far islands sink into the distance. `air_sky` in `shaders/air.gdshaderinc` draws both. The Compatibility renderer converts ALBEDO, EMISSION and the sky from sRGB once more, but not FOG; `air_seen` makes up for that. Before, haze came out far too pale.
@@ -89,3 +85,22 @@ Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still
 3. Clouds: the cloud sea, the banks and the high clouds share one soft palette (`air_cloud`) that stays close to the horizon of the moment.
 4. Light: less light from all around, stronger contact shadows on High, and soft shade below the runner on every surface. Glow starts at 1.25, so only lamps, rifts and the sun have it.
 5. Plants: warmer grass, leaves with less contrast. Waterfalls spread on their way down and end in spray.
+
+## 1.0
+
+1. Added The Beyond, an island of its own 1,300 meters from the valley, so neither shows behind the other. Whatever is not in sight does not draw or run; only its ground stays solid.
+2. Added the road to magic: a violet rift next to Owen after the five lessons, a first look at the island, the wizard, the awakening and a drawn explanation in seven steps. All of it can be skipped, happens once and is saved. Old saves get the rift as soon as their lessons are done.
+3. The violet rift uses the same passage as Tharser's. It takes the picture apart into dust on the way out. Tharser does not go to The Beyond.
+4. Added magic as a mode next to moving: `MagicAbility` and `MagicRules` hold the numbers, `MagicCaster` aims and throws out of a pool of six, `MagicMastery` keeps a level of its own. An event pays XP once.
+5. The Hollow take fire as damage that adds up to one of the hits they already knew. In a group the leading game decides, and the one who threw gets the XP.
+6. Registered the Astral Form at level 10. The screen says that it is unlocked and that it cannot be used yet. Levels 2 to 9 are empty and shown that way.
+7. Wrote 18 shaders for The Beyond: wet ground with signs that light up, a mirror image for all pools at one height, plants that react to somebody close by, crystals, rain that can stand still, lightning, streams of energy. `awakening` and `rain_beat` are global uniforms, so one value turns the whole island from violet to blue.
+8. Added motion blur as a setting. It follows the turn of the camera and the speed, and leaves the middle of the picture alone.
+9. Gave the runner a new body and clothes.
+10. Added seventeen sounds, made with a script, and `tools/update_10_test.gd`.
+
+The renderer is still Compatibility. So the volumetric light is imitated, the mirror is a second small picture instead of traced reflections, and particles run on the processor or in a shader.
+
+## Next update
+
+What the Astral Form does, and which abilities fill levels 2 to 9. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.

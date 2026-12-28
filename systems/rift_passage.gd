@@ -13,6 +13,8 @@ const OPEN_SOUND := preload("res://assets/audio/rift_open.wav")
 const CROSS_SOUND := preload("res://assets/audio/rift_cross.wav")
 const ARRIVE_SOUND := preload("res://assets/audio/rift_arrive.wav")
 const LIGHT := Color("#dff6ff")
+## The rift to The Beyond.
+const VIOLET_LIGHT := Color("#c08bff")
 const NULL_LIGHT := Color("#2b1f40")
 ## What a whole body needs above and below an opening, in meters.
 const BODY := 1.85
@@ -69,6 +71,8 @@ func catch_fall(spot: Vector3, heading: float) -> bool:
 		return false
 	var at := _runner.global_position
 	var drift := Vector3(_runner.velocity.x, 0.0, _runner.velocity.z) * fall_seconds * 0.5
+	for gate: RiftGate in [_in, _out]:
+		gate.paint(Color("#e6fcff"), Color("#299eff"), Color("#0d1a5c"))
 	var opening := _clear_of_rock(at + drift + Vector3.DOWN * fall_lead)
 	_in.unfold(opening, Vector3.DOWN, fall_size, fall_seconds * 0.6)
 	_start(fall_seconds, [at, at.lerp(opening, 0.5) + drift * 0.3, opening + Vector3.DOWN * BODY])
@@ -78,18 +82,21 @@ func catch_fall(spot: Vector3, heading: float) -> bool:
 	return true
 
 ## Through an upright rift, or through one that opens below whoever is too far
-## away from it, and out of the rift on the other side.
-func travel(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, halfway: Callable) -> bool:
+## away from it, and out of the rift on the other side. Slowness makes it longer.
+func travel(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, halfway: Callable, slowness := 1.0) -> bool:
 	if busy:
 		return false
+	var violet := tint == VIOLET_LIGHT
+	for gate: RiftGate in [_in, _out]:
+		gate.paint(Color("#f7e0ff") if violet else Color("#e6fcff"), Color("#a842ff") if violet else Color("#299eff"), Color("#170538") if violet else Color("#0d1a5c"))
 	var at := _runner.global_position
 	var toward := (rift - at) * Vector3(1, 0, 1)
 	if toward.length() < 7.0 and absf(rift.y - at.y) < 1.6:
 		var way := toward.normalized() if toward.length() > 0.5 else -_runner.visual.global_basis.z
 		var middle := rift + Vector3.UP * walk_size.y * 0.92
-		_in.unfold(middle, way, walk_size, walk_seconds * 0.55)
+		_in.unfold(middle, way, walk_size, walk_seconds * slowness * 0.55)
 		# Around Tharser, not through him.
-		_start(walk_seconds, [at, at.lerp(rift, 0.55), rift + way * 0.95])
+		_start(walk_seconds * slowness, [at, at.lerp(rift, 0.55), rift + way * 0.95])
 		_plan = {"dive": false, "cut": Vector4(way.x, 0.0, way.z, way.dot(rift))}
 		_runner.mode = RunnerMotor.Mode.GROUND
 	else:
@@ -104,6 +111,7 @@ func travel(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, halfway: Callabl
 	var ahead := spot.facing()
 	var there := out - ahead * 2.1
 	there.y = ValleyGround.height(there.x, there.z) + 0.10
+	_plan.slowness = slowness
 	_plan.merge({"to": out, "heading": spot.heading, "turn": true, "tint": tint, "halfway": halfway,
 		"exit": [there - ahead * 0.7, there.lerp(out, 0.4), out],
 		"exit_gate": [there + Vector3.UP * walk_size.y * 0.92, ahead, walk_size],
@@ -168,7 +176,7 @@ func _cross() -> void:
 	went_through = true
 	_leaving = true
 	_clock = 0.0
-	_seconds = leave_seconds
+	_seconds = leave_seconds * _plan.get("slowness", 1.0)
 	_in.fold(0.25)
 	_play(CROSS_SOUND)
 	if (_plan.halfway as Callable).is_valid():

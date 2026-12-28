@@ -21,7 +21,9 @@ const ISLANDS := {
 	"gale": {"name": "Gale Meadow", "spots": [[Vector2(-117.7, 86.2), Vector2(-119.6, 83.1)]]},
 	WELL: {"name": "Wellspring", "spots": [[Wellspring.RIFT, Wellspring.ARRIVAL, 80.3]]},
 	# Tharser only finds his way here once somebody has told him about it.
-	"anchor": {"name": "Nameless Isle", "secret": "tharser_gate", "spots": [[Vector2(-11.3, -61.6), Vector2(-13.4, -66.1)]]}
+	"anchor": {"name": "Nameless Isle", "secret": "tharser_gate", "spots": [[Vector2(-11.3, -61.6), Vector2(-13.4, -66.1)]]},
+	# Only the violet rift beside Owen leads here. Tharser stays away from it.
+	BeyondLayout.ID: {"name": "The Beyond", "own_door": true, "spots": [[BeyondLayout.CENTER + BeyondLayout.RIFT, BeyondLayout.CENTER + BeyondLayout.ARRIVAL, 0.0]]}
 }
 ## Heights above the edge of an island that count as being there.
 const CEILING := 26.0
@@ -50,6 +52,10 @@ static func has(id: String) -> bool:
 
 static func title(id: String) -> String:
 	return ISLANDS[id].name if ISLANDS.has(id) else ""
+
+## Reached through a rift of its own, not through Tharser's.
+static func has_own_door(id: String) -> bool:
+	return ISLANDS.has(id) and ISLANDS[id].get("own_door", false)
 
 static func spot(id: String, number := 0) -> Spot:
 	var entry: Array = ISLANDS[id].spots[number]

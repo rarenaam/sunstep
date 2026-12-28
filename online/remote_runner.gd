@@ -55,6 +55,12 @@ func _ready() -> void:
 	RunnerColors.dress(visual, slot)
 	hide()
 
+## Throws something magical. The hand turns with the body.
+func cast(way: Vector3) -> void:
+	visual.twist = clampf(angle_difference(visual.rotation.y, atan2(-way.x, -way.z)), -1.25, 1.25)
+	visual.cast(asin(clampf(way.normalized().y, -1.0, 1.0)))
+	mark.flare(0.7)
+
 ## Takes a report that arrived at the given time on this computer's clock.
 func receive(state: RunnerState, now: float) -> void:
 	if not _samples.is_empty() and state.time <= _samples[-1].time:
