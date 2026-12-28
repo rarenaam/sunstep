@@ -1,0 +1,95 @@
+shader_type spatial;
+render_mode world_vertex_coords, cull_disabled;
+#include "res://shaders/essence_land.gdshaderinc"
+#include "res://shaders/surface.gdshaderinc"
+#include "res://shaders/air.gdshaderinc"
+// Crowns, bushes and ivy: round shapes with a texture of leaves, and sprigs that
+// break up their outline. COLOR.rgb is the tint in sRGB, COLOR.a how far it
+// sways. UV2.x is the size of a sprig, 0 for a round shape and -1 for a petal or
+// a blade.
+
+uniform sampler2D leaf_sheet : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray craft_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray craft_relief : filter_linear_mipmap, repeat_enable;
+uniform float amplitude = 0.18;
+uniform float wind_rate = 1.5;
+// Sprigs shrink away between these distances (see PictureQuality).
+global uniform vec2 sprig_range;
+
+const float CANOPY = 9.0;
+varying vec3 tint;
+varying vec3 place;
+varying flat float sprig;
+
+void vertex() {
+	tint = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
+	sprig = UV2.x;
+	vec3 seat = VERTEX - MODEL_MATRIX[3].xyz;
+	float phase = dot(MODEL_MATRIX[3].xz, vec2(0.39, 0.27));
+	float sway = sin(TIME * wind_rate + phase + seat.y * 0.57) + 0.4 * sin(TIME * wind_rate * 2.7 + phase * 1.7 + seat.x);
+	float flutter = sin(TIME * 2.3 + phase * 1.29 + seat.z * 0.8);
+	VERTEX.x += sway * COLOR.a * amplitude * 0.7;
+	VERTEX.z += flutter * COLOR.a * amplitude * 0.45;
+	if (sprig > 0.0) {
+		// Each sprig turns its face to the eye.
+		vec3 way = CAMERA_POSITION_WORLD - VERTEX;
+		float away = length(way);
+		way /= max(away, 0.001);
+		float size = sprig * length(MODEL_MATRIX[0].xyz);
+		size *= 1.0 - smoothstep(sprig_range.x, sprig_range.y, away);
+		size *= smoothstep(-0.55, -0.15, dot(normalize(NORMAL), way));
+		float turn = fract(sin(dot(seat.xz + seat.y, vec2(12.9898, 78.233))) * 437.585) * TAU + 0.16 * sway;
+		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), way) + vec3(0.0001));
+		vec3 up = cross(way, right);
+		vec2 corner = (fract(UV * 2.0 + 0.0001) - 0.5);
+		corner = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * corner;
+		VERTEX += (right * corner.x + up * corner.y) * size + way * size * 0.10;
+	}
+	place = VERTEX;
+}
+
+void fragment() {
+	// Leaves right in front of the lens would fill the whole picture. They thin
+	// out in a fine pattern.
+	float close = length(VERTEX);
+	if (close < 3.2 && smoothstep(0.7, 3.2, close) < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
+		discard;
+	}
+	vec3 color;
+	float hollow = 1.0;
+	if (sprig > 0.0) {
+		vec4 leaf = texture(leaf_sheet, UV);
+		if (leaf.a < 0.42) {
+			discard;
+		}
+		color = tint * leaf.rgb * 2.0;
+	} else if (sprig < 0.0) {
+		color = tint;
+	} else {
+		vec2 uv = UV * 0.55;
+		Layer face = read_layer(craft_color, craft_relief, uv, CANOPY, dFdx(uv), dFdy(uv));
+		color = tint * face.color * 2.0;
+		hollow = smoothstep(0.08, 0.60, face.height);
+		NORMAL = bump(FRONT_FACING ? NORMAL : -NORMAL, VERTEX, uv, face.slope * 0.9);
+	}
+	if (living < 9000.0) {
+		color = mix(color, essence_ash(color), essence_lost(place.xz, 0.0)) + ESSENCE_LIGHT * essence_front(place.xz, 0.0) * 0.12;
+	}
+	ALBEDO = color;
+	// Leaves light each other, so the shade below them stays green.
+	EMISSION += color * vec3(0.80, 0.92, 0.66) * dot(shade_tint, vec3(0.5)) * (0.55 + 0.45 * hollow);
+	// Low sun shines through the leaves.
+	BACKLIGHT = color * vec3(1.0, 1.1, 0.5) * 0.8;
+	ROUGHNESS = 0.78;
+	SPECULAR = 0.12;
+	AO = mix(0.60, 1.0, hollow);
+	AO_LIGHT_AFFECT = 0.3;
+	FOG = air_haze(place, CAMERA_POSITION_WORLD);
+}
+
+void light() {
+	// Lanterns hang between the leaves. The closest leaves do not burn out.
+	float power = LIGHT_IS_DIRECTIONAL ? ATTENUATION : min(ATTENUATION, 0.75);
+	float front = max(0.0, (dot(NORMAL, LIGHT) + 0.75) / 3.06);
+	DIFFUSE_LIGHT += LIGHT_COLOR * power / PI * (front + (1.0 - front) * BACKLIGHT);
+}

@@ -2,14 +2,17 @@ class_name TraversalRoutes
 extends Node3D
 
 const MARKER := preload("res://scenes/trail_marker.tscn")
-const TIMBER := Color("#6b5142")
-const PLANK := Color("#b28762")
+const TIMBER := Color("#6b5142", Surfaces.WOOD)
+const PLANK := Color("#a87f5b", Surfaces.WOOD)
 const MOSS := Color("#729777")
+const BOULDER := Color("#7c8a6c", Surfaces.STONE)
 const MINT := Color("#579e8c")
 const LIGHT := Color("#ead4a6")
+const CAPSTONE := Color("#c9b68c", Surfaces.STONE)
+const ROPE := Color("#b9a479", Surfaces.CLOTH)
 const CORAL := Color("#d2815b")
-const ROCK := Color("#979d94")
-const BRASS := Color("#f2c774")
+const ROCK := Color("#8f958c", Surfaces.STONE)
+const BRASS := Color("#f2c774", Surfaces.METAL)
 
 func build() -> void:
 	_forest()
@@ -56,8 +59,8 @@ func _sky_bridges() -> void:
 				next.y = maxf(next.y, ValleyGround.height(next.x, next.z) + 0.06)
 			_deck(previous, next, 1.92, PLANK)
 			for rope: Vector3 in [side, -side]:
-				WorldKit.beam(self, previous + rope + Vector3.UP * 0.92, next + rope + Vector3.UP * 0.92, 0.07, 0.07, LIGHT.darkened(0.22))
-				WorldKit.beam(self, next + rope, next + rope + Vector3.UP * 0.92, 0.05, 0.05, LIGHT.darkened(0.30))
+				WorldKit.beam(self, previous + rope + Vector3.UP * 0.92, next + rope + Vector3.UP * 0.92, 0.07, 0.07, ROPE)
+				WorldKit.beam(self, next + rope, next + rope + Vector3.UP * 0.92, 0.05, 0.05, ROPE.darkened(0.10))
 			previous = next
 		for end: Vector3 in [a, b]:
 			for rope: Vector3 in [side, -side]:
@@ -71,10 +74,10 @@ func _brook() -> void:
 		var size := Vector3(1.70+(i % 3)*.10,1.13,1.59+(i % 2)*.11)
 		var pillar := _rock(p-Vector3.UP*size.y*.5,size, ROCK.lightened(0.033*(i%3)),true)
 		pillar.rotation.y = sin(i * 2.7)*0.27
-		var cap := _rock(p-Vector3.UP*.06,Vector3(size.x*.89,.13,size.z*.87),LIGHT.darkened(.11),false)
+		var cap := _rock(p-Vector3.UP*.06,Vector3(size.x*.89,.13,size.z*.87),CAPSTONE,false)
 		cap.rotation.y = pillar.rotation.y
 		var nearby := p + Vector3(.54,-.54,-1.49 if i % 2 == 0 else 1.71)
-		_rock(nearby,Vector3(.69,.61,.77),MOSS.darkened(.18),false)
+		_rock(nearby,Vector3(.69,.61,.77),BOULDER,false)
 	var z := ExpansionLayout.FOOTBRIDGE_Z
 	var x := ValleyGround.river_center(z)
 	var a := ExpansionLayout.ground(Vector2(x-8.6,z),0.06)
@@ -107,7 +110,7 @@ func _east_training() -> void:
 			var z := 13.62+i*1.71
 			WorldKit.block(self,Vector3(x,y+3.696,z),Vector3(1.14,.18,1.66), TIMBER,.039,true)
 			if i in [0,6]:
-				WorldKit.block(self,Vector3(x,y+1.62,z),Vector3(1.09,3.29,.29),LIGHT.darkened(.10),.047)
+				WorldKit.block(self,Vector3(x,y+1.62,z),Vector3(1.09,3.29,.29),CAPSTONE,.047)
 		for side in [-1,1]:
 			WorldKit.block(self,Vector3(x+side*.435,y+.72,18.75),Vector3(.035,.13,10.70), CORAL,.008)
 			WorldKit.block(self,Vector3(x+side*.435,y+2.55,18.75),Vector3(.035,.079,10.70), LIGHT,.008)

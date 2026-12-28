@@ -5,6 +5,7 @@ extends RefCounted
 
 const SEGMENTS := 256
 const SNAP := 0.28
+const TILE := 24.0
 const SOIL := Color("#8d6247")
 const STRATA := [Color("#a5745a"), Color("#9c8a8c"), Color("#8a839a"), Color("#767a9b"), Color("#66749d"), Color("#6681ad")]
 ## Inset towards the center and depth of each underside ring.
@@ -17,6 +18,13 @@ var lift := 0.0
 var depth := 20.0
 var cell := 1.0
 var reach := 0.0
+## The grid behind the top: how many points a side, where it starts, and for each
+## point its place, its green and what covers it (see ValleyGround.cover_on).
+var columns := 0
+var corner := Vector2.ZERO
+var heights := PackedVector3Array()
+var greens := PackedColorArray()
+var cover := PackedColorArray()
 var _rim := PackedFloat32Array()
 var _phase := 0.0
 
@@ -57,8 +65,8 @@ func edge_point(angle: float, inset := 0.0) -> Vector2:
 	return center + Vector2.from_angle(angle) * (rim(angle) - inset)
 
 func build(parent: Node3D, finish: Material) -> void:
-	var columns := ceili(reach * 2.0 / cell) + 3
-	var origin := center - Vector2.ONE * (columns - 1) * cell * 0.5
+	columns = ceili(reach * 2.0 / cell) + 3
+	corner = center - Vector2.ONE * (columns - 1) * cell * 0.5
 	var points := PackedVector3Array()
 	var tints := PackedColorArray()
 	var land := PackedByteArray()
@@ -66,7 +74,7 @@ func build(parent: Node3D, finish: Material) -> void:
 	tints.resize(columns * columns)
 	land.resize(columns * columns)
 	for i in columns * columns:
-		var point := origin + Vector2(i % columns, i / columns) * cell
+		var point := corner + Vector2(i % columns, i / columns) * cell
 		land[i] = 1 if margin(point) > SNAP else 0
 		points[i] = Vector3(point.x, 0.0, point.y)
 
@@ -83,9 +91,9 @@ func build(parent: Node3D, finish: Material) -> void:
 			var inside := land[a] + land[b] + land[c] + land[d]
 			if inside == 0:
 				continue
-			for corner in [a, b, c, b, d, c]:
-				indices.push_back(corner)
-				used[corner] = 1
+			for index in [a, b, c, b, d, c]:
+				indices.push_back(index)
+				used[index] = 1
 			if inside == 4:
 				continue
 			for edge: Vector2i in [Vector2i(a, b), Vector2i(c, a), Vector2i(b, d), Vector2i(d, c)]:
@@ -95,40 +103,99 @@ func build(parent: Node3D, finish: Material) -> void:
 					border.erase(Vector2i(edge.y, edge.x))
 				else:
 					border[edge] = true
+	cover.resize(columns * columns)
 	for i in points.size():
 		if used[i] == 0:
+			cover[i] = Color(ValleyGround.FAR_OFF, ValleyGround.FAR_OFF, -1.0, 0.0)
 			continue
 		var point := Vector2(points[i].x, points[i].z)
 		if land[i] == 0:
 			point = edge_point((point - center).angle())
 		points[i] = Vector3(point.x, ValleyGround.height_on(self, point.x, point.y), point.y)
 		tints[i] = ValleyGround.tint_on(self, point.x, point.y)
+		cover[i] = ValleyGround.cover_on(self, point.x, point.y)
+	heights = points
+	greens = tints
+	var land_uv := PackedVector2Array()
+	var edge_uv := PackedVector2Array()
+	for about in cover:
+		land_uv.push_back(Vector2(about.r, about.g))
+		edge_uv.push_back(Vector2(about.b, about.a))
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_COLOR] = tints
+	arrays[Mesh.ARRAY_TEX_UV] = land_uv
+	arrays[Mesh.ARRAY_TEX_UV2] = edge_uv
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var top := SurfaceTool.new()
 	top.create_from_arrays(arrays)
 	top.generate_normals()
-	top.set_material(finish)
 	var mesh := top.commit()
-
 	var under := SurfaceTool.new()
 	under.begin(Mesh.PRIMITIVE_TRIANGLES)
-	under.set_material(finish)
 	for edge: Vector2i in border:
 		_underside(under, points[edge.x], points[edge.y])
 	under.commit(mesh)
+	var ground := Node3D.new()
+	ground.name = "Isle_" + id
+	parent.add_child(ground)
+	WorldKit.collider(ground, mesh.create_trimesh_shape())
+	_show(ground, mesh, finish)
 
-	var display := MeshInstance3D.new()
-	display.name = "Isle_" + id
-	display.mesh = mesh
-	# No slope in reach of the sun is steep enough to need self-shadowing.
-	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(display)
-	WorldKit.collider(display, mesh.create_trimesh_shape())
+## Draws the island in tiles, so each tile only deals with the lamps nearby.
+## Normals come from the whole island and join without seams.
+func _show(parent: Node3D, whole: ArrayMesh, finish: Material) -> void:
+	var tiles := {}
+	for part in 2:
+		var shape := whole.surface_get_arrays(part)
+		var vertices: PackedVector3Array = shape[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = shape[Mesh.ARRAY_NORMAL]
+		var tints: PackedColorArray = shape[Mesh.ARRAY_COLOR]
+		var indices: PackedInt32Array = shape[Mesh.ARRAY_INDEX] if part == 0 else PackedInt32Array(range(vertices.size()))
+		var land_uv := PackedVector2Array()
+		var edge_uv := PackedVector2Array()
+		if part == 0:
+			land_uv = shape[Mesh.ARRAY_TEX_UV]
+			edge_uv = shape[Mesh.ARRAY_TEX_UV2]
+		for i in range(0, indices.size(), 3):
+			var at := vertices[indices[i]]
+			var key := Vector2i(floori((at.x - center.x) / TILE + 0.5), floori((at.z - center.y) / TILE + 0.5))
+			if not tiles.has(key):
+				tiles[key] = {"vertices": PackedVector3Array(), "normals": PackedVector3Array(), "tints": PackedColorArray(),
+					"cover": PackedVector2Array(), "edge": PackedVector2Array(), "indices": PackedInt32Array(), "known": {}}
+			var tile: Dictionary = tiles[key]
+			for k in 3:
+				var index := indices[i + k]
+				var name := index if part == 0 else -1 - index
+				if not tile.known.has(name):
+					tile.known[name] = tile.vertices.size()
+					tile.vertices.push_back(vertices[index])
+					tile.normals.push_back(normals[index])
+					tile.tints.push_back(tints[index])
+					tile.cover.push_back(land_uv[index] if part == 0 else Vector2.ONE * ValleyGround.FAR_OFF)
+					tile.edge.push_back(edge_uv[index] if part == 0 else Vector2.ZERO)
+				tile.indices.push_back(tile.known[name])
+	for key: Vector2i in tiles:
+		var tile: Dictionary = tiles[key]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = tile.vertices
+		arrays[Mesh.ARRAY_NORMAL] = tile.normals
+		arrays[Mesh.ARRAY_COLOR] = tile.tints
+		arrays[Mesh.ARRAY_TEX_UV] = tile.cover
+		arrays[Mesh.ARRAY_TEX_UV2] = tile.edge
+		arrays[Mesh.ARRAY_INDEX] = tile.indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, finish)
+		var display := MeshInstance3D.new()
+		display.name = "Ground_%d_%d" % [key.x, key.y]
+		display.mesh = mesh
+		# No slope in reach of the sun is steep enough to need self-shadowing.
+		display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(display)
 
 func _underside(surface: SurfaceTool, a: Vector3, b: Vector3) -> void:
 	var previous := [a, b]
@@ -136,15 +203,14 @@ func _underside(surface: SurfaceTool, a: Vector3, b: Vector3) -> void:
 		var next := [_hang(a, ring), _hang(b, ring)]
 		for face: Array in [[previous[1], previous[0], next[0]], [previous[1], next[0], next[1]]]:
 			var normal := Plane(face[0], face[1], face[2]).normal
-			for corner: Vector3 in face:
+			for point: Vector3 in face:
 				var tone := STRATA[mini(ring, STRATA.size() - 1)] as Color
 				if ring == 0:
 					tone = SOIL
-				tone = tone.lightened(0.10 * sin(corner.y * 1.7 + corner.x * 0.31) * sin(corner.z * 0.23))
-				# Alpha 0 tells the ground shader to keep this color.
+				# Alpha 0 tells the ground shader that this is bare rock in this tone.
 				surface.set_color(Color(tone, 0.0))
 				surface.set_normal(normal)
-				surface.add_vertex(corner)
+				surface.add_vertex(point)
 		previous = next
 
 func _hang(top: Vector3, ring: int) -> Vector3:

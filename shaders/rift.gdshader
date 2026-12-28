@@ -37,6 +37,6 @@ void fragment() {
 	float stars = step(0.93, fract(sin(dot(floor(p * vec2(26.0, 52.0) + vec2(0.0, TIME * 3.0)), vec2(12.98, 78.23))) * 43758.5));
 	vec3 tint = mix(glow, heart, rim);
 	tint = mix(tint, depths + glow * (0.35 + 0.25 * sin(p.y * 9.0 - TIME * 3.0)) + stars * 0.7, inside);
-	ALBEDO = tint;
+	ALBEDO = tint * (1.0 + 0.7 * rim);
 	ALPHA = clamp(max(rim, halo * 0.55 * power), 0.0, 1.0) * smoothstep(0.0, 0.12, 1.0 - abs(p.x)) * smoothstep(0.0, 0.4, presence);
 }

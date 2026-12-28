@@ -1,38 +1,39 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
+#include "res://shaders/air.gdshaderinc"
+// The sea of clouds below the islands, lit by the sun of the moment.
 
-uniform sampler2D billows : filter_linear_mipmap, repeat_enable;
+uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
 uniform vec2 center;
 uniform float radius = 860.0;
-uniform vec3 lit : source_color = vec3(1.0, 0.985, 0.955);
-uniform vec3 middle : source_color = vec3(0.90, 0.935, 0.985);
-uniform vec3 shade : source_color = vec3(0.755, 0.835, 0.955);
-uniform vec3 horizon : source_color = vec3(0.80, 0.905, 0.955);
-// How far the Null has dimmed the day, from 0 to 1. The horizon matches the sky.
-uniform float gloom : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 null_horizon : source_color = vec3(0.56, 0.50, 0.68);
 varying vec2 plan;
 
 float height_at(vec2 p) {
-	return textureLod(billows, p * 0.0046 + vec2(TIME * 0.0006, 0.0), 0.0).r * 0.72
-		+ textureLod(billows, p * 0.0131 - vec2(0.0, TIME * 0.0011), 0.0).r * 0.28;
+	return textureLod(sky_forms, p * 0.0036 + vec2(TIME * 0.0005, 0.0), 1.0).r * 0.74
+		+ textureLod(sky_forms, p * 0.0091 - vec2(0.0, TIME * 0.0008), 1.0).r * 0.26;
 }
 
 void vertex() {
 	plan = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	VERTEX.y += (height_at(plan) - 0.5) * 17.0;
+	VERTEX.y += (height_at(plan) - 0.5) * 21.0;
 }
 
 void fragment() {
-	vec2 wide = plan * 0.0046 + vec2(TIME * 0.0006, 0.0);
-	vec2 fine = plan * 0.0131 - vec2(0.0, TIME * 0.0011);
-	float h = texture(billows, wide).r * 0.72 + texture(billows, fine).r * 0.28;
-	// Compare with the height towards the sun for soft, painted light.
-	float ahead = texture(billows, wide + vec2(0.018, 0.022)).r * 0.72 + texture(billows, fine + vec2(0.03, 0.036)).r * 0.28;
-	float light = 0.5 + (h - ahead) * 2.4 + (h - 0.5) * 1.5;
-	vec3 tint = mix(shade, middle, smoothstep(0.10, 0.46, light));
-	tint = mix(tint, lit, smoothstep(0.48, 0.74, light));
+	vec2 wide = plan * 0.0036 + vec2(TIME * 0.0005, 0.0);
+	vec2 fine = plan * 0.0091 - vec2(0.0, TIME * 0.0008);
+	vec2 edge = plan * 0.026 + vec2(TIME * 0.0011, 0.0);
+	float h = texture(sky_forms, wide).r * 0.66 + texture(sky_forms, fine).r * 0.24 + texture(sky_forms, edge).g * 0.10;
+	// Compare with the height towards the sun for soft, billowing light.
+	vec2 sunward = normalize(sun_way.xz + vec2(0.0001, 0.0));
+	float ahead = texture(sky_forms, wide + sunward * 0.016).r * 0.66 + texture(sky_forms, fine + sunward * 0.030).r * 0.24
+		+ texture(sky_forms, edge + sunward * 0.05).g * 0.10;
+	float light = clamp(0.44 + (h - ahead) * 3.4 + (h - 0.5) * 0.9, 0.0, 1.0);
+	vec2 way = plan - CAMERA_POSITION_WORLD.xz;
+	float side = air_side(way);
+	vec3 deep = mix(cloud_dark * 0.80, cloud_dark * 1.35 + shade_tint * 0.10, smoothstep(0.0, 0.5, light));
+	vec3 rgb = mix(deep, cloud_tint * (0.62 + 0.45 * side), smoothstep(0.38, 0.92, light));
+	// The valleys between the billows glow a little on the side of the sun.
+	rgb += glow_tint * pow(side, 6.0) * smoothstep(0.55, 0.25, h) * 0.16;
 	float away = distance(plan, center) / radius;
-	tint = mix(tint, tint * vec3(0.42, 0.36, 0.56), gloom);
-	ALBEDO = mix(tint, mix(horizon, null_horizon, gloom), smoothstep(0.12, 0.80, away));
+	ALBEDO = mix(rgb, air_horizon(way), smoothstep(0.10, 0.74, away));
 }

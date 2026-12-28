@@ -1,15 +1,17 @@
 class_name Trailworks
 extends Node3D
 
-const STONE := [Color("#909187"), Color("#a69b88"), Color("#b5a68e"), Color("#9a9d92"), Color("#a8ac9f")]
-const CAP := Color("#d2bd96")
-const WOOD := Color("#765849")
-const DARK_WOOD := Color("#534b42")
-const PALE_WOOD := Color("#a78055")
+const STONE := [Color("#878880", Surfaces.STONE), Color("#9c9280", Surfaces.STONE), Color("#aa9c86", Surfaces.STONE), Color("#8f9288", Surfaces.STONE), Color("#9da094", Surfaces.STONE)]
+const CAP := Color("#c4b08c", Surfaces.STONE)
+const WOOD := Color("#765849", Surfaces.WOOD)
+const DARK_WOOD := Color("#5b4a3c", Surfaces.WOOD)
+const PALE_WOOD := Color("#a78055", Surfaces.WOOD)
 const INK := Color("#284e46")
 const CORAL := Color("#d97958")
 const TEAL := Color("#56a795")
 const GOLD := Color("#e9b262")
+const AWNING := [Color("#3f8f86", Surfaces.CLOTH), Color("#e6ddc6", Surfaces.CLOTH)]
+const FLAME := Color("#ffc46b", Surfaces.LAMP)
 const MARKER := preload("res://scenes/trail_marker.tscn")
 const CLOTH := preload("res://shaders/bunting.gdshader")
 
@@ -102,7 +104,8 @@ func _bridge() -> void:
 			var foot := Vector3(bank * 8.60, _arch_height(bank * 8.60), side * 2.10)
 			WorldKit.block(deck, foot + Vector3.UP * 0.13, Vector3(0.64, 1.43, 0.65), STONE[1], 0.08, true)
 			WorldKit.block(deck, foot + Vector3.UP * 0.87, Vector3(0.76, 0.19, 0.77), CAP, 0.09)
-			WorldKit.block(deck, foot + Vector3.UP * 1.035, Vector3(0.27, 0.18, 0.30), TEAL, 0.057)
+			WorldKit.block(deck, foot + Vector3.UP * 1.035, Vector3(0.27, 0.18, 0.30), FLAME, 0.057)
+			Lamplight.hang(deck, foot + Vector3.UP * 1.12, 1.6, 6.0, 0.62)
 			WorldKit.block(deck, foot + Vector3.UP * 1.14, Vector3(0.35, 0.10, 0.38), DARK_WOOD, 0.035)
 
 func _arch_height(x: float) -> float:
@@ -136,10 +139,10 @@ func _plaza() -> void:
 	for strip in 8:
 		var x := (strip - 3.5) * 0.37
 		var canopy := WorldKit.block(kiosk, Vector3(x, 2.33, 0.13), Vector3(0.366, 0.115, 1.78),
-			TEAL if strip % 2 == 0 else Color("#dce4ad"), 0.048)
+			AWNING[strip % 2], 0.048)
 		canopy.rotation.x = 0.20
 		WorldKit.block(kiosk, Vector3(x, 2.075, 0.99), Vector3(0.365, 0.263, 0.075),
-			TEAL if strip % 2 == 0 else Color("#dce4ad"), 0.037)
+			AWNING[strip % 2], 0.037)
 	WorldKit.block(kiosk, Vector3(0, 1.81, 0.92), Vector3(1.71, 0.31, 0.09), INK, 0.057)
 	WorldKit.text_plate(kiosk, "TRAIL SUPPLY", Vector3(0, 1.82, 0.978), 48, 0.0037, CAP)
 	for i in 6:
@@ -155,7 +158,7 @@ func _plaza_inlay(center: Vector2) -> void:
 	for i in 18:
 		var angle := i * TAU / 18.0
 		var point := center + Vector2(cos(angle), sin(angle)) * 1.73
-		var tone := CAP if i % 3 != 0 else Color("#b39a71")
+		var tone := CAP if i % 3 != 0 else Color("#a58d68", Surfaces.STONE)
 		var stone := WorldKit.block(self, Vector3(point.x, ValleyGround.height(point.x, point.y) + 0.007, point.y),
 			Vector3(0.52, 0.055, 0.19), tone, 0.024)
 		stone.rotation.y = -angle + PI * 0.5
@@ -164,7 +167,7 @@ func _plaza_inlay(center: Vector2) -> void:
 		for side in [-1, 1]:
 			var point := center + Vector2(side * 0.23, -0.47 + i * 0.43)
 			var inlay := WorldKit.block(self, Vector3(point.x, ValleyGround.height(point.x,point.y) + 0.014,point.y),
-				Vector3(0.103, 0.037, 0.42), Color("#a88158"), 0.015)
+				Vector3(0.103, 0.037, 0.42), Color("#a88158", Surfaces.STONE), 0.015)
 			inlay.rotation.y = side * 0.87
 			inlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -233,8 +236,7 @@ func _pennant() -> ArrayMesh:
 
 func _flag_material(tint: Color) -> ShaderMaterial:
 	if not _cloth_materials.has(tint):
-		var material := ShaderMaterial.new()
-		material.shader = CLOTH
+		var material := Surfaces.finish(CLOTH)
 		material.set_shader_parameter("cloth", tint)
 		_cloth_materials[tint] = material
 	return _cloth_materials[tint]

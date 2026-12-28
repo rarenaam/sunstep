@@ -20,6 +20,7 @@ var journey := TutorialJourney.new()
 var defense := IslandDefense.new()
 var village := VillageTalk.new()
 var session := NetSession.new()
+var quality := PictureQuality.new()
 var _suns := Node3D.new()
 var _held := false
 var _omen_wait := OMEN_WAIT
@@ -51,10 +52,17 @@ func _ready() -> void:
 
 	preferences.load_settings()
 	preferences.apply(camera)
+	quality.name = "PictureQuality"
+	add_child(quality)
+	quality.setup(valley)
+	quality.changed.connect(_on_quality)
+	hud.frames.quality = quality
+	_show_picture()
 	hud.settings = preferences
 	hud.developer_tools = OS.get_cmdline_user_args().has("--parkour-dev")
 	hud.connect_world(player, progress, challenges, ExpansionLayout.tokens().size())
 	hud.settings_changed.connect(func() -> void: preferences.apply(camera))
+	hud.picture_changed.connect(_show_picture)
 	hud.settings_closed.connect(_save_settings)
 	hud.resume_pressed.connect(resume)
 	hud.quit_pressed.connect(_quit)
@@ -87,6 +95,7 @@ func _ready() -> void:
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
 	hud.show_island(journey.place)
+	_set_mood()
 	village.name = "VillageTalk"
 	village.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(village)
@@ -114,7 +123,8 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _process(delta: float) -> void:
-	valley.mood.wanted = defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
+	valley.mood.wanted = _gloom()
+	RenderingServer.global_shader_parameter_set(&"walker", player.global_position)
 	if progress.phase >= 2 or session.somebody_awakened():
 		defense.invade()
 	if _held or journey.travelling:
@@ -125,6 +135,19 @@ func _process(delta: float) -> void:
 			_ascend()
 		elif progress.phase >= 2:
 			_watch_the_east(delta)
+
+func _gloom() -> float:
+	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
+
+func _set_mood() -> void:
+	valley.mood.by_day = preferences.bright_day
+	valley.mood.arrive(journey.place, _gloom())
+
+## Everything the player chose about the picture.
+func _show_picture() -> void:
+	quality.choose(preferences.quality, preferences.fitting_quality)
+	hud.frames.turn(preferences.show_fps)
+	_set_mood()
 
 ## Tells once that Wellspring needs help, as soon as nothing else is going on.
 func _watch_the_east(delta: float) -> void:
@@ -245,9 +268,14 @@ func _begin_trial(route: ChallengeRoute) -> void:
 
 func _change_island(place: String) -> void:
 	challenges.clear()
-	valley.mood.jump_to(defense.gloom() if place == TutorialJourney.WELL else 0.0)
+	_set_mood()
 	hud.show_island(place)
 	resume()
+
+func _on_quality(level: int) -> void:
+	preferences.fitting_quality = level
+	preferences.save_settings()
+	hud.on_quality(PictureQuality.NAMES[level])
 
 func _follow_attack(stage: IslandDefense.Stage) -> void:
 	var here := defense.on_island(player.global_position)

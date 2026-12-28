@@ -1,7 +1,7 @@
 class_name TrailMarker
 extends Node3D
 
-const WOOD := Color("#725344")
+const WOOD := Color("#725344", Surfaces.WOOD)
 const CREAM := Color("#fae9bc")
 
 @export var title := "WILLOW RUN"

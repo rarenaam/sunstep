@@ -4,6 +4,7 @@ extends CanvasLayer
 signal resume_pressed
 signal quit_pressed
 signal settings_changed
+signal picture_changed
 signal settings_closed
 signal save_pressed
 signal retry_pressed
@@ -52,6 +53,7 @@ var _veil := ColorRect.new()
 var _veil_motion: Tween
 var _banner := PhaseBanner.new()
 var attack := DefensePanel.new()
+var frames := FrameCounter.new()
 
 func _ready() -> void:
 	screen.theme = GameTheme.build()
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_create_prompt()
 	_create_controls()
 	_create_lessons()
+	screen.add_child(frames)
 	screen.add_child(_banner)
 	_banner.setup(self)
 	_create_overlay()
@@ -262,7 +265,34 @@ func show_settings() -> void:
 		settings_changed.emit()
 		_sound.play())
 	_body.add_child(shake)
+	_picture_settings()
 	add_button("Back", _body, leave_settings)
+
+func _picture_settings() -> void:
+	var qualities := ["Automatic"] + PictureQuality.NAMES
+	_choice("Picture quality", func() -> String: return qualities[settings.quality + 1],
+		func() -> void: settings.quality = (settings.quality + 2) % qualities.size() - 1)
+	_choice("Light", func() -> String: return "Bright day" if settings.bright_day else "Evening",
+		func() -> void: settings.bright_day = not settings.bright_day)
+	_choice("Frames per second", func() -> String: return "Shown" if settings.show_fps else "Hidden",
+		func() -> void: settings.show_fps = not settings.show_fps)
+
+## A setting with a few values. A press moves on to the next one.
+func _choice(label: String, value: Callable, next: Callable) -> void:
+	var line := make_row(9)
+	_body.add_child(line)
+	var title := make_text(label, 17, GameTheme.MUTED)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(title)
+	var button := add_button(value.call(), line, func() -> void: pass)
+	button.custom_minimum_size = Vector2(150.0, 34.0)
+	button.pressed.connect(func() -> void:
+		next.call()
+		button.text = value.call()
+		picture_changed.emit())
+
+func on_quality(level: String) -> void:
+	_telemetry.notify("Picture quality   ·   %s" % level, GameTheme.HONEY, 4)
 
 func leave_settings() -> void:
 	settings_closed.emit()

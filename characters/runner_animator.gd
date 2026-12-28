@@ -59,6 +59,7 @@ func _show_vertex_colors() -> void:
 			var material := mesh.surface_get_material(surface) as BaseMaterial3D
 			if material != null:
 				material.vertex_color_use_as_albedo = true
+		OutfitFinish.dress(node)
 
 func mark_landing(impact: float, hard := false) -> void:
 	_hard_landing = hard

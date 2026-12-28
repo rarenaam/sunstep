@@ -1,29 +1,35 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled, shadows_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never;
+#include "res://shaders/air.gdshaderinc"
+// Banks of cloud: round shapes whose edges dissolve into wisps.
 
-uniform vec3 lit : source_color = vec3(1.0, 0.985, 0.955);
-uniform vec3 middle : source_color = vec3(0.86, 0.92, 0.98);
-uniform vec3 shade : source_color = vec3(0.69, 0.80, 0.94);
-uniform vec3 horizon : source_color = vec3(0.80, 0.905, 0.955);
-// How far the Null has dimmed the day, from 0 to 1. The horizon matches the sky.
-uniform float gloom : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 null_horizon : source_color = vec3(0.56, 0.50, 0.68);
-uniform vec3 sun = vec3(0.42, 0.74, 0.52);
+uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
 uniform float sink_level = -45.0;
 varying vec3 facing;
 varying vec3 place;
+varying vec2 seat;
 
 void vertex() {
 	facing = normalize(mat3(MODEL_MATRIX) * (NORMAL / vec3(1.0, 0.45, 1.0)));
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	seat = MODEL_MATRIX[3].xz * 0.013;
 }
 
 void fragment() {
-	float light = dot(normalize(facing), normalize(sun));
-	vec3 tint = mix(shade, middle, smoothstep(-0.45, 0.10, light));
-	tint = mix(tint, lit, smoothstep(0.22, 0.62, light));
+	vec3 outward = normalize(facing);
+	vec3 eye = normalize(CAMERA_POSITION_WORLD - place);
+	vec2 at = vec2(place.x + place.z, place.y * 1.5) * 0.0105 + seat;
+	float billow = texture(sky_forms, at + vec2(TIME * 0.0010, 0.0)).g * 0.6 + texture(sky_forms, at * 2.6 - vec2(TIME * 0.0014, 0.0)).g * 0.4;
+	float light = dot(outward, sun_way) * 0.5 + 0.5 + (billow - 0.5) * 0.55 + outward.y * 0.12;
+	vec2 way = place.xz - CAMERA_POSITION_WORLD.xz;
+	float side = air_side(way);
+	vec3 rgb = mix(cloud_dark * 1.25, cloud_dark * 1.6 + shade_tint * 0.25, smoothstep(0.15, 0.55, light));
+	rgb = mix(rgb, cloud_tint * (0.70 + 0.35 * side), smoothstep(0.50, 0.98, light));
+	float rim = 1.0 - clamp(dot(outward, eye), 0.0, 1.0);
+	rgb += glow_tint * pow(side, 5.0) * rim * rim * 0.35;
 	// Melt into the cloud sea at the foot and into the haze far away.
-	tint = mix(middle, tint, smoothstep(-1.0, 7.0, place.y - sink_level));
-	tint = mix(tint, tint * vec3(0.42, 0.36, 0.56), gloom);
-	ALBEDO = mix(tint, mix(horizon, null_horizon, gloom), smoothstep(90.0, 620.0, length(VERTEX)) * 0.85);
+	float away = length(way);
+	ALBEDO = mix(rgb, air_horizon(way), smoothstep(40.0, 420.0, away) * 0.90);
+	float solid = smoothstep(0.98, 0.42, rim + (0.5 - billow) * 0.55);
+	ALPHA = solid * smoothstep(-2.0, 6.0, place.y - sink_level) * smoothstep(8.0, 30.0, length(place - CAMERA_POSITION_WORLD));
 }

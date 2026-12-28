@@ -7,9 +7,10 @@ const MARKER := preload("res://scenes/trail_marker.tscn")
 const CREAM := Color("#e9d39f")
 const CORAL := Color("#d57c56")
 const TEAL := Color("#528d80")
-const TIMBER := Color("#b3895f")
-const DARK := Color("#664b3b")
-const PALE := Color("#cba879")
+const TIMBER := Color("#b3895f", Surfaces.WOOD)
+const DARK := Color("#664b3b", Surfaces.WOOD)
+const PALE := Color("#cba879", Surfaces.WOOD)
+const FOOT := Color("#c9b78f", Surfaces.STONE)
 
 func build() -> void:
 	position = ValleyGround.DAWN_ORIGIN
@@ -34,7 +35,7 @@ func _entry() -> void:
 	for side in [-1, 1]:
 		var post := center + Vector3(side * 1.82, 0.0, 0.0)
 		WorldKit.block(self, post + Vector3.UP * 1.45, Vector3(0.26, 2.92, 0.29), DARK, 0.064, true)
-		WorldKit.block(self, post + Vector3.UP * 0.24, Vector3(0.47, 0.52, 0.49), CREAM, 0.10)
+		WorldKit.block(self, post + Vector3.UP * 0.24, Vector3(0.47, 0.52, 0.49), FOOT, 0.10)
 		WorldKit.block(self, post + Vector3.UP * 2.96, Vector3(0.41, 0.15, 0.46), CORAL, 0.059)
 	WorldKit.block(self, center + Vector3.UP * 2.63, Vector3(3.92, 0.57, 0.39), DARK, 0.10)
 	WorldKit.block(self, center + Vector3(0.0, 2.65, 0.227), Vector3(3.53, 0.41, 0.08), TEAL, 0.07)
@@ -58,7 +59,7 @@ func _hops() -> void:
 		var step := PLATFORM.instantiate() as PracticePlatform
 		step.position = Vector3(marker.x, _ground(marker.x, marker.y) - 0.08, marker.y)
 		step.dimensions = Vector3(marker.w, marker.z + 0.08, marker.w - 0.08)
-		step.cap_color = CREAM.lerp(Color("#ece3bc"), i * 0.10)
+		step.cap_color = FOOT.lerp(Color("#d9d0aa", Surfaces.STONE), i * 0.10)
 		step.marker_color = CORAL
 		add_child(step)
 
@@ -66,7 +67,7 @@ func _hops() -> void:
 		var x := -14.66 - i * 0.17
 		var z := -5.5 - i * 2.5
 		var curb := WorldKit.block(self, Vector3(x, _ground(x, z) + 0.12, z),
-			Vector3(1.02, 0.35, 0.82), [CREAM, PALE, CREAM, TIMBER][i], 0.14, true)
+			Vector3(1.02, 0.35, 0.82), [FOOT, PALE, FOOT, TIMBER][i], 0.14, true)
 		curb.rotation.y = 0.15 * i
 
 func _slide_lane() -> void:
@@ -89,7 +90,7 @@ func _slide_lane() -> void:
 		var post := Vector3(1.82 * side, 0.0, 0.0)
 		WorldKit.block(gate, post + Vector3.UP * 0.70, Vector3(0.24, 1.58, 2.68), DARK, 0.082, true)
 		for z in [-1.22, 1.22]:
-			WorldKit.block(gate, post + Vector3(0, 0.19, z), Vector3(0.43, 0.42, 0.51), CREAM, 0.101)
+			WorldKit.block(gate, post + Vector3(0, 0.19, z), Vector3(0.43, 0.42, 0.51), FOOT, 0.101)
 	WorldKit.block(gate, Vector3(0, 1.165, 0), Vector3(3.71, 0.37, 2.65), TEAL, 0.08, true)
 	for slat in 7:
 		var z := -1.18 + slat * 0.39

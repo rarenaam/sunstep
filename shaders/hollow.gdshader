@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
+#include "res://shaders/air.gdshaderinc"
 // Everything that comes out of the Null: near-black plates, violet light in the
 // seams and a pale rim that keeps the shape readable against dark ground.
 
@@ -18,6 +19,7 @@ uniform vec3 null_core : source_color = vec3(0.98, 0.80, 1.0);
 varying vec3 body;
 varying float light;
 varying float eye;
+varying vec3 place;
 
 float grain(vec3 p) {
 	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -39,6 +41,7 @@ void vertex() {
 	float loose = smoothstep(0.25, 1.1, VERTEX.z) * sway;
 	VERTEX.x += sin(TIME * 3.4 + VERTEX.z * 4.0) * 0.12 * loose;
 	VERTEX.y += cos(TIME * 2.6 + VERTEX.z * 3.0) * 0.09 * loose;
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (scrap) {
 		VERTEX *= smoothstep(1.0, 3.0, length((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz));
 	}
@@ -66,8 +69,11 @@ void fragment() {
 		glow = mix(glow, vec3(0.01, 0.0, 0.02), slit * iris);
 		tint = mix(tint, vec3(0.0), iris);
 	}
-	ALBEDO = tint;
-	EMISSION = mix(glow, vec3(1.0, 0.94, 1.0), flash);
-	ROUGHNESS = mix(0.55, 0.12, gloss);
+	// Chitin with fine scratches. Bright seams bleed into the damp air.
+	float worn = mist(body * vec3(17.0, 9.0, 17.0));
+	ALBEDO = tint * (0.7 + 0.6 * worn);
+	EMISSION = mix(glow * (1.0 + 0.6 * glow), vec3(1.6, 1.45, 1.6), flash);
+	ROUGHNESS = mix(0.42 + 0.30 * worn, 0.10 + 0.12 * worn, gloss);
+	FOG = air_haze(place, CAMERA_POSITION_WORLD);
 	SPECULAR = 0.5;
 }

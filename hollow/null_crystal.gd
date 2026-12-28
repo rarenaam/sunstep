@@ -12,6 +12,7 @@ var _body := MeshInstance3D.new()
 var _smoke := MeshInstance3D.new()
 var _finish := HollowForge.finish(1.3, 0.8)
 var _haze := ShaderMaterial.new()
+var _light: Lamplight
 var _growth := 0.0
 var _speed := 0.0
 var _pulse := 0.0
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_smoke.extra_cull_margin = 2.0
 	_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_smoke)
+	_light = Lamplight.hang(self, Vector3.UP * 1.3, 2.0, 7.0, 0.8, Color("#8f4dff"))
+	_light.by_day = true
 	_show()
 
 func grow() -> void:
@@ -65,6 +68,8 @@ func _show() -> void:
 	_body.scale = Vector3(0.6 + _growth * 0.4, maxf(0.02, _growth), 0.6 + _growth * 0.4)
 	_finish.set_shader_parameter("heat", 0.75 + _pulse * 1.6)
 	_haze.set_shader_parameter("strength", clampf(_growth, 0.0, 1.0))
+	_light.strength = 2.0 * _growth + 2.5 * _pulse
+	_light.burn(1.0)
 
 static func _forge() -> ArrayMesh:
 	var surface := HollowForge.begin()

@@ -16,12 +16,10 @@ const SPRINGS := {"islet_a": 2.3, "anchor": 2.5, "islet_e": 2.6, "islet_h": 0.4,
 
 ## Where water lands in the clouds, for the mist around it.
 var landings := PackedVector3Array()
-var _water := ShaderMaterial.new()
-var _fall := ShaderMaterial.new()
+var _water := Surfaces.finish(WATER)
+var _fall := Surfaces.finish(FALL)
 
 func build(wellspring: EssenceLand) -> void:
-	_water.shader = WATER
-	_fall.shader = FALL
 	var brook: Array[Vector3] = []
 	var z := ValleyGround.BROOK_HEAD - 0.6
 	while ValleyGround.edge_margin(Vector2(ValleyGround.river_center(z), z)) > 0.0:
@@ -183,27 +181,9 @@ func _display(surface: SurfaceTool, title: String) -> void:
 	add_child(display)
 
 func _mist(at: Vector3) -> void:
-	var glow := Gradient.new()
-	glow.set_color(0, Color(1, 1, 1, 0.5))
-	glow.set_color(1, Color(1, 1, 1, 0.0))
-	var stamp := GradientTexture2D.new()
-	stamp.gradient = glow
-	stamp.fill = GradientTexture2D.FILL_RADIAL
-	stamp.fill_from = Vector2(0.5, 0.5)
-	stamp.fill_to = Vector2(0.98, 0.5)
-	stamp.width = 32
-	stamp.height = 32
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = stamp
-	material.albedo_color = Color("#eafaff")
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.billboard_keep_scale = true
-	material.vertex_color_use_as_albedo = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2.6, 2.6)
-	quad.material = material
+	quad.size = Vector2(3.4, 3.4)
+	quad.material = Surfaces.finish(preload("res://shaders/mist.gdshader"))
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])

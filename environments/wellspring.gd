@@ -9,9 +9,9 @@ const ARRIVAL := Vector2(144.4, 42.8)
 const BASIN := 2.15
 const TERRACE := 4.6
 const DECK := 0.50
-const PALE := [Color("#d9d5c9"), Color("#c8c5bb"), Color("#e4e0d3"), Color("#bfbdb4")]
-const MOSS := Color("#8ea86c")
-const LIVING := Color("#7fe0ff")
+const PALE := [Color("#c6c1b3", Surfaces.STONE), Color("#b4b0a5", Surfaces.STONE), Color("#d2ccbc", Surfaces.STONE), Color("#a9a69c", Surfaces.STONE)]
+const MOSS := Color("#7f9a58", Surfaces.MOSS)
+const LIVING := Color(0.62, 1.10, 1.32)
 const DULL := Color("#4b4260")
 ## Direction seen from the well in degrees, distance from it, and the height of
 ## the top above the ground. The last one hangs in the air beyond the edge.
@@ -30,10 +30,11 @@ var _surge := 0.0
 var _clock := 0.0
 var _heart := MeshInstance3D.new()
 var _heart_light := StandardMaterial3D.new()
+var _light: Lamplight
 var _water := ShaderMaterial.new()
 var _beam := ShaderMaterial.new()
 var _gauge: Array[StandardMaterial3D] = []
-var _debris := ShaderMaterial.new()
+var _debris := Surfaces.finish(preload("res://shaders/debris.gdshader"))
 var _thorns := MultiMesh.new()
 var _thorn_places: Array[Transform3D] = []
 var _random := RandomNumberGenerator.new()
@@ -48,11 +49,7 @@ func build() -> void:
 		crystal.rotation.y = i * 1.3
 		add_child(crystal)
 		crystals.append(crystal)
-	WorldKit.bake_blocks(self)
-	for node in get_children():
-		if node.name.begins_with("Scenery_"):
-			(node as MeshInstance3D).material_override = land.stone
-			(node as MeshInstance3D).visibility_range_end = 150.0
+	WorldKit.bake_blocks(self, land.stone)
 	_heart_of_the_well()
 	_loose_rock()
 	_grow_thorns()
@@ -134,6 +131,8 @@ func _show_life() -> void:
 	var strength := clampf(life * 1.25 + _surge * 0.5, 0.0, 1.0)
 	_heart_light.albedo_color = DULL.lerp(LIVING, strength).lerp(Color.WHITE, _surge * 0.6)
 	_heart.scale = Vector3.ONE * (0.55 + life * 0.45 + _surge * 0.25)
+	_light.strength = 0.25 + 2.95 * life + 4.0 * _surge
+	_light.burn(1.0)
 	for i in _gauge.size():
 		_gauge[i].albedo_color = DULL.lerp(LIVING, clampf(life * 4.0 - i, 0.0, 1.0))
 
@@ -210,15 +209,36 @@ func _basin() -> void:
 	target.position = center + Vector3.UP * 1.1
 	add_child(target)
 
+## One slab, with a dark joint around it.
 func _paver(surface: SurfaceTool, low: Vector2, high: Vector2, from: float, to: float, tint: Color) -> void:
-	var a := Vector3(cos(from) * low.x, low.y, sin(from) * low.x)
-	var b := Vector3(cos(to) * low.x, low.y, sin(to) * low.x)
-	var c := Vector3(cos(to) * high.x, high.y, sin(to) * high.x)
-	var d := Vector3(cos(from) * high.x, high.y, sin(from) * high.x)
+	const JOINT := 0.045
+	var middle := (from + to) * 0.5
+	var out := Vector3(cos(middle), 0.0, sin(middle))
+	var along := Vector3(-out.z, 0.0, out.x)
+	var shift := Vector2(_random.randf(), _random.randf()) * 4.0
+	var rings := []
+	for inset: float in [0.0, JOINT]:
+		var a := low.lerp(high, inset / low.distance_to(high))
+		var b := high.lerp(low, inset / low.distance_to(high))
+		var ring := []
+		for corner: Array in [[a, from, 1.0], [a, to, -1.0], [b, to, -1.0], [b, from, 1.0]]:
+			var place: Vector2 = corner[0]
+			var turn: float = corner[1] + corner[2] * inset / place.x
+			ring.append(Vector3(cos(turn) * place.x, place.y, sin(turn) * place.x))
+		rings.append(ring)
+	var joint := Color(tint.darkened(0.55), tint.a)
 	surface.set_smooth_group(-1)
-	for corner: Vector3 in [a, b, c, a, c, d]:
-		surface.set_color(tint)
-		surface.add_vertex(corner)
+	surface.set_uv2(Vector2.ZERO)
+	var faces := [[rings[1][0], rings[1][1], rings[1][2], rings[1][3], tint, tint]]
+	for i in 4:
+		var next := (i + 1) % 4
+		faces.append([rings[0][i], rings[0][next], rings[1][next], rings[1][i], joint, tint])
+	for face: Array in faces:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			var corner: Vector3 = face[k]
+			surface.set_color(face[4] if k < 2 else face[5])
+			surface.set_uv(Vector2(corner.dot(along), corner.dot(out)) + shift)
+			surface.add_vertex(corner)
 
 func _heart_of_the_well() -> void:
 	_heart_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -229,6 +249,8 @@ func _heart_of_the_well() -> void:
 	_heart.position = Vector3(WELL.x, _heart_height(), WELL.y)
 	gem.free()
 	add_child(_heart)
+	_light = Lamplight.hang(self, _heart.position, 3.2, 15.0, 1.1, Color("#4fb8ff"))
+	_light.by_day = true
 	_beam.shader = preload("res://shaders/essence_beam.gdshader")
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(3.4, 46.0)
@@ -313,7 +335,7 @@ func _stack(root: Node3D, top: Vector3, footprint: Vector2, yaw := 0.0) -> void:
 	shape.size = Vector3(footprint.x, top.y + 0.8, footprint.y)
 	WorldKit.collider(root, shape, top + Vector3.DOWN * shape.size.y * 0.5).rotation.y = yaw
 	var side := Basis(Vector3.UP, yaw) * Vector3(footprint.x * 0.27, 0.0, footprint.y * -0.24)
-	WorldKit.block(root, top + side + Vector3.DOWN * 0.015, Vector3(footprint.x * 0.42, 0.06, footprint.y * 0.40), MOSS, 0.025).rotation.y = yaw + 0.2
+	WorldKit.moss(root, top + side, Vector2(footprint.x * 0.56, footprint.y * 0.50)).rotation.y = yaw + 0.2
 
 ## A straight piece of column. Its upper side runs from one point to the other.
 func _ramp(root: Node3D, from: Vector3, to: Vector3) -> void:
@@ -324,10 +346,10 @@ func _ramp(root: Node3D, from: Vector3, to: Vector3) -> void:
 ## A loose piece of the island that still hangs in the air.
 func _drifter(root: Node3D, top: Vector3, footprint: Vector2, yaw: float) -> void:
 	WorldKit.block(root, top + Vector3.DOWN * 0.28, Vector3(footprint.x, 0.56, footprint.y), _tone(), 0.09, true).rotation.y = yaw
-	WorldKit.block(root, top + Vector3(-0.2, -0.02, 0.2), Vector3(footprint.x * 0.6, 0.07, footprint.y * 0.55), MOSS, 0.03).rotation.y = yaw + 0.3
+	WorldKit.moss(root, top + Vector3(-0.2, 0.0, 0.2), Vector2(footprint.x * 0.76, footprint.y * 0.70)).rotation.y = yaw + 0.3
 	for i in 5:
 		var spot := Vector3((i % 2 - 0.5) * footprint.x * 0.45, -0.72 - (i / 2) * 0.42, ((i / 2) % 2 - 0.5) * footprint.y * 0.36)
-		var rubble := WorldKit.block(root, top + spot, Vector3(footprint.x * (0.58 - i * 0.07), 0.66, footprint.y * (0.54 - i * 0.06)), Color("#8a849a").lightened(0.04 * i), 0.10)
+		var rubble := WorldKit.block(root, top + spot, Vector3(footprint.x * (0.58 - i * 0.07), 0.66, footprint.y * (0.54 - i * 0.06)), Color("#837b8a", Surfaces.STONE).lightened(0.04 * i), 0.10)
 		rubble.rotation = Vector3(i * 0.4, i * 1.1, i * 0.3)
 
 # --- What the Hollow do to it ---
@@ -352,7 +374,6 @@ func _loose_rock() -> void:
 				surface.set_color((Color("#7fa556") if point.x < 2 else Color("#8a7f92")).srgb_to_linear())
 				surface.add_vertex(corner.call(point.x, point.y))
 	surface.generate_normals()
-	_debris.shader = preload("res://shaders/debris.gdshader")
 	_debris.set_shader_parameter("well", WELL)
 	surface.set_material(_debris)
 	var batch := MultiMesh.new()

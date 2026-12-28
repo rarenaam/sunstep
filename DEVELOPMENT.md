@@ -52,6 +52,19 @@ Quick tunnels are meant for trying things out: Cloudflare gives no guarantee and
 8. Added seven sounds, `tools/hollow_test.gd` with a runner that defends the island from start to finish, and a shared defence in the online suite.
 9. The page for joining now says where the code comes from, after a player filled in a name there.
 
+## 0.7
+
+1. Gave the whole game one new look: cartoon shapes with real materials, evening light and depth. The models, the islands and the movement are the ones of 0.6. A check compares all 527 collision shapes.
+2. Drew the textures with a script, `tools/make_textures.py`: six kinds of ground and ten surfaces for built things, each with color, relief and roughness, and sheets for leaves, clouds and water.
+3. Wrote shaders for the ground, everything built, leaves, grass, clothes, clouds, mist, lamp glow and dust, and rewrote those for the sky, the cloud sea, water and waterfalls. They share light and haze through global uniforms in `shaders/air.gdshaderinc`.
+4. Added moods. One resource holds the light, the sky, the air and the color grading of a place, and any two can be blended. The Null uses that to take over Wellspring.
+5. Replaced the crowns with leafy ones, gave trunks bark, and grew grass and flowers that bend for the wind and the runner. Trees have a light version for a distance and one for their shadow, and grass shares a few meshes over all islands.
+6. Lit lanterns, windows, bridges, the well, the rift and the crystals.
+7. Added picture quality with an automatic mode, bright day and a frame counter to the settings.
+8. Added `tools/look_test.gd`.
+
+The renderer is still Compatibility, because it runs on nearly every computer. It has no reflections of things next to each other, no light that bounces and no shafts of light. Wet stones and water reflect the sky, the sun and the lamps. Three shaders of the old look, `foliage`, `living_stone` and `ridge`, are no longer used.
+
 ## Next update
 
 Phases V to VII have no steps yet, and the Astral Form and the Sanctum are still to come. The balance of the attack comes from simulated runners and needs people who play it, alone and in groups. A broader control and level-design playtest and feedback from the three trials are still open.

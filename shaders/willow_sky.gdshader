@@ -1,51 +1,71 @@
 shader_type sky;
+#include "res://shaders/air.gdshaderinc"
+// One sky for every mood: a gradient, a warm band where the sun is, and two
+// decks of clouds that catch its light.
 
-uniform vec3 zenith : source_color = vec3(0.15, 0.49, 0.80);
-uniform vec3 horizon : source_color = vec3(0.80, 0.905, 0.955);
-uniform vec3 cloud_tint : source_color = vec3(1.0, 0.99, 0.965);
-// How far the Null has dimmed the day, from 0 to 1.
-uniform float gloom : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 null_zenith : source_color = vec3(0.20, 0.17, 0.32);
-uniform vec3 null_horizon : source_color = vec3(0.56, 0.50, 0.68);
+uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
+uniform vec3 zenith : source_color = vec3(0.2, 0.2, 0.42);
+uniform vec3 middle : source_color = vec3(0.5, 0.4, 0.6);
+uniform vec3 cloud_lit : source_color = vec3(1.0, 0.7, 0.6);
+uniform vec3 cloud_shade : source_color = vec3(0.42, 0.37, 0.52);
+uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
+uniform float storm : hint_range(0.0, 1.0) = 0.0;
+uniform float sky_strength = 1.5;
 uniform vec3 null_vein : source_color = vec3(0.70, 0.36, 0.98);
 
-float seed(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+float mass_at(vec2 at, float level) {
+	vec3 big = textureLod(sky_forms, at, level).rgb;
+	float small = textureLod(sky_forms, at * 2.7 + 0.31, level + 1.2).g;
+	return big.r * 0.82 + small * 0.18;
 }
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(seed(i), seed(i + vec2(1,0)), f.x),
-		mix(seed(i + vec2(0,1)), seed(i + vec2(1)), f.x), f.y);
-}
+
 void sky() {
-	float elevation = max(0.0, EYEDIR.y);
-	vec3 rgb = mix(horizon, zenith, smoothstep(0.0, 0.42, elevation));
-	vec2 plane = EYEDIR.xz / (0.25 + elevation) * vec2(2.6, 3.9) + vec2(2.7, 5.0);
-	float shape = noise2(plane) * 0.66 + noise2(plane * 2.13) * 0.23
-		+ noise2(plane * 4.04) * 0.11;
-	float clouds = smoothstep(0.59, 0.718, shape) * smoothstep(0.010, 0.16, elevation);
-	float lighting = smoothstep(0.50, 0.68, shape + noise2(plane + vec2(0.12, -0.3)) * 0.11);
-	vec3 cloud = mix(vec3(0.78, 0.88, 0.94), cloud_tint, lighting);
-	rgb = mix(rgb, cloud, clouds * 0.78);
-	if (LIGHT0_ENABLED) {
-		float sun = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
-		rgb += vec3(0.24, 0.14, 0.04) * pow(sun, 10.0);
-		rgb = mix(rgb, vec3(1.0, 0.94, 0.76), smoothstep(0.9990, 0.99955, sun));
+	float up = max(EYEDIR.y, 0.0);
+	float toward = max(dot(EYEDIR, sun_way), 0.0);
+	float side = air_side(EYEDIR.xz);
+	vec3 rgb = mix(air_horizon(EYEDIR.xz), middle * sky_strength, smoothstep(0.02, 0.24 + 0.16 * side, up));
+	rgb = mix(rgb, zenith * sky_strength, smoothstep(0.16, 0.75, up));
+	rgb += glow_tint * (pow(toward, 6.0) * 0.16 + pow(toward, 48.0) * 0.32);
+	if (!AT_CUBEMAP_PASS) {
+		rgb += sun_tint * (smoothstep(0.99930, 0.99975, toward) * 5.0 + pow(toward, 900.0) * 1.4);
 	}
-	if (gloom > 0.001) {
-		// Clouds that turn around one point high above, with light in their seams.
-		vec2 flat_eye = EYEDIR.xz / (0.35 + elevation);
-		float away = length(flat_eye);
-		float turn = away * 1.5 - TIME * 0.035;
-		vec2 swirl = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * flat_eye;
-		float mass = noise2(swirl * 2.1) * 0.62 + noise2(swirl * 4.6 + 3.0) * 0.27 + noise2(swirl * 9.7) * 0.11;
-		vec3 dark = mix(null_horizon, null_zenith, smoothstep(0.0, 0.5, elevation));
-		dark = mix(dark, null_horizon * 1.08, smoothstep(0.46, 0.72, mass) * 0.55);
-		float seam = 1.0 - smoothstep(0.0, 0.055, abs(mass - 0.47));
-		dark += null_vein * seam * smoothstep(0.10, 0.42, elevation) * seam * 0.30;
-		rgb = mix(rgb, dark, gloom);
+
+	// Thin wisps, high up.
+	float level = clamp(log2(1.0 / (up + 0.10)) - 1.0, 0.0, 4.0);
+	vec2 far_plane = EYEDIR.xz / (up + 0.22);
+	float wisps = textureLod(sky_forms, far_plane * vec2(0.10, 0.17) + vec2(air_time * 0.00035, 0.2), level).b;
+	wisps = smoothstep(0.50, 0.95, wisps) * smoothstep(0.05, 0.30, up) * 0.30;
+	rgb = mix(rgb, mix(cloud_shade, cloud_lit, 0.35 + 0.55 * side) * sky_strength, wisps);
+
+	// The main deck. It passes overhead and runs together at the horizon.
+	vec2 plane = EYEDIR.xz / (up + 0.16) * 0.098;
+	vec2 sunward = normalize(sun_way.xz + vec2(0.0001, 0.0)) * 0.018;
+	if (storm > 0.0) {
+		// The deck turns around a point straight above.
+		float away = length(EYEDIR.xz) / (0.35 + up);
+		float turn = storm * (away * 0.95 - air_time * 0.030);
+		mat2 spin = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
+		plane = spin * plane;
+		sunward = spin * sunward;
+	}
+	plane += vec2(air_time * 0.0009, air_time * 0.0004) + 0.17;
+	float mass = mass_at(plane, level);
+	float ahead = mass_at(plane + sunward, level + 0.5);
+	float edge = mix(0.72, 0.28, cloud_cover);
+	float dense = smoothstep(edge, edge + 0.19, mass) * smoothstep(0.015, 0.13, up);
+	// The rim on the side of the sun burns, the belly stays in the shade.
+	float rim = clamp((mass - ahead) * 7.0, 0.0, 1.0);
+	float thin = 1.0 - smoothstep(edge + 0.02, edge + 0.20, mass);
+	float low = 1.0 - smoothstep(0.05, 0.55, up);
+	float light = clamp(rim * (0.35 + 0.65 * side) + thin * (0.25 + 0.55 * side) * (0.4 + 0.6 * low), 0.0, 1.0);
+	vec3 cloud = mix(cloud_shade * (0.80 + 0.34 * mass), cloud_lit, light) * sky_strength;
+	cloud += glow_tint * pow(toward, 7.0) * (thin * 0.6 + rim * 0.35);
+	cloud = mix(air_horizon(EYEDIR.xz), cloud, smoothstep(0.0, 0.17, up));
+	rgb = mix(rgb, cloud, dense * 0.93);
+
+	if (storm > 0.0) {
+		float seam = 1.0 - smoothstep(0.0, 0.05, abs(mass - ahead * 0.3 - 0.37));
+		rgb += null_vein * seam * seam * smoothstep(0.10, 0.42, up) * storm * 0.30;
 	}
 	COLOR = rgb;
 }

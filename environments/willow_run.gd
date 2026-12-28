@@ -13,6 +13,7 @@ var residents: Array[TrailNPC] = []
 var old_route := OldRoute.new()
 var wellspring := Wellspring.new()
 var mood := SkyMood.new()
+var meadow := Meadow.new()
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
@@ -59,13 +60,17 @@ func _ready() -> void:
 	add_child(vegetation)
 	vegetation.build(wellspring.land)
 
+	meadow.name = "Meadow"
+	add_child(meadow)
+	meadow.build(wellspring.land)
+
 	var clouds := Cloudscape.new()
 	clouds.name = "Clouds"
 	add_child(clouds)
 	clouds.build(brook.landings)
 	mood.name = "Mood"
 	add_child(mood)
-	mood.setup(($WorldEnvironment as WorldEnvironment).environment, $AfternoonSun as DirectionalLight3D, clouds)
+	mood.setup(($WorldEnvironment as WorldEnvironment).environment, $Sun as DirectionalLight3D)
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()
@@ -77,9 +82,7 @@ func resident(speaker: String) -> TrailNPC:
 	return null
 
 func _place_npcs() -> void:
-	# Marcus teaches at Trail School on Dawn Isle. The others stay in the village.
-	var places := [ExpansionLayout.school(Vector2(-7.1, 2.6)), ExpansionLayout.ground(Vector2(0.38, 6.59)),
-		ExpansionLayout.ground(Vector2(3.44, 1.3))]
+	var places := ExpansionLayout.stations()
 	var turns := [0.55, 0.38, -0.37]
 	for i in NPCS.size():
 		var npc := STATION_SCENE.instantiate() as TrailNPC
