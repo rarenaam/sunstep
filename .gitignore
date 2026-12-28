@@ -5,6 +5,8 @@
 *.exe
 *.pck
 *.zip
+# The finished game for friends does belong here
+!/download/Sunskip-Windows.zip
 # Anything about your own server stays on your own computer
 settings.cfg
 server*.txt
