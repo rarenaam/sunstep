@@ -5,8 +5,9 @@
 *.exe
 *.pck
 *.zip
-# The finished game for friends does belong here
+# The two downloads do belong here
 !/download/Sunskip-Windows.zip
+!/download/Sunskip-Godot-project.zip
 # Anything about your own server stays on your own computer
 settings.cfg
 server*.txt
