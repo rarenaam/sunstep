@@ -1,0 +1,125 @@
+{
+  "name": "Beyond initiation",
+  "layers": [
+    {
+      "id": "rituals.summon",
+      "delay": 0,
+      "pos": [
+        0,
+        0,
+        0.48
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "7738fb",
+        "secondary": "d782ff",
+        "accent": "ffffff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 6,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 1231,
+        "loop": true
+      }
+    },
+    {
+      "id": "rifts.rift",
+      "delay": 1.09,
+      "pos": [
+        0,
+        0.41,
+        -0.92
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "a33fff",
+        "secondary": "ff6afb",
+        "accent": "fff3ff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 4.91,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 41,
+        "loop": true
+      }
+    },
+    {
+      "id": "arcane.nova",
+      "delay": 3.61,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "813cff",
+        "secondary": "e565ff",
+        "accent": "fff3ff",
+        "emission": 0.61,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 0.68,
+        "duration": 2.25,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 772,
+        "loop": false
+      }
+    }
+  ]
+}

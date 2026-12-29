@@ -48,20 +48,24 @@ class Spot:
 		return rift + toward * 1.25 + Vector2(toward.y, -toward.x) * 1.35
 
 static func has(id: String) -> bool:
-	return ISLANDS.has(id) or id == Drift.ID
+	return ISLANDS.has(id) or id in [Drift.ID, HomeLayout.ID]
 
 static func title(id: String) -> String:
 	if id == Drift.ID:
 		return Drift.TITLE
+	if id == HomeLayout.ID:
+		return HomeLayout.TITLE
 	return ISLANDS[id].name if ISLANDS.has(id) else ""
 
 ## Reached through a rift of its own, not through Tharser's.
 static func has_own_door(id: String) -> bool:
-	return id == Drift.ID or ISLANDS.has(id) and ISLANDS[id].get("own_door", false)
+	return id in [Drift.ID, HomeLayout.ID] or ISLANDS.has(id) and ISLANDS[id].get("own_door", false)
 
 static func spot(id: String, number := 0) -> Spot:
 	if id == Drift.ID:
 		return Drift.spots[number]
+	if id == HomeLayout.ID:
+		return HomeLayout.spot()
 	var entry: Array = ISLANDS[id].spots[number]
 	var found := Spot.new()
 	found.island = id
@@ -73,6 +77,8 @@ static func spot(id: String, number := 0) -> Spot:
 	return found
 
 static func count(id: String) -> int:
+	if id == HomeLayout.ID:
+		return 1
 	return Drift.spots.size() if id == Drift.ID else ISLANDS[id].spots.size()
 
 static func nearest(id: String, at: Vector3) -> Spot:

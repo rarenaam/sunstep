@@ -88,6 +88,9 @@ func _test_first_sign() -> void:
 	await _wait(3)
 
 func _test_way_there() -> void:
+	# Tharser only takes somebody there who can do something about it.
+	_progress.magic.restore({"rift_open": true, "arrived": true, "met": true, "awakened": true, "explained": true})
+	_progress.chronicle.tell("pieces")
 	await _speak_to(_game.journey.guide.target)
 	_check("Wellspring" in _said(), "Tharser says what happened to Wellspring")
 	await _answer("What do they want?")

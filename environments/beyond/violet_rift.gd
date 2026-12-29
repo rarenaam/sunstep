@@ -12,6 +12,8 @@ const TONE := Color("#a24dff")
 const MIDDLE := 1.62
 const SIZE := Vector2(2.75, 3.6)
 const OPENING := 2.6
+## Of the rift in the Arcane library, so that it fits inside the stones.
+const FILL := 1.3
 
 var target: InteractionTarget
 var watcher: Node3D
@@ -29,6 +31,7 @@ var _hum := AudioStreamPlayer3D.new()
 var _bang := AudioStreamPlayer3D.new()
 var _motion: Tween
 var _open := 0.0
+var _breach: Node3D
 
 func setup(title: String, prompt: String, forge: BeyondForge) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -40,6 +43,8 @@ func setup(title: String, prompt: String, forge: BeyondForge) -> void:
 	_sheet.position.y = MIDDLE
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sheet)
+	_breach = ArcaneShow.borrow("rift_beyond", self)
+	_sheet.visible = _breach == null
 	_wheel.position.y = MIDDLE
 	add_child(_wheel)
 	var stones := MeshInstance3D.new()
@@ -124,6 +129,7 @@ func unfold() -> void:
 	_motion.tween_callback(func() -> void:
 		_spark.restart()
 		_spark.emitting = true
+		ArcaneShow.play("rift_opening", global_position, FILL, global_basis.x)
 		surge())
 	_motion.tween_method(_set_open, 0.16, 1.0, OPENING * 0.58).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_motion.tween_callback(func() -> void:
@@ -148,10 +154,14 @@ func _set_open(value: float) -> void:
 	_open = value
 	_finish.set_shader_parameter("open", clampf(value, 0.0, 1.25))
 	_wheel.scale = Vector3.ONE * maxf(0.001, value)
+	if _breach != null:
+		# A slit at first, that is pulled open.
+		_breach.scale = Vector3(maxf(0.001, value), maxf(0.001, minf(1.0, value * 2.4) if value < 1.0 else value), maxf(0.001, value)) * FILL
 	_light.light_energy = _light.strength * value
 
 func _set_power(value: float) -> void:
 	_finish.set_shader_parameter("power", value)
+	ArcaneShow.shine(_breach, minf(value, 2.2))
 	_light.light_energy = _light.strength * value * _open
 
 func _process(delta: float) -> void:

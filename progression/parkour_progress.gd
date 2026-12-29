@@ -66,6 +66,8 @@ var visited: Dictionary = {}
 var hints: Dictionary = {}
 ## Magic has its own levels. Only the save is shared.
 var magic := MagicMastery.new()
+## The story so far. See Chronicle.
+var chronicle := Chronicle.new()
 
 var _player: SunskipRunner
 var _path := ""
@@ -91,6 +93,7 @@ func configure(player: SunskipRunner, save_file := DEFAULT_SAVE) -> void:
 	_last_position = player.global_position
 	_load()
 	magic.changed.connect(_schedule_save)
+	chronicle.changed.connect(_schedule_save)
 	_player.jumped.connect(_on_jump)
 	_player.touched_down.connect(_on_touchdown)
 	_player.slide_started.connect(_on_slide_start)
@@ -136,6 +139,7 @@ func has_skill(id: String) -> bool:
 func set_developer_mode(enabled: bool) -> void:
 	developer_unlock = enabled
 	magic.practice = enabled
+	chronicle.practice = enabled
 	clear_combo()
 	_on_reposition()
 
@@ -166,7 +170,7 @@ func meet_guide() -> void:
 	_schedule_save()
 
 func visit(island: String) -> void:
-	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island == Drift.ID:
+	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island in [Drift.ID, HomeLayout.ID]:
 		return
 	visited[island] = true
 	_schedule_save()
@@ -524,7 +528,7 @@ func _snapshot() -> Dictionary:
 		"missions": {"level": mission_level, "done": missions_done, "stars": mission_stars,
 			"unfinished": unfinished.keys().map(func(level: int) -> Array: return [level] + unfinished[level])},
 		"defended": defended, "visited": visited.keys(), "hints": hints.keys(),
-		"magic": magic.snapshot()
+		"magic": magic.snapshot(), "chronicle": chronicle.snapshot()
 	}
 
 func _write_state() -> bool:
@@ -607,6 +611,7 @@ func _apply_state(state: Dictionary) -> void:
 				hints[id] = true
 
 	magic.restore(_dictionary(state.get("magic")))
+	chronicle.restore(_dictionary(state.get("chronicle")), missions_done)
 
 	_records.clear()
 	var saved_trials := _dictionary(state.get("records"))
@@ -629,6 +634,14 @@ func _apply_state(state: Dictionary) -> void:
 	_update_unlocks(false)
 	if not state.has("hints") and _has_history():
 		_skip_basics()
+
+## Nothing has happened yet: the story still has to begin.
+func is_fresh() -> bool:
+	return not developer_unlock and not chronicle.has("home") and not _has_history()
+
+## Whoever has awakened magic can face the Hollow. So can whoever already did.
+func can_fight() -> bool:
+	return developer_unlock or magic.awakened or defended > 0 or missions_done > 0 or mission_level > 1 or not unfinished.is_empty()
 
 func _has_history() -> bool:
 	return met_guide or not collected.is_empty() or not lessons.is_empty() or _stats.mastery.level > 1 or _stats.speed.level > 1

@@ -11,11 +11,22 @@ const TRAINING := {
 	4: "Hold Space while you fall, and the air holds you back. I cannot teach you that. I would like to know how it feels, though."
 }
 
+## What Owen still remembers, in this order. For each: how many pieces have to
+## be home, a moment that counts as well, and his words.
+const MEMORIES := {
+	"owen_birds": [1, "", "The morning before it happened, the birds left. All of them at once, to the north, against the wind.\n\nI thought: it is going to snow. That is what I thought. Snow."],
+	"owen_crack": [3, "", "Land breaks like bread. Crumbs, corners, never where you expect it.\n\nOurs broke in one line. Straight as the seam in this awning. I stood right next to it."],
+	"owen_north": [5, "wellspring", "Everybody says that the Hollow came and that the ground went. I was there.\n\nFirst there was a light in the north. Then the ground went. The Hollow came after that. In that order."],
+	"owen_lights": [8, "herald", "That night your kind came to help us. Blue lights, a whole row of them, coming down. I counted them. I am a merchant, I count things.\n\nWhen they left I counted again. It was not the same number."],
+	"owen_back": [12, "", "Somebody stood at the gate in the north, with their back to us. I could not see a face.\n\nThe ground was coming down behind me, and I called out. They heard me. I know they heard me.\n\nThey did not turn around."]
+}
+
 var _hud: GameHUD
 var _progress: ParkourProgress
 var _route: OldRoute
 var _finn: TrailNPC
 var _owen: TrailNPC
+var _marcus: TrailNPC
 ## The last phase that Finn has said something about.
 var _finn_noticed := 1
 var _finn_saw_green := false
@@ -26,10 +37,13 @@ func setup(valley: WillowRun, progress: ParkourProgress, hud: GameHUD) -> void:
 	_route = valley.old_route
 	_finn = valley.resident("Finn")
 	_owen = valley.resident("Owen")
+	_marcus = valley.resident("Marcus")
 
 ## Returns false for anybody who has no conversation of their own.
 func open(target: InteractionTarget) -> bool:
-	if target == _finn.target:
+	if target == _marcus.target:
+		_talk_marcus()
+	elif target == _finn.target:
 		_talk_finn()
 	elif target == _owen.target:
 		_talk_owen()
@@ -42,6 +56,24 @@ func open(target: InteractionTarget) -> bool:
 func training_advice() -> String:
 	return TRAINING[mini(_progress.phase, TRAINING.size())]
 
+## What somebody has to say about the newest deed. After that it is old news.
+func _news(who: String) -> String:
+	var words := VillageNews.pick(who, _progress.chronicle)
+	_progress.chronicle.hear(who)
+	return words
+
+# --- Marcus ---
+
+func _talk_marcus() -> void:
+	var words := _news("Marcus")
+	if words.is_empty():
+		_show_training()
+	else:
+		_say(_marcus, words, [["Show me my training", _show_training], ["Thanks, Marcus", _hud.close_dialogue]])
+
+func _show_training() -> void:
+	_hud.show_journal(_marcus.target, training_advice())
+
 # --- Finn ---
 
 func _talk_finn() -> void:
@@ -51,6 +83,7 @@ func _talk_finn() -> void:
 		return
 	if _progress.defended > 0 and not _finn_saw_green:
 		_finn_saw_green = true
+		_progress.chronicle.hear("Finn")
 		_say(_finn, "The grey island in the east is green again. I put it back on my map this morning.\n\nI will not ask how. But I know who came back with mud on their shoes.",
 			[["Somebody had to", _hud.close_dialogue]])
 		return
@@ -60,6 +93,10 @@ func _talk_finn() -> void:
 	if news:
 		text = "Is your neck glowing? No, do not tell me. I like a good mystery." if _progress.phase == 2 \
 			else "I saw you from the other bank. I have walked these paths all my life, and I never saw anybody move like that."
+	else:
+		var words := _news("Finn")
+		if not words.is_empty():
+			text = words
 	var choices := [["Is there a path without a sign?", _finn_path], ["Thanks, Finn", _hud.close_dialogue]]
 	if _progress.phase >= 2 and _progress.defended == 0:
 		choices.insert(1, ["What is that grey island?", _finn_grey])
@@ -85,9 +122,15 @@ func _talk_owen() -> void:
 		_say(_owen, "Not now. I have a stall to set up.", [["Leave him alone", _hud.close_dialogue]])
 		return
 	var story := _progress.story
+	var words := ""
+	if not story.has("anchor") or story.has("owen_gate"):
+		words = _news("Owen")
 	if story.has("anchor") and not story.has("owen_gate"):
 		_say(_owen, "You have been up north. There is old dust on your shoes.",
 			[["I found a gate without a rift", _owen_gate], ["What are those golden suns?", _owen_suns], ["Goodbye", _hud.close_dialogue]])
+	elif story.has("tharser_gate") and not (words.is_empty() and _memory().is_empty()):
+		_say(_owen, words if not words.is_empty() else "I was just thinking of something. It is nothing.\n\nIt is a long time ago.",
+			_with_memory([["What are those golden suns?", _owen_suns], ["Goodbye", _hud.close_dialogue]]))
 	elif story.has("tharser_gate"):
 		_say(_owen, "He did not know, did he?\n\nThen he is an honest one. Stay close to him, and keep your eyes open.",
 			[["What are you not telling me?", _owen_silent], ["I will", _hud.close_dialogue]])
@@ -98,7 +141,35 @@ func _talk_owen() -> void:
 		var choices := [["What are those golden suns?", _owen_suns], ["Have you always lived here?", _owen_road], ["Goodbye", _hud.close_dialogue]]
 		if _progress.phase >= 2:
 			choices.insert(2, ["Have you seen the grey island?", _owen_grey] if _progress.defended == 0 else ["Wellspring is green again", _owen_green])
-		_say(_owen, opening, choices)
+		_say(_owen, opening if words.is_empty() else words, _with_memory(choices))
+
+## The next thing he has never told anybody. One at a time: something has to
+## happen in between before he can bring himself to say more.
+func _memory() -> String:
+	if _progress.chronicle.count <= _progress.chronicle.last_memory:
+		return ""
+	for id: String in MEMORIES:
+		if _progress.story.has(id):
+			continue
+		var traits: Array = MEMORIES[id]
+		var ready: bool = _progress.missions_done >= traits[0] or traits[1] == "wellspring" and _progress.defended > 0 or traits[1] == "herald" and _progress.chronicle.has("herald")
+		return id if ready else ""
+	return ""
+
+func _with_memory(choices: Array) -> Array:
+	if not _memory().is_empty():
+		choices.push_front(["You want to say something", _owen_remembers])
+	return choices
+
+func _owen_remembers() -> void:
+	var id := _memory()
+	if id.is_empty():
+		_hud.close_dialogue()
+		return
+	_learn(id)
+	_progress.chronicle.remembered()
+	_owen.turn_away(45.0)
+	_say(_owen, MEMORIES[id][2], [["Leave him alone" if id != "owen_back" else "Who was it?", _hud.close_dialogue if id != "owen_back" else _owen_silent]])
 
 func _owen_suns() -> void:
 	_say(_owen, "Sparks. The UPPER poured their own strength into these islands to keep them from falling. Seventeen sparks never settled in the rock. They are still drifting around.",

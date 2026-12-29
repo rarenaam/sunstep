@@ -99,7 +99,9 @@ func talk() -> void:
 	elif _defense.fighting():
 		_say("Wellspring is under attack, and somebody is already out there. Go. They can use every pair of hands.",
 			[["Take me to Wellspring", travel.bind(WELL)], ["Not yet", _hud.close_dialogue]])
-	elif _progress.phase >= 2 and _progress.defended == 0 and not _heard_of_well:
+	elif _knows_pieces_now():
+		_tell_pieces()
+	elif _progress.phase >= 2 and _progress.defended == 0 and not _heard_of_well and _well_open():
 		_heard_of_well = true
 		_say("I felt your mark wake up. I was not the only one.\n\nFollow the loop trail to the bench at the far end of the East Meadow. That grey island in the distance was green this morning. It is called Wellspring, and the Hollow have found it.",
 			_with_well([["What do they want?", _tell_hunger], ["Not yet", _hud.close_dialogue]]))
@@ -107,7 +109,19 @@ func talk() -> void:
 		_say("You are quiet. Something is on your mind.",
 			[["I found an anchor without a rift", _tell_gate], ["Return to Dawn Isle", travel], ["It is nothing", _hud.close_dialogue]])
 	elif _progress.tutorial_done():
-		_say(_praise(), _with_well([["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
+		if _unsent():
+			_ask_for_more()
+			return
+		if _needs_magic() and not _progress.can_fight():
+			_talk_waiting()
+			return
+		var news := VillageNews.pick("Tharser", _progress.chronicle)
+		_progress.chronicle.hear("Tharser")
+		_say(praise(_progress.phase) if news.is_empty() else news, _with_well([["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
+	elif _progress.chronicle.has("chosen") and _progress.lessons.is_empty() and not _progress.met_guide:
+		_progress.meet_guide()
+		_say("There you are. Breathe. The first crossing is always the worst one.\n\nThis is Willow Run. It was one world once. Now it is islands, and something out there is still hungry.",
+			[["What do you want me to do?", _tell_plan], ["What happened to it?", _tell_hollow], ["Not now", _hud.close_dialogue]])
 	elif _progress.lessons.is_empty() and not _progress.met_guide:
 		_progress.meet_guide()
 		_say("Easy. Look at my neck. You know that blue mark, because you were born with the same one. That makes us the same kind.\n\nI am Tharser.",
@@ -116,10 +130,82 @@ func talk() -> void:
 		_say("Dawn Isle lies beyond this rift. Learn how to move there first. The monsters will not wait while you find your feet.",
 			[["Step through the rift", travel], ["Why am I here?", _tell_upper], ["What is this mark?", _tell_mark], ["Not now", _hud.close_dialogue]])
 
-## Whoever has an awakened mark can follow him to Wellspring.
+func _tell_plan() -> void:
+	_say("Dawn Isle first. Five lessons, so that your feet know what to do before your head does.\n\nThen come back to me. There is one thing I cannot teach you, and I will tell you who can.",
+		[["Step through the rift", travel], ["Who?", _tell_first_things_first], ["Not now", _hud.close_dialogue]])
+
+func _tell_first_things_first() -> void:
+	_say("First the feet.", [["Step through the rift", travel], ["Not now", _hud.close_dialogue]])
+
+# --- Why there is a wizard, and why there are missions ---
+
+## Five lessons done, and still nothing that stops the Hollow.
+func _needs_magic() -> bool:
+	return _progress.tutorial_done() and not _progress.magic.awakened and not _progress.developer_unlock
+
+## And nobody has told the runner where to find it.
+func _unsent() -> bool:
+	return _needs_magic() and not _progress.chronicle.has("sent") and not _progress.magic.rift_open
+
+func _way_back() -> Array:
+	return ["Return to Willow Run", travel] if at_school else ["Return to Dawn Isle", travel.bind(SCHOOL)]
+
+func _ask_for_more() -> void:
+	_say("Five lessons, and your feet know the way. I am proud of you. Now the part that I do not like to say.\n\nMoving is not enough. The Hollow do not get tired. You can outrun them, but without magic you cannot end them.",
+		[["Then teach me magic", _send]] + ([_way_back()] if at_school else []) + [["Not now", _hud.close_dialogue]])
+
+func _send() -> void:
+	_progress.chronicle.tell("sent")
+	_say("I cannot. Nobody in the UPPER can. There is an old man, in a place that they call The Beyond. He was there before us, and he does not belong to anybody.\n\nWhen he wants to see somebody, a violet rift opens. I asked him. Look beside Owen's stall.",
+		[["Why do you not go yourself?", _tell_question], ["I will find him", _hud.close_dialogue]] + ([_way_back()] if at_school else []))
+
+func _tell_question() -> void:
+	_say("I did, once. He asked me one question, and I answered it wrong. That rift has not opened for me since.\n\nDo not ask me what the question was.",
+		[["What should I say to him?", _tell_truth], ["I will find him", _hud.close_dialogue]])
+
+func _tell_truth() -> void:
+	_say("The truth. That is what I forgot to do.", [["I will find him", _hud.close_dialogue]] + ([_way_back()] if at_school else []))
+
+## He sent you to the old man, and you are still here.
+func _talk_waiting() -> void:
+	var words := "The violet rift beside Owen is open. I can hear the rain in it from here.\n\nHe does not wait for anybody. But I think that he is waiting for you."
+	if not _progress.magic.rift_open:
+		words = "Look beside Owen's stall. When the old man wants to see you, a violet rift opens there. It never takes him long."
+	var choices := [["Why do I need him?", _ask_for_more], ["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where], ["What is this mark?", _tell_mark], ["Stay here", _hud.close_dialogue]]
+	if _progress.phase >= 2:
+		choices.insert(1, ["What happened in the east?", _tell_east])
+	_say(words, _with_mission(choices))
+
+func _tell_east() -> void:
+	_say("Wellspring. It was green this morning. The Hollow have found it, and they will sit there and drink until it falls apart.\n\nI could bring you there now, and you would stand there with empty hands. Get your magic first. Then we take it back.",
+		[["I will hurry", _hud.close_dialogue]])
+
+func _knows_pieces_now() -> bool:
+	return _progress.tutorial_done() and _progress.magic.awakened and not _progress.developer_unlock and not _progress.chronicle.has("pieces")
+
+func _tell_pieces() -> void:
+	var words := "Show me your hands. He did it. He really did it.\n\nThen you are ready for the thing I came here for."
+	if _progress.missions_done > 0:
+		words = "All those anchors that you lit. I never told you what they were for.\n\nYou should know. You of all people."
+	_say(words, [["Tell me", _tell_broken_world], ["Not now", _hud.close_dialogue]])
+
+func _tell_broken_world() -> void:
+	_progress.chronicle.tell("pieces")
+	_progress.know("drift_told")
+	_say("This was one world. When it broke, the pieces did not vanish. They drift, further out than any map goes, and the Hollow go after them one by one.\n\nEvery piece has an anchor. Light it, and that piece finds its way home. You will see it in the sky above Willow Run.",
+		_with_mission([["Who broke it?", _tell_who], ["What will I find out there?", desk.tell_drift], ["Not now", _hud.close_dialogue]]))
+
+func _tell_who() -> void:
+	_say("The Hollow. That is what they wrote down, and it is what I was told.\n\nOwen was here when it happened. Whenever I ask him about it, he starts to fold his awning.",
+		_with_mission([["I will ask him", _hud.close_dialogue]]))
+
+func _well_open() -> bool:
+	return _progress.phase >= 2 and (_progress.can_fight() or _progress.visited.has(WELL))
+
+## Whoever has an awakened mark, and magic to go with it, can follow him to Wellspring.
 func _with_well(choices: Array) -> Array:
 	_with_mission(choices)
-	if _progress.phase >= 2:
+	if _well_open():
 		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
 	return choices
 
@@ -132,7 +218,7 @@ func _with_mission(choices: Array, place_in_list := 0) -> Array:
 func destinations() -> Array[String]:
 	var found: Array[String] = []
 	for id: String in IslandAtlas.ISLANDS:
-		if id == place or (id == WELL and _progress.phase < 2) or IslandAtlas.has_own_door(id):
+		if id == place or (id == WELL and not _well_open()) or IslandAtlas.has_own_door(id):
 			continue
 		if id in [HOME, SCHOOL, WELL] or (_progress.visited.has(id) and _can_reach(id)):
 			found.append(id)
@@ -203,8 +289,8 @@ func _tell_earth() -> void:
 		[["I will be", _hud.close_dialogue]])
 
 ## He starts as a trainer and speaks to you more and more as his equal.
-func _praise() -> String:
-	match _progress.phase:
+static func praise(phase: int) -> String:
+	match phase:
 		1:
 			return "You move like one of us now. Your mark is still asleep, though. Look for the golden suns: each one feeds it, and three are enough to wake it."
 		2:
@@ -250,7 +336,9 @@ func resonance() -> float:
 
 func _talk_school() -> void:
 	var count := _progress.lessons.size()
-	if _progress.tutorial_done():
+	if _unsent():
+		_ask_for_more()
+	elif _progress.tutorial_done():
 		_say("Five lessons, and you carried every one of them. The mark chose well.\n\nWillow Run is waiting. The islands beyond it will ask more of you.",
 			_with_mission([["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]], 1))
 	elif count == 0:

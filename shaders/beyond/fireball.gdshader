@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_p
 // ring of an impact, 0.75 the glow around a hand, 1 the ring of a wide blast
 // that runs out over the ground.
 
+// The ring in the air around an impact.
+uniform float hoop = 1.0;
 uniform float power = 1.0;
 uniform float age = 0.0;
 uniform float seed = 0.0;
@@ -101,7 +103,7 @@ void fragment() {
 		float body = smoothstep(reach, reach - 0.22, away + (torn - 0.5) * 0.35) * smoothstep(t * 1.25 - 0.22, t * 1.25 + 0.12, torn);
 		rgb += heat(clamp(1.1 - t * 1.6 + (torn - 0.5) * 0.9 - away * 0.35, 0.0, 1.0)) * body;
 		float ring = exp(-pow((away - 0.18 - reach * 1.15) * 26.0, 2.0)) * (1.0 - smoothstep(0.10, 0.6, t));
-		rgb += vec3(0.25, 1.1, 2.4) * ring;
+		rgb += vec3(0.25, 1.1, 2.4) * ring * hoop;
 		float smoke = smoothstep(0.45, 0.8, torn) * smoothstep(0.8, 0.3, away) * smoothstep(0.15, 0.5, t) * (1.0 - smoothstep(0.55, 1.0, t));
 		rgb += vec3(0.045, 0.035, 0.06) * smoke;
 		cover = clamp(body * (1.0 - t) + smoke * 0.45, 0.0, 1.0);

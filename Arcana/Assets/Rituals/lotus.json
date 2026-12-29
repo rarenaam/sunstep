@@ -1,0 +1,131 @@
+{
+  "id": "rituals.lotus",
+  "name": "Lotus Meditation",
+  "category": "Rituals",
+  "element": "Arcane",
+  "description": "A twelve-petal spiral unfolds beneath a floating spirit.",
+  "cost": "Medium",
+  "motion": "breathe",
+  "defaults": {
+    "primary": "a740ee",
+    "secondary": "ff81d2",
+    "accent": "ffe8fa",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 6.68,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 158,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 1384,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "petals",
+      "size": 1.79,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "ring",
+      "size": 1.94,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "figure",
+      "size": 0.83,
+      "y": 1.19,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1.24
+    },
+    {
+      "type": "halo",
+      "size": 0.55,
+      "y": 1.86,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "bugs",
+      "size": 1.67,
+      "y": 0.13,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "pool",
+      "size": 1.94,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "sprout",
+      "size": 1.33,
+      "x": 0,
+      "y": 0.05,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.62
+    }
+  ],
+  "thumbnail": "Thumbnails/rituals.lotus.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"rituals.lotus\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

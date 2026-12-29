@@ -1,0 +1,205 @@
+{
+  "name": "Fireball sequence",
+  "layers": [
+    {
+      "id": "rituals.summon",
+      "delay": 0,
+      "pos": [
+        -1.62,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "ff4821",
+        "secondary": "ffac28",
+        "accent": "ffffff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 0.53,
+        "duration": 1.49,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 1231,
+        "loop": true
+      }
+    },
+    {
+      "id": "fire.fireball",
+      "delay": 0.72,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "fa3611",
+        "secondary": "ff9b22",
+        "accent": "fff5a3",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 1.58,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 189,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0.43,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 211,
+        "loop": false
+      }
+    },
+    {
+      "id": "environment.fog",
+      "delay": 0.97,
+      "pos": [
+        0,
+        0.9,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "3445a4",
+        "secondary": "778eeb",
+        "accent": "cbe3ff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 0.56,
+        "light": 1,
+        "scale": 0.78,
+        "duration": 1.55,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 210,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 1792,
+        "loop": true
+      }
+    },
+    {
+      "id": "combat.hit",
+      "delay": 2.03,
+      "pos": [
+        1.66,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "f34c14",
+        "secondary": "ffbd39",
+        "accent": "fff6d2",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 1.09,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 172,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 1401,
+        "loop": false
+      }
+    },
+    {
+      "id": "combat.slam",
+      "delay": 2.14,
+      "pos": [
+        1.66,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "f34c14",
+        "secondary": "ffbd39",
+        "accent": "fff6d2",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 0.71,
+        "duration": 1.53,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 172,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 1435,
+        "loop": false
+      }
+    }
+  ]
+}

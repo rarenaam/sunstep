@@ -12,6 +12,10 @@ const RISE_SECONDS := 0.42
 const TRACES := {6: 0.055, 9: 0.055, 12: 0.045, 15: 0.045}
 const POINTS := 26
 const TRACE_SECONDS := 0.55
+## Of the wings, compared to the size they have in the library.
+const WINGS := 0.52
+const SPINE := [2, 3]
+const SHOULDERS := [4, 7]
 
 var on := false
 ## Falls towards 0 when the form is about to end.
@@ -28,6 +32,7 @@ var _lamp: Lamplight
 var _paths := {}
 var _ribbons := MeshInstance3D.new()
 var _sheet := ImmediateMesh.new()
+var _wings: Node3D
 
 static func wear(visual: RunnerAnimator) -> AstralBody:
 	var body := AstralBody.new()
@@ -96,7 +101,13 @@ func turn(now: bool) -> void:
 	_burst.restart()
 	_burst.emitting = true
 	show()
+	var feet := _visual.global_position
+	ArcaneShow.play("astral_rise" if on else "astral_leave", feet, 0.9, _visual.global_basis.x)
 	if on:
+		if _wings == null:
+			_wings = ArcaneShow.borrow("astral_wings", self)
+			if _wings != null:
+				_wings.hide()
 		_power = 0.0
 		_paths.clear()
 		_dress()
@@ -141,8 +152,33 @@ func _process(delta: float) -> void:
 	_lamp.light_energy = _lamp.strength * _presence * (0.7 + 0.3 * hold)
 	_ribbons.visible = shown
 	_trace(root, delta)
+	_spread_wings(root, hold)
 	if not on and _presence <= 0.0 and not _burst.emitting:
 		hide()
+		ArcaneShow.give_back(_wings)
+		_wings = null
+
+## Wings of light out of the back, wherever that turns.
+func _spread_wings(root: Transform3D, hold: float) -> void:
+	if _wings == null:
+		return
+	_wings.visible = _visual.is_visible_in_tree() and _presence > 0.02 and _visual.skeleton != null
+	if not _wings.visible:
+		return
+	var rig := root * (_visual.global_transform.affine_inverse() * _visual.skeleton.global_transform)
+	var chest := _joint(rig, SPINE[0])
+	var up := (_joint(rig, SPINE[1]) - chest).normalized()
+	var right := (_joint(rig, SHOULDERS[1]) - _joint(rig, SHOULDERS[0])).normalized()
+	if right.dot(root.basis.x) < 0.0:
+		right = -right
+	if up.is_zero_approx() or absf(up.dot(right)) > 0.9:
+		return
+	var back := right.cross(up).normalized()
+	_wings.global_transform = Transform3D(Basis(back.cross(up) * -1.0, up, back).orthonormalized().scaled(Vector3.ONE * WINGS * smoothstep(0.0, 1.0, _presence)), chest + back * 0.17 + up * 0.10)
+	ArcaneShow.shine(_wings, 0.45 + 0.55 * hold)
+
+func _joint(rig: Transform3D, index: int) -> Vector3:
+	return (rig * _visual.skeleton.get_bone_global_pose(_visual.bone(index))).origin
 
 func _trace(root: Transform3D, delta: float) -> void:
 	_sheet.clear_surfaces()

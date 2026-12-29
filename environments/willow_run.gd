@@ -19,6 +19,10 @@ var night := NightLights.new()
 var clouds := Cloudscape.new()
 var shafts := SunShafts.new()
 var beyond := TheBeyond.new()
+## The bedroom of the opening.
+var room := HomeRoom.new()
+## The pieces of the broken world that came back.
+var homecoming := Homecoming.new()
 ## What stays when somebody leaves this world for The Beyond.
 var _shared: Array[Node] = []
 var _shown := {}
@@ -72,6 +76,10 @@ func _ready() -> void:
 	add_child(beyond)
 	beyond.build(mood, ($WorldEnvironment as WorldEnvironment).environment)
 
+	add_child(room)
+	room.build()
+	add_child(homecoming)
+
 	meadow.name = "Meadow"
 	add_child(meadow)
 	meadow.build(wellspring.land)
@@ -89,13 +97,13 @@ func _ready() -> void:
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()
-	_shared = [beyond, meadow, clouds, shafts, mood, spawn_point, $WorldEnvironment, $Sun]
+	_shared = [beyond, room, meadow, clouds, shafts, mood, spawn_point, $WorldEnvironment, $Sun]
 	meadow.show_world("")
 
-## Only one of three worlds is drawn: this valley, The Beyond or the Drift.
+## Only one world is drawn: this valley, The Beyond, the Drift or your room.
 ## `middle` is the heart of a world that is not this one.
 func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
-	var world := place if place in [BeyondLayout.ID, Drift.ID] else ""
+	var world := place if place in [BeyondLayout.ID, Drift.ID, HomeLayout.ID] else ""
 	if world == _world and world != Drift.ID:
 		return
 	var away := world != ""
@@ -110,6 +118,9 @@ func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
 	_world = world
 	meadow.show_world(world)
 	clouds.surround(middle, away)
+	clouds.visible = world != HomeLayout.ID
+	if room.visible != (world == HomeLayout.ID):
+		room.show_place(world == HomeLayout.ID)
 	if beyond.visible != (world == BeyondLayout.ID):
 		beyond.show_place(world == BeyondLayout.ID)
 

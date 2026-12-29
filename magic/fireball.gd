@@ -13,6 +13,11 @@ const TRAIL := 2.6
 const LIGHT := Color("#4fb8ff")
 ## The part of its card that the ring of a burst reaches.
 const RING := 0.89
+## How large the effects of the library are, compared to the ball that hits.
+const FLIGHT_SIZE := 2.35
+const WIDE_SIZE := 2.35
+## The outer flames of its ring of fire, in meters.
+const RING_REACH := 2.05
 
 static var _cards := {}
 static var _ember: Mesh
@@ -29,6 +34,8 @@ var _rush := AudioStreamPlayer3D.new()
 var _bang := AudioStreamPlayer3D.new()
 var _age := 0.0
 var _burning := -1.0
+## The flying fire of the Arcane library, while it flies.
+var _flight: Node3D
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -37,16 +44,16 @@ func _ready() -> void:
 	_burst = _card(0.5, Rect2(-1.0, -1.0, 2.0, 2.0))
 	# A ring that runs over the ground, for a blast that hits all around.
 	_wave = _card(1.0, Rect2(-1.0, -1.0, 2.0, 2.0))
-	_glowing_dust(_embers, 26, 0.55, false)
+	_glowing_dust(_embers, 12, 0.45, false)
 	_embers.gravity = Vector3(0.0, 1.2, 0.0)
 	_embers.initial_velocity_max = 1.6
-	_glowing_dust(_scraps, 34, 0.7, true)
+	_glowing_dust(_scraps, 14, 0.55, true)
 	_scraps.gravity = Vector3(0.0, -7.0, 0.0)
 	_scraps.initial_velocity_min = 2.0
-	_scraps.initial_velocity_max = 7.5
+	_scraps.initial_velocity_max = 5.0
 	_scraps.damping_min = 1.0
 	_scraps.damping_max = 4.0
-	_lamp = Lamplight.hang(self, Vector3.ZERO, 2.6, 8.0, 0.0, FIRE)
+	_lamp = Lamplight.hang(self, Vector3.ZERO, 1.7, 6.5, 0.0, FIRE)
 	_lamp.by_day = true
 	for voice: AudioStreamPlayer3D in [_rush, _bang]:
 		voice.bus = &"Effects"
@@ -74,6 +81,12 @@ func _begin() -> void:
 		finish.set_shader_parameter("seed", randf() * 30.0)
 		finish.set_shader_parameter("way", heading)
 		card.show()
+	ArcaneShow.give_back(_flight)
+	_flight = ArcaneShow.borrow("fire_flight_wide" if area > 0.0 else "fire_flight", self, _colors())
+	_steer()
+	if _flight != null:
+		_ball.hide()
+		_trail.hide()
 	_ball.scale = Vector3.ONE * size * 2.1
 	_trail.scale = Vector3.ONE * size * 1.9
 	_burst.hide()
@@ -89,17 +102,21 @@ func _end(struck: bool) -> void:
 	_burning = 0.0
 	_ball.hide()
 	_trail.hide()
+	ArcaneShow.give_back(_flight)
+	_flight = null
 	_embers.emitting = false
 	_rush.stop()
 	var finish := _burst.material_override as ShaderMaterial
 	finish.set_shader_parameter("seed", randf() * 30.0)
-	_burst.scale = Vector3.ONE * (maxf(1.75, area * 0.72 / RING) if struck else 0.7)
-	_wave.visible = struck and area > 0.0
+	finish.set_shader_parameter("hoop", 1.0 if ArcaneShow.stage == null else 0.0)
+	_burst.scale = Vector3.ONE * (maxf(1.05, area * 0.45 / RING) if struck else 0.7)
+	_wave.visible = struck and area > 0.0 and not _spread()
 	_wave.scale = Vector3.ONE * area / RING
 	_burst.show()
 	if struck:
+		ArcaneShow.play("fire_hit", global_position, 0.55 + area * 0.18, -heading, _colors())
 		_scraps.direction = -heading
-		_scraps.initial_velocity_max = 7.5 + area * 1.6
+		_scraps.initial_velocity_max = 5.0 + area
 		_scraps.restart()
 		_scraps.emitting = true
 		_bang.stream = BLAST_SOUND if area > 0.0 else HIT_SOUND
@@ -110,6 +127,8 @@ func _process(delta: float) -> void:
 	_age += delta
 	if _burning < 0.0:
 		var grown := smoothstep(0.0, 0.09, _age)
+		_steer()
+		ArcaneShow.shine(_flight, grown)
 		(_ball.material_override as ShaderMaterial).set_shader_parameter("power", grown)
 		(_trail.material_override as ShaderMaterial).set_shader_parameter("power", smoothstep(0.02, 0.16, _age))
 		_lamp.light_energy = _lamp.strength * grown * randf_range(0.85, 1.1)
@@ -118,13 +137,30 @@ func _process(delta: float) -> void:
 	var part := _burning / BURST_SECONDS
 	for card: MeshInstance3D in [_burst, _wave]:
 		(card.material_override as ShaderMaterial).set_shader_parameter("age", minf(part, 1.0))
-	_lamp.light_energy = _lamp.strength * 2.4 * pow(maxf(0.0, 1.0 - part), 2.0)
+	_lamp.light_energy = _lamp.strength * 1.7 * pow(maxf(0.0, 1.0 - part), 2.0)
 	if part >= 1.0:
 		_burst.hide()
 		_wave.hide()
 		_lamp.hide()
 	if _burning > 1.4:
 		_rest()
+
+## The flying fire looks where the ball goes, also when that changes.
+func _steer() -> void:
+	if _flight != null:
+		_flight.basis = ArcaneShow.basis_along(heading).scaled(Vector3.ONE * ability.size * (WIDE_SIZE if area > 0.0 else FLIGHT_SIZE) * (1.2 if astral else 1.0))
+
+func _colors() -> String:
+	return "astral" if astral else ""
+
+## A ring of flames over the ground, as far as the blast reaches. Returns false
+## when there is no ground close enough.
+func _spread() -> bool:
+	var spot := ArcaneShow.ground(global_position, 1.7)
+	if spot.is_empty():
+		return false
+	ArcaneShow.play("fire_ring", spot[0] + spot[1] * 0.04, area / RING_REACH, heading, _colors(), spot[1])
+	return true
 
 func _rest() -> void:
 	hide()

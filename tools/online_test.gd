@@ -177,6 +177,8 @@ func _test_menus() -> void:
 	_press("Host a game")
 	_check(_labels() == ["Start hosting", "Back"] and _edits().size() == 2, "the host page asks for an optional password and address")
 	_press("Back")
+	# A new player would begin with the story, see update_14_test.
+	_game.progress.chronicle.tell("home")
 	_press("Play alone")
 	await _frames(3)
 	_check(not paused and _game.hud.page.is_empty() and _host.state == NetSession.State.OFFLINE, "Play alone starts right away")

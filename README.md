@@ -1,4 +1,4 @@
-# Sunskip 1.2.1
+# Sunskip 1.4
 
 ## Download
 
@@ -27,7 +27,9 @@ A code only works until the host stops. To use the same address every time, set 
 
 ## Open the project
 
-Open `project.godot` in Godot 4.7 and press **F5**. **Tharser** waits beside the blue rift north of the spawn. He takes you to Dawn Isle, the tutorial island, and back again whenever you like. Five lessons there teach the basic moves: the stone steps, a low rail, the slide gate, the crouch gate and the boardwalk gap. **Marcus** at Trail School explains the ability paths. On Willow Run, cross Stonebridge in the Speed Run. Tharser comes along to every island you set foot on, and his rift takes you to any place you have visited.
+Open `project.godot` in Godot 4.7 and press **F5**. A new game begins on an ordinary evening in your own room. Look around, or go to bed. Then time stops, and **Tharser** steps out of a crack in the air to fetch you. **E** skips a scene, and the pause menu skips the whole opening. With an older save the title screen has **Relive the beginning**.
+
+On Willow Run, **Tharser** waits beside the blue rift north of the spawn. He takes you to Dawn Isle, the tutorial island, and back again whenever you like. Five lessons there teach the basic moves: the stone steps, a low rail, the slide gate, the crouch gate and the boardwalk gap. **Marcus** at Trail School explains the ability paths. On Willow Run, cross Stonebridge in the Speed Run. Tharser comes along to every island you set foot on, and his rift takes you to any place you have visited.
 
 Falling into the clouds costs nothing. A rift opens below you and drops you on the last safe spot on land.
 
@@ -61,9 +63,17 @@ The blue mark in your neck lights up when you dash, double jump, kick off a wall
 
 The village has a past that nobody likes to talk about. Ask Owen and Finn, follow the old paving north of the tarn, and tell Tharser what you found there. **Echoes** in the Field guide keeps everything you learn.
 
+### The story
+
+Everything on the islands has a reason, and the people there know what you did.
+
+- Tharser teaches you to move. Against the Hollow that is not enough, so after five lessons he sends you to the one who can wake your magic. Only then does he take you to Wellspring and into missions.
+- Willow Run is what is left of a whole world. Every anchor you light in a mission sends one of its pieces home. It glides in and stays in the sky around Willow Run.
+- **Finn**, **Marcus**, **Owen** and Tharser talk about what you did last: a mission, a medal, a fall too many. Each time you bring something home, Owen may say a little more about the day the world broke.
+
 ### The Hollow
 
-As soon as your mark wakes up, something else does too: the island in the east turns grey. Tharser takes you to **Wellspring**, where the Hollow drink an island dry. Touch the well with **E** to wake it, and hold out for three waves.
+As soon as your mark wakes up, something else does too: the island in the east turns grey. With magic in your hands, Tharser takes you to **Wellspring**, where the Hollow drink an island dry. Touch the well with **E** to wake it, and hold out for three waves.
 
 - Your mark burns them. Land on top of them, dash through them, or slide into the ones on the ground. Any other touch hurts: it pushes you away and costs stamina.
 - They come through dark crystals on five old stones around the well, each with a climb of its own. Touch a crystal to break it.
@@ -76,7 +86,7 @@ Earn attribute XP from movement and Mastery from clean varied combos, trials, an
 
 ### Missions
 
-Once you know Tharser's five lessons, ask him: **Do you have a mission for me?** His rift opens onto the Drift, pieces of broken lands between the worlds. Every mission is made up on the spot, so no two are the same, and there is always a next one.
+Once your magic is awake, ask Tharser: **Do you have a mission for me?** His rift opens onto the Drift, pieces of broken lands between the worlds. Every mission is made up on the spot, so no two are the same, and there is always a next one.
 
 - Follow the way to the last piece of land and light the ring there. **Crossing** is only that. In **Cleansing** you break every dark crystal first. Every fifth mission has a **Herald** on the anchor: let it charge, step aside, and hit it while it is out of breath.
 - Every mission you finish opens the next one, which is bigger and harder: longer gaps, smaller stones, and new things such as swinging stones, crumbling stones and climbs. Mission 1 is about 100 meters long, mission 20 more than a kilometer.
@@ -88,7 +98,7 @@ Once you know Tharser's five lessons, ask him: **Do you have a mission for me?**
 
 ### Magic
 
-Finish Tharser's five lessons and come back to Willow Run: a violet rift tears open next to **Owen**. It leads to **The Beyond**, an island in eternal night rain, where a wizard meditates in a circle of signs. He wakes the magic that has slept behind your mark, once, and shows you how it works. **E** skips the scenes and the explanation.
+Finish the five lessons and tell Tharser about it: then a violet rift tears open next to **Owen**. It leads to **The Beyond**, an island in eternal night rain, where a wizard meditates in a circle of signs. He wakes the magic that has slept behind your mark, once, and shows you how it works. **E** skips the scenes and the explanation.
 
 - Press **1** to raise your hand and the **left mouse button** to throw a **Fireball** at what you look at. It costs energy, which comes back by itself.
 - One Fireball brings down a Leech, two a Gazer, and three count as one hit on the Herald or break a dark crystal. Parkour still does it in one move.
@@ -127,7 +137,9 @@ The game saves automatically after progression. **Save progress** is also availa
 
 To add **Reset saved progress** to the Developer Tools, run `godot --path . -- --parkour-dev`. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, and the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
+The effects of magic come from the Sunstep Arcane VFX Library 2.0, which is in `Arcana/` as it was delivered. The game never edits it. `effects/arcane_show.gd` lists which effect is used for what, with its size, colors and the parts that are left out, and any script can show one with `ArcaneShow.play("fire_hit", place)`. After putting a newer library in `Arcana/`, run `godot --headless --path . --script res://tools/arcane_daylight.gd` once.
+
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`, the suite for the effects of the Arcane library with `godot --headless --path . --script res://tools/update_13_test.gd`, and the suite for the story with `godot --headless --path . --script res://tools/update_14_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -145,7 +157,8 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `environments/valley_ground.gd` holds the outline, height, trails and streams of every island. A new `SkyIsle` line there gives you terrain, collision, a rock underside and vegetation.
 - `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
-- `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
+- `systems/opening_journey.gd` plays the opening, and `environments/home/` builds the room. `progression/chronicle.gd` remembers what happened in the story. `systems/village_news.gd` holds what people say about it, `missions/land_memory.gd` what an anchor remembers, and `environments/homecoming.gd` hangs the pieces in the sky.
+- `systems/village_talk.gd` holds what Marcus, Finn and Owen say, Owen's memories and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
 - `resources/magic/` holds the numbers of magic: one file per ability (damage, speed, cost, cooldown, reach, size) and `mastery_rules.tres` with the XP curve, the rewards, the highest level and the list of abilities. A new ability is one more `MagicAbility` file with a scene that extends `MagicBolt`; the Mastery tab and the save know it by themselves.
 - `magic/magic_mastery.gd` keeps the level, the XP and what is awake. `magic/magic_caster.gd` aims, throws and pools. `magic/fireball.gd` is only what a Fireball looks and sounds like.
 - `resources/magic/astral_form.tres` holds everything about the Astral Form: how long it lasts, how fast it flies, how much stronger the fire is. `magic/astral_form.gd` keeps its reserve, `RunnerMotor._soar` moves the runner, and `characters/astral_body.gd` with `shaders/astral/` is what it looks like. The reach of the Fireball and the level that opens it are in `resources/magic/fireball.tres`.

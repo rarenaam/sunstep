@@ -40,18 +40,18 @@ func _ready() -> void:
 	_trail.one_shot = false
 	_trail.initial_velocity_min = 0.65
 	_trail.initial_velocity_max = 1.80
-	_prepare_particles(_streak, 15, 0.36)
+	_prepare_particles(_streak, 8, 0.30)
 	_streak.position.y = 0.76
 	_streak.scale_amount_min = 0.24
-	_streak.scale_amount_max = 0.78
+	_streak.scale_amount_max = 0.50
 	_streak.one_shot = false
 	_streak.spread = 27.0
 	_streak.gravity = Vector3.ZERO
 	_streak.initial_velocity_min = 1.1
 	_streak.initial_velocity_max = 3.8
-	_streak.color = Color("#a3fff3")
-	_prepare_particles(_air_burst, 9, 0.28)
-	_air_burst.color = Color("#c1fbef")
+	_streak.color = Color(1.0, 1.0, 1.0, 0.45)
+	_prepare_particles(_air_burst, 6, 0.26)
+	_air_burst.color = Color(1.0, 1.0, 1.0, 0.55)
 	_air_burst.explosiveness = 0.95
 	_air_burst.position.y = 0.23
 	_air_burst.spread = 83.0
@@ -91,15 +91,11 @@ func _physics_process(delta: float) -> void:
 		_dust(0.34)
 
 func _surface() -> String:
-	var p := runner.global_position
-	if p.y > ValleyGround.height(p.x,p.z) + 0.16:
-		return "stone"
-	var on_path := ValleyGround.trail_distance(Vector2(p.x,p.z)) < 1.65
-	var in_plaza := Vector2(p.x,p.z).distance_to(ValleyGround.PLAZA) < 5.0
-	return "trail" if on_path or in_plaza else "grass"
+	return ArcaneMoves.surface_at(runner.global_position)
 
 func _on_jump() -> void:
 	_play(_action, "jump", -6.8, 1.0)
+	ArcaneMoves.jump(runner.global_position)
 
 ## Every hop in a row sounds a little higher, up to a point.
 func _on_hop(chain: int) -> void:
@@ -109,6 +105,7 @@ func _on_hop(chain: int) -> void:
 func _on_land(impact: float) -> void:
 	_play(_action, "land", lerpf(-11.0, -4.0, clampf(impact / 11.0, 0.0, 1.0)), 1.0)
 	_dust(clampf(impact * 0.10, 0.36, 1.0))
+	ArcaneMoves.landing(runner.global_position, impact)
 
 func _on_slide() -> void:
 	_play(_slide, "slide", -5.0, 0.98)
@@ -124,10 +121,12 @@ func _on_traversal(id: String) -> void:
 	match id:
 		"dash":
 			_play(_action, "dash", -5.2, 1.0)
+			ArcaneMoves.dash(runner.global_position, runner.dash_direction())
 		"double_jump", "wall_jump":
 			_play(_action, "air_pop", -6.5, 1.13 if id == "double_jump" else 0.87)
 			_air_burst.restart()
 			_air_burst.emitting = true
+			ArcaneMoves.air_jump(runner.global_position)
 		"vault", "mantle":
 			_play(_action, "vault", -7.5, 1.08 if id == "vault" else 0.90)
 

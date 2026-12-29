@@ -46,7 +46,7 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHU
 	_trials_tab = _tab("Trial records",tabs,_trials)
 	_mark_tab = _tab("The mark",tabs,_mark)
 	_echoes_tab = _tab("Echoes",tabs,_echoes)
-	if progress.tutorial_done() or progress.missions_done > 0 or progress.developer_unlock:
+	if progress.tutorial_done() and progress.can_fight() or progress.missions_done > 0 or progress.developer_unlock:
 		_missions_tab = _tab("Missions",tabs,_missions)
 	if _hud != null and (progress.magic.met or progress.magic.practice):
 		_mastery_tab = _tab("Mastery",tabs,show_mastery)
@@ -234,16 +234,16 @@ func _echoes() -> void:
 	_select(_echoes_tab)
 	_section.add_child(_paragraph("What you found out about the time before the islands. %d of %d." % [_progress.story.size(),Echoes.LIST.size()],17,GameTheme.MUTED))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation",9)
 	grid.add_theme_constant_override("v_separation",9)
 	_section.add_child(grid)
 	for id: String in Echoes.LIST:
 		var known := _progress.story.has(id)
-		var card := _column_card(grid,445,MarkEmblem.NIGHT if known else BASE,Color(MarkEmblem.LINE,0.30) if known else OUTLINE)
+		var card := _column_card(grid,295,MarkEmblem.NIGHT if known else BASE,Color(MarkEmblem.LINE,0.30) if known else OUTLINE)
 		if known:
-			card.add_child(_label(Echoes.LIST[id][0],19,MarkEmblem.PALE,true))
-			card.add_child(_paragraph(Echoes.LIST[id][1],16,GameTheme.IVORY))
+			card.add_child(_label(Echoes.LIST[id][0],17,MarkEmblem.PALE,true))
+			card.add_child(_paragraph(Echoes.LIST[id][1],14,GameTheme.IVORY))
 		else:
 			card.add_child(_label("Not found yet",17,Color(GameTheme.MUTED,0.55),true))
 
@@ -269,8 +269,8 @@ func _missions() -> void:
 	left.get_parent().size_flags_horizontal = Control.SIZE_FILL
 	left.add_child(_label("NEXT",14,MarkEmblem.LINE,true))
 	left.add_child(_label("Mission %d" % next,30,GameTheme.IVORY,true))
-	left.add_child(_paragraph("Ask Tharser. Every mission is a new piece of the Drift, and each one is bigger and harder than the last.",16,GameTheme.MUTED))
-	_gauge(left,"Finished",str(_progress.missions_done),1.0 if _progress.missions_done > 0 else 0.0,MarkEmblem.LINE)
+	left.add_child(_paragraph("Ask Tharser. Every mission is a piece of the world that broke, bigger and further out than the last. Light its anchor, and it comes home. You see it in the sky around Willow Run.",16,GameTheme.MUTED))
+	_gauge(left,"Pieces brought home",str(_progress.missions_done),minf(1.0,_progress.missions_done/float(Chronicle.PIECES)),MarkEmblem.LINE)
 	var stars := float(_progress.mission_stars)/maxf(1.0,_progress.missions_done*3.0)
 	_gauge(left,"Stars",str(_progress.mission_stars),stars,GameTheme.HONEY)
 	left.add_child(_paragraph("One star for the anchor, one for a fast run and one for a clean run, with hardly a fall or a hit.",16,GameTheme.MUTED))

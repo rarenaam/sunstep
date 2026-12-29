@@ -44,6 +44,8 @@ var _runner: SunskipRunner
 var _defense: IslandDefense
 var _missions: MissionRun
 var _caster: MagicCaster
+## The runner is in a place of their own, where nobody else shows up.
+var alone := false
 var _remotes := {}
 ## Where everybody else was last seen.
 var _places := {}
@@ -644,6 +646,7 @@ func _show_remote(id: int, moment: RunnerState) -> void:
 		_remotes[id] = remote
 		add_child(remote)
 	_remotes[id].receive(moment, Time.get_ticks_msec())
+	_remotes[id].visible = not alone
 	_places[id] = moment.position
 
 func _clear_remotes() -> void:

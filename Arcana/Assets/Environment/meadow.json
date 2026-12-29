@@ -1,0 +1,113 @@
+{
+  "id": "environment.meadow",
+  "name": "Blooming Meadow",
+  "category": "Environment",
+  "element": "Nature",
+  "description": "Energy veins branch between glowing shoots and drifting motes.",
+  "cost": "Medium",
+  "motion": "breathe",
+  "defaults": {
+    "primary": "13aa68",
+    "secondary": "aff950",
+    "accent": "f8ffd3",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 7.39,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 210,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 1860,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "garden",
+      "size": 1.83,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "bugs",
+      "size": 1.79,
+      "y": 0.1,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "roots",
+      "size": 1.73,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "pool",
+      "size": 1.89,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "sprout",
+      "size": 1.91,
+      "x": 0,
+      "y": 0.02,
+      "z": 0,
+      "roll": 0,
+      "gain": 1.08
+    }
+  ],
+  "thumbnail": "Thumbnails/environment.meadow.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"environment.meadow\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

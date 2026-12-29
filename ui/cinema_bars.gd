@@ -10,6 +10,7 @@ var _share := 0.0
 var _wanted := 0.0
 var _title: Label
 var _line: Label
+var _rule := OrnateRule.new()
 var _words := VBoxContainer.new()
 var _skip: HBoxContainer
 var _motion: Tween
@@ -27,20 +28,19 @@ func _ready() -> void:
 	_words.anchor_right = 1.0
 	_words.offset_top = -210
 	_title = GameTheme.text("", 86, Color("#f3e8ff"), true)
-	_line = GameTheme.text("", 25, VIOLET)
+	_line = GameTheme.text("", 27, VIOLET)
 	for label: Label in [_title, _line]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_shadow_color", Color(0.05, 0.01, 0.13, 0.85))
 		label.add_theme_constant_override("shadow_offset_y", 3)
 		label.add_theme_constant_override("shadow_outline_size", 16)
 		_words.add_child(label)
-	var rule := OrnateRule.new()
-	rule.tint = VIOLET
-	rule.strength = 0.9
-	rule.custom_minimum_size = Vector2(560, 16)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_words.add_child(rule)
-	_words.move_child(rule, 1)
+	_rule.tint = VIOLET
+	_rule.strength = 0.9
+	_rule.custom_minimum_size = Vector2(560, 16)
+	_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_words.add_child(_rule)
+	_words.move_child(_rule, 1)
 	_words.hide()
 	_skip = HBoxContainer.new()
 	_skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,7 +57,7 @@ func _ready() -> void:
 func turn(on: bool) -> void:
 	_wanted = 1.0 if on else 0.0
 
-func show_title(title: String, line: String) -> void:
+func show_title(title: String, line: String, tone := VIOLET) -> void:
 	if _motion and _motion.is_valid():
 		_motion.kill()
 	if title.is_empty():
@@ -65,6 +65,9 @@ func show_title(title: String, line: String) -> void:
 		return
 	_title.text = title
 	_line.text = line
+	_line.add_theme_color_override("font_color", tone.lightened(0.45))
+	_rule.tint = tone
+	_rule.queue_redraw()
 	_words.show()
 	_title.modulate.a = 0.0
 	_line.modulate.a = 0.0

@@ -1,0 +1,113 @@
+{
+  "id": "movement.hover",
+  "name": "Hover Field",
+  "category": "Movement",
+  "element": "Air",
+  "description": "A small lift field draws motes off a hovering floor plate.",
+  "cost": "Medium",
+  "motion": "breathe",
+  "defaults": {
+    "primary": "1a76f3",
+    "secondary": "4be9ff",
+    "accent": "eaffff",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 4.59,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 119,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 1707,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "helix",
+      "size": 0.94,
+      "y": 0.88,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "band",
+      "size": 1.13,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "reverse",
+      "size": 0.73,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "dust",
+      "size": 1.22,
+      "y": 0.25,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "streamers",
+      "size": 1.08,
+      "x": 0,
+      "y": 0.01,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.89
+    }
+  ],
+  "thumbnail": "Thumbnails/movement.hover.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"movement.hover\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

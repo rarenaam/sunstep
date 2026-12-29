@@ -127,6 +127,36 @@ The renderer is still Compatibility. So the volumetric light is imitated, the mi
 2. **Start over** on the leave page builds the same mission in the other bay, so it takes the usual rift. It is only there when nobody else is in the mission.
 3. A guest who asks the host for a mission now sends the seed too, so everybody gets the one Tharser described. Everybody needs 1.2.1 to play together.
 
+## 1.3
+
+1. Added the Sunstep Arcane VFX Library 2.0: 120 effects as recipes, with their meshes, shaders and two textures. Its catalog, tests, thumbnails and exports are not in the game.
+2. `ArcaneShow` stands between the game and the library. Its table says which effect a moment uses and how it is changed: the height that counts as its middle, parts that make no sense here, colors, and whether the game does the moving. Changed recipes only live in memory.
+3. 22 effects are in use. Fireball: the flying fire, a heavier one with the wide blast, the impact and a ring of fire over the ground. Astral Form: the circle it begins in, wings, and the way back. Rifts: the violet rift and its opening, Tharser's fracture, and a figure of light for whoever leaves or arrives. The Hollow: the coming and the end of a Herald, breaking crystals, and hits in violet. Moments: the ritual, a lit anchor, a saved Wellspring, and growth of the mark or of Mastery. Moves: dash, double jump and hard landing.
+4. The library adds light to what is behind it, which turns white in front of a sunlit valley. `tools/arcane_daylight.gd` makes versions of its shaders that cover what is behind them as well, so fire stays red by day.
+5. Effects are made before the game starts and used again. They follow the picture quality, and moments more than 75 meters away are not drawn. One effect takes about 0.02 milliseconds of the processor per frame.
+6. Nothing about the rules changed: reach, damage, prices and times are the same. Friends see each other's effects through the reports that were already sent.
+7. The recipes are JSON, so the export filter now includes them. Added `tools/update_13_test.gd`.
+
+Waiting for a spell that uses them: ice, lightning, most of the void and healing effects, shields, beams, mantles, summoning, and the weather and light of the environment effects.
+
 ## Next update
 
 Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts longer as the mark grows. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.
+
+## 1.3.1
+
+1. Calmer moves: a dash and a jump leave a few white threads of wind (`effects/wind_wisp.gd`, `shaders/wind.gdshader`) instead of the big blue effects. Three effects of the library are out of use again, so 19 are left.
+2. Every landing throws up crumbs of what is underfoot, more after a longer fall (`effects/crumbs.gd`).
+3. The Fireball is about a third smaller, with fewer sparks and a dimmer hit. Damage and reach are the same.
+4. Fixed: on a moving stone the feet walked while the runner stood still. Speed over the ground now leaves out the speed of the ground (`RunnerMotor.own_velocity`).
+5. Fixed: moss slid over moving stones, because its pattern was tied to the world. It now belongs to the stone (`Surfaces.loose`).
+
+## 1.4
+
+1. A playable opening for new saves (`OpeningJourney`, `HomeRoom`): a room to walk around in, a clock that stops, a rift, Tharser and his offer. Older saves go on where they were and can see it from the title screen.
+2. `Chronicle` keeps the story in the save: moments that happened once, the last eight deeds, who has heard about them, and the pieces that came home. Damaged or older saves are safe; missions from before 1.4 count as pieces.
+3. Tharser sends the runner to the wizard, and the violet rift waits for that. Missions and Wellspring wait for magic. Saves that already did either keep them, and following friends or helping in an attack is always possible.
+4. Every finished mission brings a piece of land home. Eighteen places in the sky, no collision, one mesh each.
+5. Finn, Marcus, Owen and Tharser react to deeds (`VillageNews`), each deed once per person. Owen has five memories, at most one per new deed, kept as echoes.
+6. The Echoes page shows three columns, so twelve echoes fit.
+7. Added `tools/update_14_test.gd`.

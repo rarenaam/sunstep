@@ -579,7 +579,7 @@ func _steer(planar: Vector3, input: Vector3, pace: float, alignment: float, delt
 func _move_with_contacts(was_grounded: bool, delta: float) -> void:
 	var impact_speed := maxf(0.0, -velocity.y)
 	move_and_slide()
-	var real := get_real_velocity()
+	var real := own_velocity()
 	var horizontal := Vector3(real.x, 0.0, real.z)
 	ground_speed = horizontal.length()
 	if ground_speed > 0.35:
@@ -600,6 +600,11 @@ func _move_with_contacts(was_grounded: bool, delta: float) -> void:
 		_grace = tuning.landing_grace
 		_reset_air_actions()
 	_airborne_time = 0.0
+
+## How fast the runner goes over the ground below them. A stone that carries
+## somebody does not make them run.
+func own_velocity() -> Vector3:
+	return get_real_velocity() - (get_platform_velocity() if is_on_floor() else Vector3.ZERO)
 
 func _reset_air_actions() -> void:
 	_wall_locked = false

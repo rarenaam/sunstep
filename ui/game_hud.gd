@@ -14,6 +14,8 @@ signal teleport_chosen(spot: IslandAtlas.Spot)
 signal reset_confirmed
 signal mission_left
 signal mission_restarted
+signal opening_wanted
+signal opening_left
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
@@ -82,6 +84,10 @@ var arcane := ArcaneBanner.new()
 var magic := MagicPanel.new()
 var primer: MagicPrimer
 var _cinema := CinemaBars.new()
+## Tells the story below the picture.
+var narrator := Narrator.new()
+## The opening is going on and can be left out.
+var opening := func() -> bool: return false
 var _staged := false
 var _fixtures: Array[Control] = []
 var _fixture_motion: Tween
@@ -109,6 +115,7 @@ func _ready() -> void:
 	_banner.setup(self)
 	screen.add_child(rift_veil)
 	screen.move_child(rift_veil, 0)
+	screen.add_child(narrator)
 	screen.add_child(_cinema)
 	screen.add_child(arcane)
 	arcane.setup(self)
@@ -158,6 +165,8 @@ func _show_prompt() -> void:
 func show_pause() -> void:
 	open_page("pause", "SUNSKIP", "Paused", page.is_empty(), 520.0)
 	add_button("Resume", _body, resume_pressed.emit).grab_focus()
+	if opening.call():
+		add_button("Skip the opening", _body, opening_left.emit)
 	if missions != null and missions.inside:
 		add_button("Leave the mission", _body, show_leave)
 	add_button("Field guide", _body, show_journal)
@@ -308,8 +317,8 @@ func set_scene(on: bool) -> void:
 	for part in _fixtures + [_telemetry, _corner]:
 		_fixture_motion.tween_property(part, "modulate:a", 0.0 if on else 1.0, 0.45)
 
-func title_card(title: String, line: String) -> void:
-	_cinema.show_title(title, line)
+func title_card(title: String, line: String, tone := CinemaBars.VIOLET) -> void:
+	_cinema.show_title(title, line, tone)
 
 func on_violet_rift() -> void:
 	_telemetry.notify("A violet rift opens   ·   Next to Owen", CinemaBars.VIOLET, 5)
@@ -630,6 +639,10 @@ func connect_online(session: NetSession) -> void:
 
 func page_body() -> VBoxContainer:
 	return _body
+
+## A sound of the story, not of the menus.
+func play_sound(stream: AudioStream) -> void:
+	_play_reward(stream)
 
 func play_ui() -> void:
 	_sound.stream = UI_SOUND

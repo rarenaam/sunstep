@@ -430,6 +430,8 @@ func _show_foes(delta: float, reach: float, source: Vector3) -> void:
 			foe.body = HollowCreature.make(foe.kind)
 			foe.body.position = foe.place
 			add_child(foe.body)
+			if foe.kind == Kind.HERALD:
+				ArcaneShow.play("hollow_coming", foe.place, 1.7)
 		foe.body.visible = foe.doomed <= 0.0 or foe.kind == Kind.HERALD
 		foe.body.position = foe.place
 		foe.body.mood = foe.mood
@@ -451,12 +453,17 @@ func _mark_hit(foe: Foe) -> void:
 		foe.body.struck()
 	_sparks.burst(foe.middle(), 1.5)
 	_sparks.release(foe.middle(), 6)
+	ArcaneShow.play("hollow_hit", foe.middle(), 1.5)
 	_say("fall", foe.middle(), 1.0, 0.72)
 	_say("call", foe.middle(), -4.0, 1.25)
 
 func _burst(foe: Foe) -> void:
 	_sparks.burst(foe.middle(), 2.2 if foe.kind == Kind.HERALD else dice.randf_range(0.92, 1.12))
 	_sparks.release(foe.middle(), 14 if foe.kind == Kind.HERALD else 3)
+	if foe.kind == Kind.HERALD:
+		ArcaneShow.play("hollow_herald", foe.middle(), 1.5)
+	else:
+		ArcaneShow.play("hollow_hit", foe.middle(), 0.95)
 	_say("fall", foe.middle(), 2.0 if foe.kind == Kind.HERALD else -3.0, 0.6 if foe.kind == Kind.HERALD else 1.0)
 
 func _remove(foe: Foe, showing: bool) -> void:
@@ -496,6 +503,7 @@ func _set_crystals(mask: int) -> void:
 func _splinter_crystal(index: int) -> void:
 	var at := perch(index) + Vector3.UP * 0.9
 	_sparks.burst(at, 1.8)
+	ArcaneShow.play("hollow_crystal", at, 1.0)
 	_sparks.release(at, 9)
 	_say("crystal", at, 2.0)
 

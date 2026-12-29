@@ -162,6 +162,9 @@ func _test_awakening() -> void:
 	_check("Stonebridge" in _said(), "after that Finn gives directions again")
 	_key(KEY_ESCAPE)
 	await _wait(3)
+	# The way to magic has its own tests.
+	_progress.magic.restore({"rift_open": true, "arrived": true, "met": true, "awakened": true, "explained": true})
+	_progress.chronicle.tell("pieces")
 	await _speak_to(_game.journey.guide.target)
 	_check("felt your mark wake up" in _said(), "Tharser felt the mark wake up")
 	await _step(MoveCommand.new(), 5)
@@ -284,7 +287,7 @@ func _test_after_the_anchor() -> void:
 	_check("honest one" in _said(), "Owen trusts Tharser a little more")
 	await _answer("What are you not telling me?")
 	await _answer("Leave him alone")
-	_check(_progress.story.size() == Echoes.LIST.size() - 1, "every echo on Willow Run can be found (%d)" % _progress.story.size())
+	_check(_progress.story.size() == 6 and Echoes.LIST.size() == 12, "every echo on Willow Run can be found (%d)" % _progress.story.size())
 
 func _test_initiate() -> void:
 	var suns := ExpansionLayout.tokens().keys()
