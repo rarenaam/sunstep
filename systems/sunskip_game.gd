@@ -129,6 +129,9 @@ func _ready() -> void:
 	hud.mission_left.connect(func() -> void:
 		resume()
 		missions.leave())
+	hud.mission_restarted.connect(func() -> void:
+		resume()
+		missions.restart())
 	desk.name = "MissionDesk"
 	desk.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(desk)

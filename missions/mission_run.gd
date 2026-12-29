@@ -115,12 +115,33 @@ func shared_kit() -> MissionPlan.Kit:
 
 # --- Making one ---
 
-## Thinks of a mission and starts to build it.
-func prepare(at_level: int, seed_value := -1) -> MissionPlan:
+## Thinks of a mission and starts to build it. A kit makes it no harder than
+## it was before, for whoever goes back to one.
+func prepare(at_level: int, seed_value := -1, kit := MissionPlan.Kit.INITIATE) -> MissionPlan:
 	_drop_offer()
-	offer = MissionPlan.make(at_level, randi() if seed_value < 0 else seed_value, shared_kit(), _free_bay())
+	offer = MissionPlan.make(at_level, randi() if seed_value < 0 else seed_value, mini(kit, shared_kit()) as MissionPlan.Kit, _free_bay())
 	_build_offer()
 	return offer
+
+## The mission of this level that the runner did not finish, or a new one.
+func prepare_again(at_level: int) -> MissionPlan:
+	var left: Array = _progress.unfinished.get(at_level, [])
+	return prepare(at_level) if left.is_empty() else prepare(at_level, left[0], left[1])
+
+## Exactly the one that was left before.
+func is_known(what: MissionPlan) -> bool:
+	return _progress.unfinished.get(what.level) == [what.seed_value, int(what.kit)]
+
+## Starting over moves everybody, so only when nobody else is in it.
+func can_restart() -> bool:
+	return inside and leading and stage == Stage.OPEN and not _going and not _journey.travelling \
+		and not others.call().any(on_island)
+
+## The same mission from the start.
+func restart() -> void:
+	if can_restart():
+		prepare(plan.level, plan.seed_value, plan.kit)
+		begin()
 
 func _free_bay() -> int:
 	return 1 - plan.bay if plan != null else 0
@@ -146,8 +167,9 @@ func begin() -> void:
 	if offer == null or _going:
 		return
 	if not leading:
-		var request := PackedByteArray([Ask.BEGIN, 0, 0, int(inside)])
+		var request := PackedByteArray([Ask.BEGIN, 0, 0, int(inside), offer.kit, 0, 0, 0, 0])
 		request.encode_u16(1, offer.level)
+		request.encode_u32(5, offer.seed_value)
 		_drop_offer()
 		asked.emit(request)
 		# The host answers with a mission. This runner goes there when it comes.
@@ -227,6 +249,8 @@ func _arrive() -> void:
 	hits = 0
 	result = null
 	_stuck.clear()
+	if stage == Stage.OPEN:
+		_progress.enter_mission(plan.level, plan.seed_value, plan.kit)
 	ValleyGround.drifting = plan.isles.duplicate()
 	Drift.spots = plan.spots
 	Drift.plan = plan
@@ -487,8 +511,8 @@ func take_request(request: PackedByteArray, at: Vector3) -> void:
 		return
 	match request[0]:
 		Ask.BEGIN:
-			if request.size() == 4:
-				_begin_for(request.decode_u16(1), request[3] == 1, at)
+			if request.size() == 9:
+				_begin_for(request.decode_u16(1), request.decode_u32(5), clampi(request[4], 0, MissionPlan.Kit.size() - 1) as MissionPlan.Kit, request[3] == 1, at)
 		Ask.LIGHT:
 			if is_open():
 				_light(at)
@@ -504,10 +528,10 @@ func take_request(request: PackedByteArray, at: Vector3) -> void:
 
 ## A friend wants a mission. One at a time: while others are busy with one, that
 ## is the one to join.
-func _begin_for(at_level: int, next: bool, at: Vector3) -> void:
+func _begin_for(at_level: int, number: int, kit: MissionPlan.Kit, next: bool, at: Vector3) -> void:
 	if _going or is_open() and _somebody_there() and not (next and stage == Stage.LIT and on_island(at)):
 		return
-	prepare(clampi(at_level, 1, 9999))
+	prepare(clampi(at_level, 1, 9999), number, kit)
 	_open_offer()
 	if inside:
 		go()

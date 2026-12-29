@@ -20,6 +20,8 @@ const MAX_PLAYERS := 10
 const RATE := 20
 const HARD_LANDING := 11.6
 ## Bytes in a message about somebody's magic.
+## The longest thing a guest asks about a mission.
+const MISSION_ASK := 9
 const SPELL := 24
 const GREETING := "sunskip"
 const NAME_LENGTH := 16
@@ -577,7 +579,7 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 					_allowance[id] -= 1.0
 					_defense.take_request(body, _places[id])
 			Kind.MISSION_ASK:
-				if _missions != null and _places.has(id) and body.size() < 8 and _allowance[id] >= 1.0:
+				if _missions != null and _places.has(id) and body.size() <= MISSION_ASK and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
 					_missions.take_request(body, _places[id])
 			Kind.SPELL:
