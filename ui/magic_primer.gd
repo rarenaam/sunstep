@@ -14,14 +14,15 @@ const WIDE := 860.0
 const TALL := 372.0
 ## Seconds before the next one comes up.
 const STAY := 7.0
+const WIDE_BLAST := 5
 const STEPS := [
 	["It has always been there", "A quiet magic sleeps behind the mark in your neck. You were born with it."],
 	["The wizard wakes it", "What was violet and still turns blue, and answers to you."],
 	["Throw a Fireball", "Press the LEFT MOUSE BUTTON while magic is active. The 1 key puts it away."],
 	["Magic learns in a fight", "Every one of the Hollow that your magic brings down gives Mastery XP. Casting at nothing gives none."],
 	["Experience becomes Mastery", "Enough XP, and your Magic Mastery goes up a level. It is apart from your Parkour Mastery."],
-	["Mastery opens doors", "All your magic shares one level. Higher levels unlock more abilities."],
-	["At level 10: Astral Form", "A power that nobody can explain to you yet. Its time comes in a later chapter."]
+	["Mastery opens doors", "All your magic shares one level. From level 5 on, your Fireball hits everything around it."],
+	["At level 10: Astral Form", "Press 2 to leave your body behind for a few seconds. You fly, nothing can touch you, and your fire burns blue."]
 ]
 
 var step := 0
@@ -391,13 +392,18 @@ func _unlocking(t: float) -> void:
 		var at: Vector2 = seat.call(level)
 		var on := reached >= level - 0.02
 		var pop := clampf(1.0 - absf(reached - level) * 2.2, 0.0, 1.0)
-		var wide := (31.0 if level in [1, 10] else 18.0) + 5.0 * pop
+		var wide := (31.0 if level in [1, 10] else (24.0 if level == WIDE_BLAST else 18.0)) + 5.0 * pop
 		if on:
 			_glow(at, wide * 2.0, Color(BLUE if level == 1 else VIOLET, 0.8))
 		_canvas.draw_circle(at, wide, Color("#1a1033") if on else Color("#120b22"))
 		_canvas.draw_arc(at, wide, 0, TAU, 40, VIOLET.lerp(BLUE, 0.4) if on else Color(0.36, 0.28, 0.55), 2.4, true)
 		if level == 1:
 			_canvas.draw_texture_rect(_icons[0], Rect2(at - Vector2.ONE * (wide - 3.0), Vector2.ONE * (wide - 3.0) * 2.0), false)
+		elif level == WIDE_BLAST:
+			_canvas.draw_texture_rect(_icons[0], Rect2(at - Vector2.ONE * (wide - 3.0), Vector2.ONE * (wide - 3.0) * 2.0), false, Color.WHITE if on else Color(0.35, 0.32, 0.5))
+			for i in 3 if on else 0:
+				var part := fposmod(t * 0.6 + i / 3.0, 1.0)
+				_canvas.draw_arc(at, wide + 34.0 * part, 0.0, TAU, 48, Color(FIRE, 0.8 * (1.0 - part)), 2.2, true)
 		elif level == 10:
 			_canvas.draw_texture_rect(_icons[-1], Rect2(at - Vector2.ONE * (wide - 3.0), Vector2.ONE * (wide - 3.0) * 2.0), false, Color.WHITE if on else Color(0.35, 0.32, 0.5))
 		else:
@@ -415,3 +421,8 @@ func _astral(t: float) -> void:
 		OrnateFrame.stone(_canvas, middle + Vector2.from_angle(turn) * 116.0, 7.0 if on else 4.0, BLUE if on else Color("#3b3358"))
 	var side := 176.0 * (0.92 + 0.08 * open) + 4.0 * sin(t * 1.6)
 	_canvas.draw_texture_rect(_icons[-1], Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, Color(1, 1, 1, open))
+	# The key that does it.
+	var press := 0.5 + 0.5 * sin(t * 3.2)
+	var key := Rect2(Vector2(WIDE * 0.5 + 214.0, TALL * 0.48 - 27.0 + 3.0 * press), Vector2(54.0, 54.0))
+	_canvas.draw_style_box(GameTheme.card(Color("#2a2150").lerp(Color("#3c3a86"), press), Color(BLUE, 0.5 + 0.5 * press), 9, 0, 0), key)
+	_canvas.draw_string(GameTheme.strong_font(), key.position + Vector2(0.0, 37.0), "2", HORIZONTAL_ALIGNMENT_CENTER, 54.0, 29, Color("#efe6ff"))

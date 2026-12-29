@@ -20,7 +20,7 @@ const MAX_PLAYERS := 10
 const RATE := 20
 const HARD_LANDING := 11.6
 ## Bytes in a message about somebody's magic.
-const SPELL := 23
+const SPELL := 24
 const GREETING := "sunskip"
 const NAME_LENGTH := 16
 const SILENCE := 9.0
@@ -109,7 +109,7 @@ func share(defense: IslandDefense) -> void:
 ## Lets everybody see each other's magic. What it hits is up to whoever threw it.
 func share_magic(caster: MagicCaster) -> void:
 	_caster = caster
-	caster.thrown.connect(func(number: int, from: Vector3, way: Vector3) -> void:
+	caster.thrown.connect(func(number: int, from: Vector3, way: Vector3, traits: int) -> void:
 		if not is_online():
 			return
 		var body := PackedByteArray()
@@ -119,6 +119,7 @@ func share_magic(caster: MagicCaster) -> void:
 		for axis in 3:
 			body.encode_float(5 + axis * 4, from[axis])
 			body.encode_half(17 + axis * 2, way[axis])
+		body.encode_u8(23, traits)
 		if state == State.PLAYING:
 			_send(1, Kind.SPELL, body)
 		elif state == State.HOSTING:
@@ -138,7 +139,7 @@ func _show_spell(id: int, body: PackedByteArray) -> void:
 	if not from.is_finite() or not way.is_finite() or way.length() < 0.1:
 		return
 	_remotes[id].cast(way)
-	_caster.show_other(body[4], from, way)
+	_caster.show_other(body[4], from, way, body[23])
 
 ## Whether one of the others already carries a mark that is awake.
 func somebody_awakened() -> bool:
@@ -491,7 +492,7 @@ func _observe(velocity: Vector3) -> RunnerState:
 	moment.speed = _runner.ground_speed
 	moment.clip = _runner.animation_clip()
 	moment.fraction = _runner.traversal_fraction()
-	moment.wall_side = _runner.wall_tilt
+	moment.wall_side = _runner.pose_side()
 	moment.landings = _landings
 	moment.impact = _impact
 	moment.relocations = _relocations

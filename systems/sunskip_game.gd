@@ -25,6 +25,7 @@ var soundtrack := Soundtrack.new()
 var developer := DeveloperMode.new()
 var hints := FieldHints.new()
 var magic := MagicCaster.new()
+var astral := AstralForm.new()
 var beyond := BeyondJourney.new()
 var blur := MotionBlur.new()
 var _suns := Node3D.new()
@@ -118,8 +119,14 @@ func _ready() -> void:
 	magic.setup(player, camera, defense, progress.magic)
 	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or player.flying
 	defense.scorched.connect(progress.magic.award)
-	hud.connect_magic(magic)
+	astral.name = "AstralForm"
+	astral.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(astral)
+	astral.setup(player, progress.magic)
+	astral.blocked = _why_no_flight
+	hud.connect_magic(magic, astral)
 	magic.rehearse(camera.view)
+	player.astral.rehearse(camera.view)
 	beyond.name = "BeyondJourney"
 	beyond.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(beyond)
@@ -182,6 +189,12 @@ func _process(delta: float) -> void:
 			_ascend()
 		elif progress.phase >= 2:
 			_watch_the_east(delta)
+
+## A trial is a run on foot, and a scene belongs to whoever is telling it.
+func _why_no_flight() -> String:
+	if _held or journey.travelling or beyond.staging():
+		return "."
+	return "Trials are run on foot   ·   X ends this one" if challenges.active != null else ""
 
 func _gloom() -> float:
 	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0

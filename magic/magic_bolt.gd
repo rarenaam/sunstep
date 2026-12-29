@@ -11,6 +11,10 @@ var heading := Vector3.FORWARD
 ## Of somebody else: it looks the same, but hits nothing here.
 var borrowed := false
 var travelled := 0.0
+## How far it reaches around itself when it bursts. 0 without an area.
+var area := 0.0
+## Thrown out of the Astral Form.
+var astral := false
 
 func launch(from: Vector3, way: Vector3) -> void:
 	global_position = from

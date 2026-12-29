@@ -164,11 +164,12 @@ func _pick(id: String) -> void:
 			var keys := HBoxContainer.new()
 			keys.add_theme_constant_override("separation", 8)
 			_detail.add_child(keys)
-			keys.add_child(GameTheme.key(ability.controls))
-			keys.add_child(GameTheme.text("Cast", 16, GameTheme.MUTED))
-			keys.add_child(GameTheme.key("1"))
-			keys.add_child(GameTheme.text("Magic on or off", 16, GameTheme.MUTED))
-			_paragraph("Damage %d      Energy %d      Every %.2f s" % [roundi(ability.damage), roundi(ability.cost), ability.cooldown], BLUE)
+			for pair: Array in ability.keys():
+				keys.add_child(GameTheme.key(pair[0]))
+				keys.add_child(GameTheme.text(pair[1], 16, GameTheme.MUTED))
+			_paragraph(ability.facts(_magic.reach()), BLUE)
+			if ability.area_level > 0 and not ability.wide_at(_magic.reach()):
+				_paragraph("Mastery %d: it hits everything around it as well." % ability.area_level, VIOLET)
 		Status.LOCKED:
 			_paragraph(ability.promise, VIOLET)
 			if not ability.usable():
@@ -208,19 +209,31 @@ func _draw_road() -> void:
 			for first in _magic.rules.abilities:
 				if first.from_awakening:
 					ability = first
-		var radius := 24.0 if ability != null else 10.0
+		var growth := _magic.rules.growth_at(level) if ability == null else null
+		var radius := 24.0 if ability != null else (17.0 if growth != null else 10.0)
 		if level == _magic.level:
 			_road.draw_circle(at, radius + 6.0 + 2.0 * sin(_clock * 2.4), Color(BLUE, 0.20))
 		_road.draw_circle(at, radius, Color("#1a1236"))
 		_road.draw_arc(at, radius, 0.0, TAU, 40, BLUE if level == _magic.level else (VIOLET if on else Color("#4b4070")), 2.0, true)
 		if ability != null:
 			_road.draw_texture_rect(ability.emblem, Rect2(at - Vector2.ONE * (radius - 2.0), Vector2.ONE * (radius - 2.0) * 2.0), false, Color.WHITE if on else Color(0.42, 0.40, 0.55))
+		elif growth != null:
+			_draw_growth(at, radius, growth, on)
 		elif on:
 			OrnateFrame.stone(_road, at, 5.0, VIOLET)
 		_road.draw_string(GameTheme.strong_font(), Vector2(at.x - 30.0, line + 46.0), str(level), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 16, PALE if on else Color("#7b7299"))
 		if ability != null:
 			var name_at := clampf(at.x - 60.0, 0.0, wide - 120.0)
 			_road.draw_string(GameTheme.strong_font(), Vector2(name_at, line + 63.0), ability.title, HORIZONTAL_ALIGNMENT_LEFT if name_at <= 0.0 else HORIZONTAL_ALIGNMENT_RIGHT, 120.0, 14, VIOLET.lightened(0.2) if on else Color("#7b7299"))
+
+## A step where an ability grows: its sign, with rings that spread from it.
+func _draw_growth(at: Vector2, radius: float, ability: MagicAbility, on: bool) -> void:
+	var tint := Color.WHITE if on else Color(0.42, 0.40, 0.55)
+	_road.draw_texture_rect(ability.emblem, Rect2(at - Vector2.ONE * (radius - 2.0), Vector2.ONE * (radius - 2.0) * 2.0), false, tint)
+	for i in 2:
+		var part := fposmod(_clock * 0.45 + i * 0.5, 1.0)
+		_road.draw_arc(at, radius + 2.0 + 9.0 * part, 0.0, TAU, 36, Color(ability.tint, (0.55 if on else 0.18) * (1.0 - part)), 1.6, true)
+	_road.draw_string(GameTheme.strong_font(), Vector2(at.x - 60.0, 113.0), ability.area_title, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, VIOLET.lightened(0.2) if on else Color("#7b7299"))
 
 func _card(parent: Control, width: float) -> VBoxContainer:
 	var panel := PanelContainer.new()

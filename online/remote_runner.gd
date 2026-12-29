@@ -25,6 +25,7 @@ var slot := 0:
 
 var visual := RunnerAnimator.new()
 var mark: AstralMark
+var astral: AstralBody
 var badge := Label3D.new()
 var delay := 120.0
 var _samples: Array[RunnerState] = []
@@ -52,6 +53,7 @@ func _ready() -> void:
 	add_child(visual)
 	add_child(badge)
 	mark = AstralMark.wear(visual)
+	astral = AstralBody.wear(visual)
 	RunnerColors.dress(visual, slot)
 	hide()
 
@@ -133,12 +135,14 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	if clip in FLARES and (_shown == null or clip != _shown.clip):
 		mark.flare()
 	# Whoever sinks slowly in the middle of a jump is carried by the mark.
-	mark.drawing = clip == RunnerAnimator.Clip.WALL_RUN or clip == RunnerAnimator.Clip.JUMP and state.velocity.y < -0.1
+	mark.drawing = clip in [RunnerAnimator.Clip.WALL_RUN, RunnerAnimator.Clip.SOAR] or clip == RunnerAnimator.Clip.JUMP and state.velocity.y < -0.1
 	mark.grow(state.phase, state.essence, _shown != null)
 	if _play - state.time > 1500.0:
 		# Nothing heard for a while: stand still instead of running on the spot.
 		clip = RunnerAnimator.Clip.IDLE
 		speed = 0.0
+	# Nobody else can fly, so the pose says enough.
+	astral.turn(clip == RunnerAnimator.Clip.SOAR)
 	var turn := 0.0
 	var pull := 0.0
 	if _shown != null and state.relocations == _shown.relocations:

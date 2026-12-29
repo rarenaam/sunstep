@@ -30,6 +30,13 @@ func find(id: String) -> MagicAbility:
 			return ability
 	return null
 
+## The ability that gets its wide reach at this level, or null.
+func growth_at(level: int) -> MagicAbility:
+	for ability in abilities:
+		if ability.area_level == level and level > 0:
+			return ability
+	return null
+
 ## The ability that comes with a level, or null while a level is still free.
 func reward_at(level: int) -> MagicAbility:
 	for ability in abilities:

@@ -36,6 +36,10 @@ func has(id: String) -> bool:
 func owns(id: String) -> bool:
 	return _unlocked.has(id)
 
+## The level that counts for how strong magic is. Practice shows all of it.
+func reach() -> int:
+	return rules.top_level if practice else level
+
 func needed() -> int:
 	return rules.needed(level) if level < rules.top_level else 0
 

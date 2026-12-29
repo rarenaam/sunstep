@@ -3,11 +3,11 @@ extends "res://tools/hollow_test.gd"
 ## Beyond, the wizard, the explanation, the awakening, Fireball, Magic Mastery,
 ## its page, and what a save keeps of all that.
 
-const MAGIC_SAVE := "user://update_10_test.json"
 const PAGE := Vector2(1600, 900)
 ## Every collision shape of The Beyond. Change it together with the island.
 const BEYOND_SHAPES := 74
 
+var _save_path := "user://update_10_test.json"
 var _road: BeyondJourney
 var _magic: MagicMastery
 var _caster: MagicCaster
@@ -43,7 +43,7 @@ func _run() -> void:
 
 func _begin_game() -> void:
 	_game = SCENE.instantiate() as SunskipGame
-	_game.progress_path = MAGIC_SAVE
+	_game.progress_path = _save_path
 	_game.show_title = false
 	_game.preferences.file_path = ""
 	_game.preferences.hints = false
@@ -68,7 +68,7 @@ func _test_rules() -> void:
 	var fire := rules.find("fireball")
 	_check(fire.usable() and fire.damage > 0.0 and fire.speed > 0.0 and fire.cost > 0.0 and fire.cooldown > 0.0 and fire.reach > 0.0, "Fireball brings its own numbers")
 	var form := rules.find("astral_form")
-	_check(form.mastery_level == 10 and not form.usable() and not form.from_awakening, "Astral Form asks for level 10 and cannot be used yet")
+	_check(form.mastery_level == 10 and form is MagicForm and form.effect == null and not form.from_awakening, "Astral Form asks for level 10 and is nothing to throw")
 	var rising := true
 	for level in range(1, rules.top_level - 1):
 		rising = rising and rules.needed(level + 1) > rules.needed(level)
@@ -290,7 +290,7 @@ func _test_casting() -> void:
 	await _place(ExpansionLayout.ground(Vector2(0.0, 14.0), 0.1))
 	await _step(MoveCommand.new(), 30)
 	var thrown := [0]
-	_caster.thrown.connect(func(_number: int, _from: Vector3, _way: Vector3) -> void: thrown[0] += 1)
+	_caster.thrown.connect(func(_number: int, _from: Vector3, _way: Vector3, _traits: int) -> void: thrown[0] += 1)
 	_check(not _caster.cast(), "without magic switched on nothing is thrown")
 	_key(KEY_1)
 	await _wait(2)
@@ -474,7 +474,7 @@ func _test_tab() -> void:
 	(pages[0] as MasteryPage)._pick("astral_form")
 	await _wait(2)
 	words = _labels(_game.hud._body)
-	_check("Locked" in words and "10" in words and "later chapter" in words, "Astral Form says that level 10 opens it, and that it comes later")
+	_check("Locked" in words and "Reach Magic Mastery 10." in words, "Astral Form says that level 10 opens it")
 	_magic.award("live", "crystal")
 	await _wait(2)
 	_check("%d / %d XP" % [_magic.xp, _magic.needed()] in _labels(_game.hud._body), "new XP shows up while the page is open")
@@ -499,12 +499,12 @@ func _test_astral_form() -> void:
 		number += 1
 		_magic.award("road %d" % number, "herald")
 	_check(levels.back() == 10 and unlocked == ["astral_form"] and _magic.owns("astral_form"), "level 10 opens it, once")
-	_check(MasteryPage.status_of(_magic, _magic.rules.find("astral_form")) == MasteryPage.Status.WAITING, "it is theirs, and waits for a later chapter")
+	_check(MasteryPage.status_of(_magic, _magic.rules.find("astral_form")) == MasteryPage.Status.READY, "it is theirs, and ready to use")
 	_check(_magic.award("after", "herald") == 0 and _magic.level == 10 and _magic.needed() == 0, "there is nothing above level 10 for now")
 	_caster.chosen = "astral_form"
 	_caster.turn(true)
 	var threw := _caster.cast() if _caster.active else false
-	_check(not threw or _caster.ability().usable(), "it cannot be used by any trick")
+	_check(not threw, "it is nothing to throw")
 	_caster.turn(false)
 	_caster.chosen = "fireball"
 	# Ten levels at once is a lot of news.
@@ -581,10 +581,10 @@ func _until_true(done: Callable, limit: int) -> void:
 	printerr("     (waited %d steps in vain)" % limit)
 
 func _saved_magic() -> Dictionary:
-	var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAGIC_SAVE))
+	var state: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
 	return state.get("magic", {}) if state is Dictionary else {}
 
 func _forget() -> void:
 	for ending in ["", ".bak", ".tmp"]:
-		if FileAccess.file_exists(MAGIC_SAVE + ending):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(MAGIC_SAVE + ending))
+		if FileAccess.file_exists(_save_path + ending):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(_save_path + ending))

@@ -19,6 +19,7 @@ const FALL_MEMORY := 9.0
 
 var automatic_simulation := true
 var mark: AstralMark
+var astral: AstralBody
 var spawn := Vector3.ZERO
 var _safe_spot := Vector3.ZERO
 var _safe_wait := 0.0
@@ -33,6 +34,7 @@ var _aim_left := 0.0
 func _ready() -> void:
 	super()
 	mark = AstralMark.wear(visual)
+	astral = AstralBody.wear(visual)
 	traversal_started.connect(func(id: String) -> void:
 		if id in ["dash", "double_jump", "wall_jump"]:
 			mark.flare())
@@ -47,11 +49,11 @@ func _physics_process(delta: float) -> void:
 	_face_travel(delta)
 
 func _process(delta: float) -> void:
-	visual.animate(animation_clip(), ground_speed, _acceleration, _turn, delta, traversal_fraction(), wall_tilt)
-	mark.drawing = mode == Mode.WALL_RUN or floating or carried
+	visual.animate(animation_clip(), ground_speed, _acceleration, _turn, delta, traversal_fraction(), pose_side())
+	mark.drawing = mode == Mode.WALL_RUN or floating or carried or form != null
 
 func _watch_footing(delta: float) -> void:
-	if carried or flying:
+	if carried or flying or form != null:
 		return
 	_since_fall += delta
 	if _is_lost():
@@ -144,6 +146,8 @@ func place_at(at: Vector3, heading: float) -> void:
 	reset_physics_interpolation()
 
 func animation_clip() -> RunnerAnimator.Clip:
+	if form != null:
+		return RunnerAnimator.Clip.SOAR
 	match mode:
 		Mode.AIR:
 			if floating:

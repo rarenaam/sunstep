@@ -307,6 +307,17 @@ def fire():
         lay(embers, source.standard_normal(len(d)) * np.exp(-d * 500), 0.08 + source.random() * 0.9, source.uniform(0.05, 0.3))
     save("fire_hit.wav", boom + blast * 1.1 + tail + embers * 0.4, 0.88, 0.2)
 
+    # The wide blast: deeper, longer, and with a front that rolls away.
+    t = clock(1.9)
+    boom = swept(1.9, [(0, 140), (0.16, 46), (1.9, 30)], np.exp(-t * 3.6)) * 1.25
+    blast = noise(1.9, 60, 3600, -0.55, 127) * np.exp(-t * 5.2) * ease(0, 0.006, t)
+    roll = noise(1.9, 160, 1900, -0.4, 128) * ease(0.03, 0.25, t) * np.exp(-t * 2.6) * 0.45
+    embers = np.zeros(len(t))
+    for i in range(110):
+        d = clock(0.013)
+        lay(embers, source.standard_normal(len(d)) * np.exp(-d * 460), 0.1 + source.random() ** 1.5 * 1.5, source.uniform(0.05, 0.3))
+    save("fire_blast.wav", boom + blast * 1.15 + roll + embers * 0.35, 0.92, 0.3)
+
     t = clock(0.28)
     save("fire_dry.wav", swept(0.28, [(0, 240), (0.28, 120)], np.exp(-t * 14)) + noise(0.28, 500, 2200, 0, 126) * np.exp(-t * 22) * 0.6, 0.45, 0.05)
 
@@ -333,9 +344,35 @@ def mastery():
     save("magic_unlock.wav", room(sound, 2.4, 0.45, 5200, 132), 0.8, 0.9)
 
 
+def form():
+    """The Astral Form: letting go of the body, being light, and coming back."""
+    t = clock(1.6)
+    sound = noise(1.6, 350, 6500, -0.2, 141) * (ease(0, 0.30, t) * (t < 0.30) + np.exp(-np.maximum(t - 0.30, 0) * 4.2) * (t >= 0.30)) * 0.55
+    sound += swept(1.6, [(0, 70), (0.30, 300), (0.42, 92), (1.6, 73.4)], ease(0, 0.28, t) * np.exp(-np.maximum(t - 0.3, 0) * 2.4)) * 0.8
+    for i, pitch in enumerate([440.0, 587.3, 880.0, 1174.7, 1760.0]):
+        lay(sound, bell(pitch, 1.3, 1.0, 60 + i)[: len(sound) - int((0.10 + i * 0.05) * RATE)], 0.10 + i * 0.05, 0.30)
+    for pitch in [293.7, 440.0, 587.3]:
+        sound += voice(pitch, 1.6, AH, int(pitch) + 9) * ease(0.1, 0.4, t) * np.exp(-t * 2.0) * 0.10
+    save("astral_rise.wav", room(sound, 1.6, 0.42, 6200, 142), 0.8, 0.5)
+
+    t = clock(3.0)
+    hum = np.zeros(len(t))
+    for pitch, level in [(146.8, 0.7), (220.0, 0.5), (293.7, 0.35), (440.0, 0.22), (880.0, 0.07)]:
+        hum += level * np.sin(2 * np.pi * whole(pitch, 3.0) * t) * (0.7 + 0.3 * np.sin(2 * np.pi * t * rng.integers(1, 5) / 3.0 + pitch))
+    hum += noise(3.0, 700, 5200, -0.2, 143) * (0.45 + 0.25 * np.sin(2 * np.pi * t * 2 / 3.0))
+    save("astral_hum.wav", hum, 0.5, 0.0)
+
+    t = clock(1.0)
+    sound = noise(1.0, 200, 3600, -0.35, 144) * ease(0, 0.12, t) * np.exp(-np.maximum(t - 0.12, 0) * 6.0) * 0.6
+    sound += swept(1.0, [(0, 420), (0.35, 110), (1.0, 62)], np.exp(-t * 3.6)) * 0.7
+    for i, pitch in enumerate([880.0, 587.3, 440.0]):
+        lay(sound, bell(pitch, 0.8, 0.7, 70 + i)[: len(sound) - int(i * 0.07 * RATE)], i * 0.07, 0.22)
+    save("astral_fall.wav", room(sound, 1.2, 0.38, 4200, 145), 0.72, 0.4)
+
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    for make in [drone, choir, rain, altar, violet, awakening, fire, mastery]:
+    for make in [drone, choir, rain, altar, violet, awakening, fire, mastery, form]:
         if not wanted or make.__name__ in wanted:
             make()
     if not wanted or "thunder" in wanted:

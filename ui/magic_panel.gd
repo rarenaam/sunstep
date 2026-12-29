@@ -1,11 +1,13 @@
 class_name MagicPanel
 extends Control
 ## Magic on the screen: the chosen ability, the energy, and how far the next
-## Mastery level is. While magic is active there is a point to aim with.
+## Mastery level is. While magic is active there is a point to aim with. Next to
+## it, once it is there, the Astral Form with its own reserve.
 
 const VIOLET := Color("#b48cff")
 const BLUE := Color("#5fd3ff")
 const ICON := 58.0
+const SIGHT := preload("res://shaders/astral/astral_sight.gdshader")
 
 var _hud: GameHUD
 var _caster: MagicCaster
@@ -21,12 +23,42 @@ var _shown_share := 0.0
 var _shake := 0.0
 var _hit := 0.0
 var _picture: Texture2D
+var _form: AstralForm
+var _form_box: PanelContainer
+var _form_icon := Control.new()
+var _form_shake := 0.0
+var _form_full := 0.0
+var _sight := ColorRect.new()
+var _sight_finish := ShaderMaterial.new()
+## A trace of it at the very start, so the first real time does not falter.
+var _sight_strength := 0.02
+var _sight_burst := 1.0
 
-func setup(hud: GameHUD, caster: MagicCaster) -> void:
+func setup(hud: GameHUD, caster: MagicCaster, form: AstralForm) -> void:
 	_hud = hud
 	_caster = caster
+	_form = form
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sight_finish.shader = SIGHT
+	_sight.material = _sight_finish
+	_sight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sight)
+	_sight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sight.hide()
+	_form_box = hud.make_card(self, GameTheme.GLASS, Color(VIOLET, 0.42), 9, 9, 9)
+	_form_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_form_box.offset_left = 160
+	_form_box.offset_right = 236
+	_form_box.offset_top = -102
+	_form_box.offset_bottom = -26
+	_form_icon.custom_minimum_size = Vector2(ICON, ICON)
+	_form_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_form_icon.draw.connect(_draw_form)
+	_form_box.add_child(_form_icon)
+	_form_box.hide()
+	form.short_of_essence.connect(func() -> void: _form_shake = 1.0)
+	form.began.connect(func() -> void: _sight_burst = 0.0)
 	_box = hud.make_card(self, GameTheme.GLASS, Color(VIOLET, 0.42), 9, 12, 9)
 	_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_box.offset_left = -150
@@ -73,6 +105,7 @@ func show_gain(amount: int) -> void:
 func _process(delta: float) -> void:
 	if _caster == null:
 		return
+	_show_form(delta)
 	_box.visible = _caster.able()
 	if not _box.visible:
 		_gain.hide()
@@ -80,9 +113,12 @@ func _process(delta: float) -> void:
 	var active := _caster.active
 	var ability := _caster.ability()
 	_picture = ability.emblem
-	_box.modulate.a = lerpf(_box.modulate.a, 1.0 if active else 0.58, 1.0 - exp(-8.0 * delta))
-	_say(_name, ability.title)
-	_say(_hint, "LEFT MOUSE  Cast     1  Put away" if active else "1  Use magic")
+	_box.modulate.a = lerpf(_box.modulate.a, 1.0 if active or _form.active else 0.58, 1.0 - exp(-8.0 * delta))
+	_say(_name, "Astral Form" if _form.active else ability.title)
+	if _form.active:
+		_say(_hint, "SPACE  Up   CTRL  Down   2  End")
+	else:
+		_say(_hint, "LEFT MOUSE  Cast     1  Put away" if active else "1  Use magic")
 	_bar.value = _caster.energy / _caster.mastery.rules.energy
 	_shake = move_toward(_shake, 0.0, delta * 2.8)
 	_hit = move_toward(_hit, 0.0, delta * 3.5)
@@ -98,6 +134,43 @@ func _process(delta: float) -> void:
 		_gain.visible = _gain_time > 0.0
 	_icon.queue_redraw()
 	queue_redraw()
+
+func _show_form(delta: float) -> void:
+	_form_box.visible = _form.able()
+	_sight_strength = move_toward(_sight_strength, clampf(_form.seconds_left() * 1.6, 0.35, 1.0) if _form.active else 0.0, delta * 3.0)
+	_sight_burst = move_toward(_sight_burst, 1.0, delta * 1.9)
+	_sight.visible = _sight_strength > 0.0 or _sight_burst < 1.0
+	if _sight.visible:
+		_sight_finish.set_shader_parameter("strength", _sight_strength)
+		_sight_finish.set_shader_parameter("burst", _sight_burst)
+	if not _form_box.visible:
+		return
+	_form_shake = move_toward(_form_shake, 0.0, delta * 2.8)
+	# A soft light once the reserve is full again.
+	_form_full = move_toward(_form_full, 1.0 if _form.essence >= 1.0 else 0.0, delta * 2.0)
+	_form_box.offset_left = 160.0 + sin(_form_shake * 34.0) * 5.0 * _form_shake
+	_form_box.offset_right = _form_box.offset_left + 76.0
+	_form_box.modulate.a = lerpf(_form_box.modulate.a, 1.0 if _form.active or _form.essence >= _form.rules().least else 0.6, 1.0 - exp(-8.0 * delta))
+	_form_icon.queue_redraw()
+
+func _draw_form() -> void:
+	var middle := _form_icon.size * 0.5
+	var radius := ICON * 0.5
+	var ready := _form.essence >= _form.rules().least
+	var tone := BLUE if _form.active or _form.essence >= 1.0 else (VIOLET if ready else Color("#8a7fa8"))
+	tone = tone.lerp(Color("#ff9d86"), _form_shake)
+	if _form.active:
+		_form_icon.draw_circle(middle, radius, Color(BLUE, 0.16 + 0.08 * sin(Time.get_ticks_msec() * 0.012)))
+	_form_icon.draw_arc(middle, radius - 1.5, 0.0, TAU, 48, Color(tone, 0.22), 3.0, true)
+	if _form.essence > 0.005:
+		_form_icon.draw_arc(middle, radius - 1.5, -PI * 0.5, -PI * 0.5 + TAU * _form.essence, 48, tone, 3.6, true)
+	var side := (radius - 5.0) * 2.0
+	_form_icon.draw_texture_rect(_form.rules().emblem, Rect2(middle - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, Color.WHITE if ready or _form.active else Color(0.5, 0.48, 0.62))
+	# The key hangs on the rim.
+	var seat := middle + Vector2(radius - 7.0, radius - 7.0)
+	_form_icon.draw_circle(seat, 10.5, Color("#120b26"))
+	_form_icon.draw_arc(seat, 10.5, 0.0, TAU, 24, tone, 1.4, true)
+	_form_icon.draw_string(GameTheme.strong_font(), seat + Vector2(-12.0, 5.0), _form.rules().controls, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 14, Color("#efe6ff"))
 
 func _say(label: Label, words: String) -> void:
 	if label.text != words:

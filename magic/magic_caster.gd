@@ -4,12 +4,15 @@ extends Node3D
 ## switched on, the left mouse button throws the chosen ability. All numbers of
 ## an ability come from its MagicAbility.
 
-## Somebody has to tell the friends: the number of the ability in MagicRules.
-signal thrown(number: int, from: Vector3, way: Vector3)
+## Somebody has to tell the friends: the number of the ability in MagicRules,
+## and what is special about it (see Trait).
+signal thrown(number: int, from: Vector3, way: Vector3, traits: int)
 signal mode_changed(on: bool)
 ## Too little energy for the ability.
 signal short_of_energy
 signal landed_hit
+
+enum Trait { WIDE = 1, ASTRAL = 2 }
 
 const CAST_SOUND := preload("res://assets/audio/fire_cast.wav")
 const DRY_SOUND := preload("res://assets/audio/fire_dry.wav")
@@ -52,7 +55,7 @@ func setup(runner: SunskipRunner, camera: FollowCamera, defense: IslandDefense, 
 	energy = mastery.rules.energy
 	mastery.restored.connect(func() -> void: turn(false))
 	for ability in mastery.rules.abilities:
-		if ability.usable():
+		if ability.effect != null:
 			_pools[ability.id] = []
 			for i in READY:
 				_make(ability)
@@ -81,7 +84,20 @@ func ability() -> MagicAbility:
 
 ## Whether there is any magic to fight with.
 func able() -> bool:
-	return mastery != null and mastery.has(chosen) and ability().usable()
+	return mastery != null and mastery.has(chosen) and ability().effect != null
+
+## What makes the next throw special.
+func traits() -> int:
+	var sum := 0
+	if ability().wide_at(mastery.reach()):
+		sum |= Trait.WIDE
+	if _runner.form != null:
+		sum |= Trait.ASTRAL
+	return sum
+
+## The energy that the next throw takes.
+func price() -> float:
+	return ability().cost * (_runner.form.cost_factor if _runner.form != null else 1.0)
 
 func turn(on: bool) -> void:
 	on = on and able()
@@ -130,12 +146,12 @@ func cast() -> bool:
 	var what := ability()
 	if not active or not able() or cooldown > 0.0 or _pending >= 0.0 or _runner.carried or blocked.call():
 		return false
-	if energy < what.cost:
+	if energy < price():
 		_say(DRY_SOUND, -6.0)
 		cooldown = 0.35
 		short_of_energy.emit()
 		return false
-	energy -= what.cost
+	energy -= price()
 	cooldown = what.cooldown
 	_since_cast = 0.0
 	_pending = WIND_UP
@@ -158,7 +174,7 @@ func _physics_process(delta: float) -> void:
 		_pending -= delta
 		if _pending < 0.0:
 			_throw()
-	elif _held and active and cooldown <= 0.0 and energy >= ability().cost:
+	elif _held and active and cooldown <= 0.0 and energy >= price():
 		cast()
 	for bolt: MagicBolt in _flying.duplicate():
 		_advance(bolt, delta)
@@ -175,24 +191,57 @@ func _throw() -> void:
 	var way := (goal - from).normalized()
 	var bolt := _take(what)
 	bolt.borrowed = false
+	var special := traits()
+	_charge_up(bolt, special)
 	bolt.launch(from, way)
 	_goals[bolt] = goal if _near_target(goal) else Vector3.INF
 	_flying.append(bolt)
 	_say(CAST_SOUND, -3.0)
 	_runner.mark.flare(0.7)
-	thrown.emit(mastery.rules.abilities.find(what), from, way)
+	thrown.emit(mastery.rules.abilities.find(what), from, way, special)
 
 ## Magic of a friend. It only has to look right.
-func show_other(number: int, from: Vector3, way: Vector3) -> void:
-	if number >= mastery.rules.abilities.size() or not mastery.rules.abilities[number].usable():
+func show_other(number: int, from: Vector3, way: Vector3, special := 0) -> void:
+	if number >= mastery.rules.abilities.size() or mastery.rules.abilities[number].effect == null:
 		return
 	var bolt := _take(mastery.rules.abilities[number])
 	bolt.borrowed = true
+	_charge_up(bolt, special)
 	bolt.launch(from, way)
 	_goals[bolt] = Vector3.INF
 	_flying.append(bolt)
 	if from.distance_to(_runner.global_position) < 60.0:
 		_say(CAST_SOUND, -6.0, from)
+
+func _charge_up(bolt: MagicBolt, special: int) -> void:
+	bolt.astral = special & Trait.ASTRAL != 0
+	bolt.area = bolt.ability.area if special & Trait.WIDE != 0 else 0.0
+	if bolt.astral:
+		bolt.area *= _form_rules().area_factor
+
+func _form_rules() -> MagicForm:
+	for ability in mastery.rules.abilities:
+		if ability is MagicForm:
+			return ability
+	return MagicForm.new()
+
+## Everything around the place of a burst, except behind a wall. Whoever was
+## hit directly is not hit twice.
+func _blast(bolt: MagicBolt, at: Vector3, direct := {}) -> int:
+	if bolt.area <= 0.0:
+		return 0
+	var power := bolt.ability.area_damage * (_form_rules().damage_factor if bolt.astral else 1.0)
+	var count := 0
+	for other in _defense.caught(at, bolt.area):
+		if direct.has("foe") and other.get("foe") == direct.foe or direct.has("crystal") and other.get("crystal") == direct.crystal:
+			continue
+		var wall := _ray(at, other.at)
+		# The stone that a crystal grows on does not shelter it.
+		if not wall.is_empty() and Vector3(wall.position).distance_to(other.at) > 0.9:
+			continue
+		_defense.scorch(other, power)
+		count += 1
+	return count
 
 func _advance(bolt: MagicBolt, delta: float) -> void:
 	var goal := _follow(bolt)
@@ -208,10 +257,13 @@ func _advance(bolt: MagicBolt, delta: float) -> void:
 	if not found.is_empty() and (wall.is_empty() or before.distance_to(found.at) <= before.distance_to(wall.position) + 0.3):
 		_burst(bolt, found.at)
 		if not bolt.borrowed:
-			_defense.scorch(found, bolt.ability.damage)
+			_defense.scorch(found, bolt.ability.damage * (_form_rules().damage_factor if bolt.astral else 1.0))
+			_blast(bolt, found.at - bolt.heading * 0.25, found)
 			landed_hit.emit()
 	elif not wall.is_empty():
 		_burst(bolt, wall.position + wall.normal * 0.08)
+		if not bolt.borrowed and _blast(bolt, wall.position + wall.normal * 0.25) > 0:
+			landed_hit.emit()
 	elif bolt.travelled >= bolt.ability.reach:
 		bolt.finish(after, false)
 		_flying.erase(bolt)
@@ -279,6 +331,7 @@ func _process(delta: float) -> void:
 		_glow.global_position = _runner.visual.hand_place()
 		_glow.scale = Vector3.ONE * (0.20 + 0.20 * _charge)
 		_glow_finish.set_shader_parameter("power", wanted)
+		_glow_finish.set_shader_parameter("astral", 1.0 if _runner.form != null else 0.0)
 
 func _make(what: MagicAbility) -> MagicBolt:
 	var bolt := what.effect.instantiate() as MagicBolt

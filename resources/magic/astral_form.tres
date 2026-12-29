@@ -1,14 +1,28 @@
-[gd_resource type="Resource" script_class="MagicAbility" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="MagicForm" load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://magic/magic_ability.gd" id="1"]
+[ext_resource type="Script" path="res://magic/magic_form.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/icons/astral_form.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = "astral_form"
 title = "Astral Form"
-description = "The power that sleeps at the end of this road. Your mark already knows its name."
+description = "You leave your body behind and become pure Astral Essence. You fly, nothing of the Hollow can touch you, and your fire burns blue."
 emblem = ExtResource("2")
 tint = Color(0.68, 0.5, 1, 1)
 mastery_level = 10
 promise = "Reach Magic Mastery 10."
+controls = "2"
+seconds = 5.0
+refill_seconds = 20.0
+refill_delay = 1.0
+least = 0.2
+flight_speed = 15.0
+flight_boost = 1.5
+flight_response = 6.0
+strike_speed = 9.0
+dash_speed = 34.0
+hover = 0.45
+damage_factor = 2.0
+area_factor = 1.5
+cost_factor = 0.5

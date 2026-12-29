@@ -71,7 +71,7 @@ func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgres
 	_runner.hopped.connect(func(chain: int) -> void:
 		if chain >= 2:
 			_note("hop"))
-	_magic.thrown.connect(func(_number: int, _from: Vector3, _way: Vector3) -> void: _note("cast"))
+	_magic.thrown.connect(func(_number: int, _from: Vector3, _way: Vector3, _traits: int) -> void: _note("cast"))
 	_runner.repositioned.connect(func() -> void: _last = _runner.global_position)
 
 ## In order of importance: the first one that is of use comes up.
@@ -97,6 +97,10 @@ func _write_hints() -> void:
 		func() -> bool: return _progress.magic.rift_open and not _progress.magic.arrived and not _journey.at_school)
 	_add("magic", ["1"], "Raise your hand for magic, or put it away", func() -> bool: return _progress.magic.explained, func() -> bool: return _magic.active)
 	_add("fireball", ["LEFT MOUSE"], "Throw a Fireball at what you look at", func() -> bool: return _known("magic") and _magic.active, _has.bind("cast"))
+	_add("blast", [], "Since Mastery 5 your Fireball hits everything around the place where it lands.",
+		func() -> bool: return _known("fireball") and _progress.magic.owns("fireball") and _progress.magic.rules.find("fireball").wide_at(_progress.magic.level))
+	_add("astral", ["2"], "Leave your body behind. You fly where you look, for a few seconds.",
+		func() -> bool: return _progress.magic.owns(AstralForm.ID) and _trials.active == null, func() -> bool: return _runner.form != null)
 	_add("travel", [], "Tharser follows you to every island. His rift takes you wherever you have been.", func() -> bool: return _progress.visited.size() > 1 and _known("guide"))
 	_add("guidebook", ["P"], "See your training, trials and the mark in the Field guide",
 		func() -> bool: return not _progress.collected.is_empty() or _progress.attribute("mastery").level > 1, func() -> bool: return _hud.page in ["journal", "training"])

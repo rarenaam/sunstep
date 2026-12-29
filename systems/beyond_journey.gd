@@ -375,9 +375,9 @@ func talk() -> void:
 	else:
 		var words := "The rain knows you now. It moves out of your way."
 		if _magic.level >= _magic.rules.top_level:
-			words = "Ten times you grew, and ten times the stones answered. Something larger stirs behind your mark now."
+			words = "Ten times you grew, and ten times the stones answered. Now you can put your body down like a coat, and pick it up again."
 		elif _magic.level >= 5:
-			words = "I could feel you from here. Your fire has become a part of you, as breath is."
+			words = "I could feel you from here. Your fire no longer stops at the one it touches. Mind who stands beside them."
 		elif _magic.level > 1:
 			words = "You have thrown fire in anger, and you came back calm. That is the harder half of it."
 		var choices := [["Where can I use it?", _tell_where], ["Explain magic again", explain], ["Who are you?", _tell_self], ["Goodbye", _hud.close_dialogue]]
@@ -404,8 +404,12 @@ func _tell_self() -> void:
 		[["Where can I use my magic?", _tell_where], ["Rest well", _hud.close_dialogue]])
 
 func _tell_astral() -> void:
-	_say("A door in you that has just come off its lock. It does not open yet, and I will not pretend to know what stands behind it.\n\nWhen it is time, you will not need me to tell you.",
-		[["I can wait", _hud.close_dialogue]])
+	_say("What you are without the weight. Skin, bone, breath: you leave them for a moment, and only the light goes on.\n\nThe Hollow close their mouths on nothing. The air carries you. And your fire remembers what color it was.",
+		[["How long can I stay?", _tell_length], ["I am ready", _hud.close_dialogue]])
+
+func _tell_length() -> void:
+	_say("Five breaths. Then the body wants its owner back, and it does not ask how high you are.\n\nRest, and the light returns. Those who practice for an age or two hardly come down at all.",
+		[["Five breaths", _hud.close_dialogue]])
 
 func _say(text: String, choices: Array) -> void:
 	if _hud.page == "dialogue":

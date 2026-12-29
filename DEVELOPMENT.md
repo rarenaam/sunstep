@@ -101,6 +101,15 @@ The renderer is still Compatibility, because it runs on nearly every computer. I
 
 The renderer is still Compatibility. So the volumetric light is imitated, the mirror is a second small picture instead of traced reflections, and particles run on the processor or in a shader.
 
+## 1.1
+
+1. Fireball gets a wide blast at Magic Mastery 5. `MagicAbility` has an area, a damage for it and the level that opens it. A blast hits everybody within reach once, not through walls, and each of them pays XP once. It also counts when the ball bursts on the ground next to them.
+2. Built the Astral Form after the world bible: partly see-through, light in the eyes, the mark spread over the body, sparks and traces of light, faster, able to fly, stronger magic, five seconds in the beginning, and an energy of its own. Chosen here: key 2, twenty seconds to fill up, no harm from the Hollow, flying into one counts as a dash, and not during trials, so records stay fair.
+3. `MagicForm` is a kind of `MagicAbility` that changes the runner instead of throwing something. The Mastery page, the save and the unlocking did not have to change for it.
+4. The body in the form paints the picture behind it onto itself, so it looks like glass without arms showing through the chest. It is a single material in place of the usual one.
+5. Reports between games carry the flight as a pose, and a throw says whether it is wide or blue. Everybody needs 1.1 to play together.
+6. Added four sounds and `tools/update_11_test.gd`.
+
 ## Next update
 
-What the Astral Form does, and which abilities fill levels 2 to 9. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.
+Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts longer as the mark grows. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.
