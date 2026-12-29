@@ -29,6 +29,8 @@ const ACTION_TRAINING := {
 }
 const LESSON_COUNT := 5
 const SUN_COUNT := 17
+## So many missions wait for another try.
+const UNFINISHED := 12
 const MEDALS := ["", "bronze", "silver", "gold"]
 
 @export var rules: ParkourProgressRules = preload("res://resources/parkour_rules.tres")
@@ -55,6 +57,9 @@ var defended := 0
 var mission_level := 1
 var missions_done := 0
 var mission_stars := 0
+## Missions that were left before the end: level to [seed, kit], so Tharser can
+## send the runner back to exactly the same one.
+var unfinished: Dictionary = {}
 ## Islands the runner has stood on.
 var visited: Dictionary = {}
 ## Tips the runner no longer needs. FieldHints lists them.
@@ -199,8 +204,19 @@ func defend(level: int) -> int:
 	grown.emit()
 	return xp
 
+## This runner went into a mission. It stays theirs until the anchor burns.
+func enter_mission(level: int, number: int, kit: int) -> void:
+	if level > mission_level or unfinished.get(level) == [number, kit]:
+		return
+	unfinished.erase(level)
+	if unfinished.size() >= UNFINISHED:
+		unfinished.erase(unfinished.keys()[0])
+	unfinished[level] = [number, kit]
+	_schedule_save()
+
 ## The anchor of a mission burns. Returns the XP that came with it.
 func complete_mission(level: int, stars: int, xp: int) -> int:
+	unfinished.erase(level)
 	# The road goes on for a developer too, only the rewards stay away.
 	if level >= mission_level:
 		# One step at a time, also for whoever follows a friend far ahead.
@@ -505,7 +521,8 @@ func _snapshot() -> Dictionary:
 		"version": VERSION, "stats": _stats.duplicate(true), "unlocked": _unlocked.keys(),
 		"best_combo": best_combo, "collected": collected.keys(), "records": _records.duplicate(true),
 		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
-		"missions": {"level": mission_level, "done": missions_done, "stars": mission_stars},
+		"missions": {"level": mission_level, "done": missions_done, "stars": mission_stars,
+			"unfinished": unfinished.keys().map(func(level: int) -> Array: return [level] + unfinished[level])},
 		"defended": defended, "visited": visited.keys(), "hints": hints.keys(),
 		"magic": magic.snapshot()
 	}
@@ -562,6 +579,12 @@ func _apply_state(state: Dictionary) -> void:
 	mission_level = _safe_int(missions.get("level"), 1, 9999)
 	missions_done = _safe_int(missions.get("done"), 0, 999999)
 	mission_stars = _safe_int(missions.get("stars"), 0, 9999999)
+	unfinished.clear()
+	var left: Variant = missions.get("unfinished")
+	if left is Array:
+		for entry: Variant in left.slice(0, UNFINISHED):
+			if entry is Array and entry.size() == 3:
+				unfinished[_safe_int(entry[0], 1, mission_level)] = [_safe_int(entry[1], 0, 0xffffffff), _safe_int(entry[2], 0, MissionPlan.Kit.size() - 1)]
 	story.clear()
 	var saved_story: Variant = state.get("story")
 	if saved_story is Array:

@@ -121,6 +121,12 @@ The renderer is still Compatibility. So the volumetric light is imitated, the mi
 7. The sea of clouds moves along in long missions. Fixed a thin line of black dots in the clouds straight across from the sun.
 8. Everybody needs 1.2 to play together. Added `tools/update_12_test.gd`.
 
+## 1.2.1
+
+1. A mission that was left before the end is kept, with its seed and the moves it was made for, and Tharser offers exactly that one again. The save keeps the last twelve. The level never goes down.
+2. **Start over** on the leave page builds the same mission in the other bay, so it takes the usual rift. It is only there when nobody else is in the mission.
+3. A guest who asks the host for a mission now sends the seed too, so everybody gets the one Tharser described. Everybody needs 1.2.1 to play together.
+
 ## Next update
 
 Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts longer as the mark grows. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.

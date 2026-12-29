@@ -39,7 +39,8 @@ func _init(name: String, at: Vector2, outline: Array, base_lift: float, thicknes
 	lift = base_lift
 	depth = thickness
 	cell = spacing
-	_phase = fposmod(at.x * 0.37 + at.y * 0.71, TAU)
+	var seen := Drift.from_bay(at) if name == Drift.ID else at
+	_phase = fposmod(seen.x * 0.37 + seen.y * 0.71, TAU)
 	var count := outline.size()
 	for i in SEGMENTS:
 		var turn := float(i) / SEGMENTS

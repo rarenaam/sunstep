@@ -1,4 +1,4 @@
-# Sunskip 1.2
+# Sunskip 1.2.1
 
 ## Download
 
@@ -83,6 +83,7 @@ Once you know Tharser's five lessons, ask him: **Do you have a mission for me?**
 - There is a star for the anchor, one for a fast run and one for a clean run. You get Mastery XP for all of them.
 - The ways only ask for moves you have learned. With double jump or wall run you meet other obstacles.
 - Falling costs nothing but time. After four falls in the same place Tharser carries you across. He can also find you another mission, or a lighter one.
+- You never drop a level. Leave a mission before the end and Tharser sends you back to exactly the same one, also after you closed the game. Press **X** in a mission to start it over right away. With friends in it that button is not there.
 - With friends everybody gets the same mission. **J** takes you to the one they are in. The ways suit whoever has the least training, and a bigger group meets more of the Hollow.
 
 ### Magic

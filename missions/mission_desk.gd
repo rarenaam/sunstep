@@ -47,7 +47,11 @@ func _offer_own() -> void:
 	_level = _missions.own_level()
 	_offer()
 
+## Whoever did not make it gets the same mission again.
 func _offer() -> void:
+	_show_offer(_missions.prepare_again(_level))
+
+func _another() -> void:
 	_show_offer(_missions.prepare(_level))
 
 func _lighter() -> void:
@@ -55,7 +59,9 @@ func _lighter() -> void:
 	_offer()
 
 func _show_offer(plan: MissionPlan) -> void:
-	var words := "Mission %d. I see %s, in %s pieces, about %d meters from end to end.\n\n" % [plan.level, LANDS[plan.land],
+	var again := _missions.is_known(plan)
+	var words := "Mission %d is still there, just as you left it. " if again else "Mission %d. "
+	words = (words + "I see %s, in %s pieces, about %d meters from end to end.\n\n") % [plan.level, LANDS[plan.land],
 		MissionPanel.NUMBERS[plan.isles.size()].to_lower(), roundi(plan.length() / 10.0) * 10]
 	match plan.goal:
 		GOAL.CROSSING:
@@ -64,7 +70,7 @@ func _show_offer(plan: MissionPlan) -> void:
 			words += "%s the anchor down. Break %s, then light it." % [MissionPanel.count(plan.crystals.size(), "dark crystal holds", "dark crystals hold"), "it" if plan.crystals.size() == 1 else "all of them"]
 		GOAL.HERALD:
 			words += "And I see a Herald. It sits on the anchor and drinks. Wait until it charges, then hit it while it is out of breath."
-	var choices := [["Open the rift", _begin], ["Look for another one", _offer]]
+	var choices := [["Try it again" if again else "Open the rift", _begin], ["Look for another one", _another]]
 	if _level > 1:
 		choices.append(["Something lighter", _lighter])
 	if _level < _missions.own_level():
@@ -131,7 +137,7 @@ func _show_result() -> void:
 	_hud.show_dialogue(target, words, [["On to mission %d" % next, _next.bind(next)], ["Back to Tharser", _home], ["Look around first", _hud.close_dialogue]])
 
 func _next(at_level: int) -> void:
-	_missions.prepare(at_level)
+	_missions.prepare_again(at_level)
 	_missions.begin()
 	_hud.close_dialogue()
 

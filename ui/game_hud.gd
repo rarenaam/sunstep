@@ -13,6 +13,7 @@ signal flight_changed(enabled: bool)
 signal teleport_chosen(spot: IslandAtlas.Spot)
 signal reset_confirmed
 signal mission_left
+signal mission_restarted
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
@@ -341,11 +342,18 @@ func connect_missions(runner: SunskipRunner, run: MissionRun) -> void:
 func notify(words: String, tint := GameTheme.MINT, priority := 1) -> void:
 	_telemetry.notify(words, tint, priority)
 
-## Nothing is lost by leaving, but the way back is gone.
+## Nothing is lost by leaving: Tharser sends the runner back to the same place.
 func show_leave() -> void:
 	open_page("leave", "MISSION %d" % missions.plan.level, "Leave the Drift?", page.is_empty(), 520.0)
-	_note("This piece of the Drift will be gone. Tharser always finds you another one.")
+	var words := "You can try this same mission again. Ask Tharser. It starts from the beginning."
+	if missions.stage == MissionRun.Stage.LIT:
+		words = "The anchor burns. This one is done."
+	elif not missions.is_known(missions.plan):
+		words = "Your friends go on without you. While they are here you can come back with J."
+	_note(words)
 	add_button("Stay here", _body, resume_pressed.emit).grab_focus()
+	if missions.can_restart():
+		add_button("Start over", _body, mission_restarted.emit)
 	add_button("Back to Tharser", _body, mission_left.emit)
 
 ## One of the Hollow got through to the runner.

@@ -27,6 +27,7 @@ func _run() -> void:
 	await _test_crystals()
 	await _test_falling()
 	await _test_leaving()
+	await _test_again()
 	await _test_herald()
 	await _test_many()
 	await _test_magic()
@@ -289,6 +290,72 @@ func _test_leaving() -> void:
 	_check(_runner.global_position.distance_to(_journey.guide.global_position) < 9.0 and _missions.world == null and Drift.plan == null, "and leads back to Tharser")
 	_check(_progress.mission_level == 3, "it costs nothing")
 
+func _shape() -> Array:
+	var plan: MissionPlan = _missions.plan
+	var from: Vector2 = Drift.BAYS[plan.bay]
+	return plan.isles.map(func(isle: SkyIsle) -> Vector3: return Vector3(isle.center.x - from.x, isle.lift, isle.center.y - from.y))
+
+func _same(one: Array, two: Array) -> bool:
+	return one.size() == two.size() and range(one.size()).all(func(i: int) -> bool: return one[i].distance_to(two[i]) < 0.05)
+
+func _enter() -> void:
+	for i in 1200:
+		await _step(MoveCommand.new(), 1)
+		if _missions.inside and not _journey.travelling and not _missions._going and _missions.stage == MissionRun.Stage.OPEN:
+			break
+
+## Whoever does not make it tries the same mission again.
+func _test_again() -> void:
+	var level := _progress.mission_level
+	await _ask()
+	_check(_choices().has("Open the rift") and _missions.offer.level == level, "a mission nobody tried yet is new")
+	await _answer("Open the rift")
+	await _enter()
+	var number := _missions.plan.seed_value
+	var shape := _shape()
+	var bay := _missions.plan.bay
+	_key(KEY_X)
+	await _wait(3)
+	_check("same mission again" in _all_text(_game.hud._body), "leaving says that it can be tried again")
+	await _answer("Start over")
+	await _enter()
+	_check(_missions.plan.seed_value == number and _missions.plan.bay != bay and _same(_shape(), shape), "starting over gives exactly the same land")
+	_check(_missions.falls == 0 and _missions.elapsed < 1.0 and _missions.crystals_left() == _missions.plan.crystals.size(), "from the beginning")
+	_missions.leave()
+	for i in 600:
+		await _step(MoveCommand.new(), 1)
+		if not _journey.travelling and not _missions.inside:
+			break
+	# As if the game was closed and opened again.
+	var state: Dictionary = JSON.parse_string(JSON.stringify(_progress._snapshot()))
+	_progress.unfinished.clear()
+	var again := ParkourProgress.new()
+	again._apply_state(state)
+	_progress.unfinished = again.unfinished.duplicate(true)
+	again.free()
+	await _place(_beside_guide())
+	await _ask()
+	_check(_missions.offer.seed_value == number and _missions.offer.level == level and "just as you left it" in _said(), "Tharser has the same mission back, also after the game was closed")
+	_check(_fits_screen(), "and says so on one screen")
+	await _answer("Look for another one")
+	_check(_missions.offer.seed_value != number and _missions.offer.level == level and not "just as you left it" in _said(), "another one is still possible")
+	_game.resume()
+	await _wait(3)
+	await _ask()
+	_check(_missions.offer.seed_value == number, "looking does not lose the first one")
+	await _answer("Try it again")
+	await _enter()
+	_check(_same(_shape(), shape), "and it is the same place")
+	_missions._set_crystals(0)
+	_missions._finish()
+	_check(not _progress.unfinished.has(level) and _progress.mission_level == level + 1, "once the anchor burns it is done")
+	_missions.leave()
+	for i in 600:
+		await _step(MoveCommand.new(), 1)
+		if not _journey.travelling and not _missions.inside:
+			break
+	_progress.mission_level = level
+
 func _test_herald() -> void:
 	var pilot := await _begin(5, 501)
 	_check(_missions.plan.goal == Goal.HERALD and not _missions.ready() and _missions.herald() == null, "every fifth mission has a Herald, that waits at the end")
@@ -350,6 +417,11 @@ func _test_friends() -> void:
 	_game.resume()
 	_key(KEY_J)
 	_check(await _travelled(), "J leads there as well")
+	said.clear()
+	var wish := _missions.prepare(3, 4242)
+	var way := wish.kit
+	_missions.begin()
+	_check(said.size() == 1 and said[0].size() <= NetSession.MISSION_ASK and said[0].decode_u32(5) == 4242 and said[0][4] == way, "a guest asks for exactly the mission that Tharser showed")
 	said.clear()
 	_missions._break_crystal(1)
 	_check(said.size() == 1 and said[0][0] == HollowField.Ask.SHATTER, "what this runner breaks goes to the host")
