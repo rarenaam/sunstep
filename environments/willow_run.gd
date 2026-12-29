@@ -14,6 +14,7 @@ var old_route := OldRoute.new()
 var wellspring := Wellspring.new()
 var mood := SkyMood.new()
 var meadow := Meadow.new()
+var vegetation := ValleyVegetation.new()
 var night := NightLights.new()
 var clouds := Cloudscape.new()
 var shafts := SunShafts.new()
@@ -21,6 +22,7 @@ var beyond := TheBeyond.new()
 ## What stays when somebody leaves this world for The Beyond.
 var _shared: Array[Node] = []
 var _shown := {}
+var _world := ""
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
@@ -62,7 +64,6 @@ func _ready() -> void:
 	add_child(wellspring)
 	wellspring.build()
 
-	var vegetation := ValleyVegetation.new()
 	vegetation.name = "Vegetation"
 	add_child(vegetation)
 	vegetation.build(wellspring.land)
@@ -89,24 +90,28 @@ func _ready() -> void:
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()
 	_shared = [beyond, meadow, clouds, shafts, mood, spawn_point, $WorldEnvironment, $Sun]
-	meadow.show_world(false)
+	meadow.show_world("")
 
-## Only one of the two worlds is drawn: this valley or The Beyond.
-func show_world(place: String) -> void:
-	var away := place == BeyondLayout.ID
-	if away == beyond.visible:
+## Only one of three worlds is drawn: this valley, The Beyond or the Drift.
+## `middle` is the heart of a world that is not this one.
+func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
+	var world := place if place in [BeyondLayout.ID, Drift.ID] else ""
+	if world == _world and world != Drift.ID:
 		return
+	var away := world != ""
 	for child in get_children():
-		if child in _shared or not child is Node3D:
+		if child in _shared or child is DriftWorld or not child is Node3D or away == (_world != ""):
 			continue
 		if away:
 			_shown[child] = (child as Node3D).visible
 			(child as Node3D).visible = false
 		else:
 			(child as Node3D).visible = _shown.get(child, true)
-	meadow.show_world(away)
-	clouds.surround(BeyondLayout.CENTER, away)
-	beyond.show_place(away)
+	_world = world
+	meadow.show_world(world)
+	clouds.surround(middle, away)
+	if beyond.visible != (world == BeyondLayout.ID):
+		beyond.show_place(world == BeyondLayout.ID)
 
 func resident(speaker: String) -> TrailNPC:
 	for npc in residents:

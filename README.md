@@ -1,4 +1,4 @@
-# Sunskip 1.1
+# Sunskip 1.2
 
 ## Download
 
@@ -47,9 +47,10 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | 1 | Magic on or off, once it is awake |
 | Left mouse button | Cast the chosen ability while magic is on. Hold it to keep casting |
 | 2 | Begin or end the Astral Form, from Magic Mastery 10. In flight: W, A, S and D fly where you look, Space climbs, Ctrl sinks, Shift is faster, Q dashes |
-| P | Field guide with training, trial records, the mark, echoes and Magic Mastery |
+| P | Field guide with training, trial records, the mark, echoes, missions and Magic Mastery |
 | R | Restart the current trial |
-| X | End a trial or bank a Freestyle medal |
+| X | End a trial, bank a Freestyle medal or leave a mission |
+| J | Go to the mission your friends are in |
 | Escape | Pause or go back |
 
 Speed carries over from one move into the next. Jumping and landing cost none of it, a jump right after a landing adds a little, up to a limit, and in the air you turn without slowing down. Slide out of a jump to keep going.
@@ -72,6 +73,17 @@ As soon as your mark wakes up, something else does too: the island in the east t
 With friends you defend the same island together, and a bigger group meets more of them. Whoever keeps Wellspring alive, with fourteen suns and a medal in every trial, becomes an Astral Guardian and learns to levitate.
 
 Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and cross the rope bridge from Dawn Isle to **Gale Meadow** for the walls, the tower and the Sky Gap. There are 17 collectible suns.
+
+### Missions
+
+Once you know Tharser's five lessons, ask him: **Do you have a mission for me?** His rift opens onto the Drift, pieces of broken lands between the worlds. Every mission is made up on the spot, so no two are the same, and there is always a next one.
+
+- Follow the way to the last piece of land and light the ring there. **Crossing** is only that. In **Cleansing** you break every dark crystal first. Every fifth mission has a **Herald** on the anchor: let it charge, step aside, and hit it while it is out of breath.
+- Every mission you finish opens the next one, which is bigger and harder: longer gaps, smaller stones, and new things such as swinging stones, crumbling stones and climbs. Mission 1 is about 100 meters long, mission 20 more than a kilometer.
+- There is a star for the anchor, one for a fast run and one for a clean run. You get Mastery XP for all of them.
+- The ways only ask for moves you have learned. With double jump or wall run you meet other obstacles.
+- Falling costs nothing but time. After four falls in the same place Tharser carries you across. He can also find you another mission, or a lighter one.
+- With friends everybody gets the same mission. **J** takes you to the one they are in. The ways suit whoever has the least training, and a bigger group meets more of the Hollow.
 
 ### Magic
 
@@ -114,7 +126,7 @@ The game saves automatically after progression. **Save progress** is also availa
 
 To add **Reset saved progress** to the Developer Tools, run `godot --path . -- --parkour-dev`. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, and the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, and the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -139,6 +151,10 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `systems/beyond_journey.gd` plays the road to magic: the violet rift, the arrival, the wizard's words, the awakening. The lengths of the scenes are at the top. The drawn explanation is `ui/magic_primer.gd`.
 - `environments/beyond/beyond_layout.gd` says where everything in The Beyond stands. The builders next to it make the stones, plants, water and weather. The shaders are in `shaders/beyond/`.
 - `tools/wizard_game.py` turns the wizard sculpt into `wizard.glb` with Blender, `tools/make_runes.py` and `tools/make_icons.py` draw the signs and icons, and `tools/build_beyond_audio.py` makes the sounds. They need Python with numpy and Pillow.
+- `resources/mission_rules.tres` sets how missions grow: how many pieces of land and obstacles, how wide the gaps get, how fast it becomes harder, how many of the Hollow there are, what it pays, and after how many falls Tharser helps.
+- `missions/mission_plan.gd` makes up a mission from a level and a seed. The same two numbers always give the same one. A new obstacle is a line in `OBSTACLES`, a function that places its pieces, and in `drift_masonry.gd` what they look like. `tools/mission_pilot.gd` can play it to see if it can be done.
+- `missions/mission_run.gd` plays a mission from the offer to the result, alone or for a group. `mission_desk.gd` holds what Tharser says about them, `drift_mind.gd` how the Hollow behave there, and `drift_world.gd` builds the land.
+- `hollow/hollow_field.gd` has everything Wellspring and missions share: hitting the Hollow, breaking crystals, magic and reports.
 - `hollow/island_defense.gd` holds the rules of the attack: waves, crystals, how fast they drink and what a hit is worth. The numbers are at the top. `hollow_mind.gd` decides where they go, `hollow_creature.gd` builds and moves their bodies, and `ui/defense_panel.gd` shows it all on the screen.
 - `resources/moods/` holds the light of every place: sun, sky, clouds, haze, mist, lanterns and color grading. Open one in the inspector and change it, or make a new one. `environments/sky_mood.gd` says in `PLACES` which mood an island gets while the light is set to Evening, and blends towards `null_night.tres` when the Hollow come.
 - Everything built shares one material, `shaders/crafted.gdshader`. The palettes at the top of each builder name color and surface together: `Color("#765849", Surfaces.WOOD)`. `environments/surfaces.gd` lists the surfaces.

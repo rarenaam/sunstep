@@ -10,8 +10,7 @@ const EVENING := preload("res://resources/moods/evening.tres")
 const CLEAR_DAY := preload("res://resources/moods/clear_day.tres")
 const NULL_NIGHT := preload("res://resources/moods/null_night.tres")
 const CYCLE := preload("res://resources/day_cycle.tres")
-## Places where day and night do not exist, whatever the light setting says.
-const OUTSIDE := {BeyondLayout.ID: preload("res://resources/moods/beyond.tres")}
+const BEYOND := preload("res://resources/moods/beyond.tres")
 ## The fixed light of each island. All others have evening light.
 const PLACES := {
 	IslandAtlas.SCHOOL: preload("res://resources/moods/morning.tres"),
@@ -27,6 +26,9 @@ const HORIZON := 0.14
 ## Only what truly gives light glows (see the threshold in willow_run.tscn).
 const GLOW := 0.8
 
+## Places where day and night do not exist, whatever the light setting says. The
+## Drift takes the light of the land a mission is made of.
+var outside := {BeyondLayout.ID: BEYOND, Drift.ID: EVENING}
 ## From 0, the mood of the moment, to 1, the mood of the Null.
 var gloom := 0.0
 var wanted := 0.0
@@ -119,11 +121,11 @@ func _turn_clock(delta: float) -> void:
 	phase = fposmod(phase + step, 1.0)
 
 func _outside() -> bool:
-	return OUTSIDE.has(_place)
+	return outside.has(_place)
 
 func _fixed() -> Atmosphere:
 	if _outside():
-		return OUTSIDE[_place]
+		return outside[_place]
 	return CLEAR_DAY if light == Light.DAY else PLACES.get(_place, EVENING)
 
 func _show() -> void:
@@ -158,7 +160,7 @@ func _show() -> void:
 	for property: String in ["cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
 	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and not _outside() and cycle.is_night(hour) else 0.0)
-	_sky.set_shader_parameter("disc_share", 0.0 if _outside() else 1.0)
+	_sky.set_shader_parameter("disc_share", 0.0 if _place == BeyondLayout.ID else 1.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))
 	_tell(&"haze_tint", _light(now.haze, now.sky_strength).lerp(_paint(now.haze, now.sky_strength), HORIZON))

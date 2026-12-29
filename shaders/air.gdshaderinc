@@ -41,7 +41,8 @@ float air_footing(vec3 place) {
 
 // 1 when looking along the ground towards the sun, 0 the other way.
 float air_side(vec2 way) {
-	return dot(normalize(way + vec2(0.00001, 0.0)), normalize(sun_way.xz + vec2(0.00001, 0.0))) * 0.5 + 0.5;
+	// Rounding may take it a hair below zero, and pow() makes black dots of that.
+	return max(dot(normalize(way + vec2(0.00001, 0.0)), normalize(sun_way.xz + vec2(0.00001, 0.0))) * 0.5 + 0.5, 0.0);
 }
 
 vec3 air_horizon(vec2 way) {

@@ -18,6 +18,8 @@ var progress := ParkourProgress.new()
 var challenges := ChallengeSession.new()
 var journey := TutorialJourney.new()
 var defense := IslandDefense.new()
+var missions := MissionRun.new()
+var desk := MissionDesk.new()
 var village := VillageTalk.new()
 var session := NetSession.new()
 var quality := PictureQuality.new()
@@ -113,10 +115,30 @@ func _ready() -> void:
 	journey.entered.connect(_enter_island)
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
+	missions.name = "Missions"
+	missions.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(missions)
+	missions.setup(player, journey, progress, valley)
+	missions.foe_fell.connect(func(_kind: HollowCreature.Kind, _way: String) -> void: progress.strike())
+	missions.runner_hurt.connect(hud.on_hurt)
+	missions.scorched.connect(progress.magic.award)
+	missions.ended.connect(func(_result: MissionRun.Result) -> void: hud.on_mission_done())
+	missions.invited.connect(_on_invitation)
+	missions.went_on.connect(func() -> void: _enter_island(Drift.ID))
+	hud.connect_missions(player, missions)
+	hud.mission_left.connect(func() -> void:
+		resume()
+		missions.leave())
+	desk.name = "MissionDesk"
+	desk.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(desk)
+	desk.setup(missions, journey, progress, hud)
+	desk.opened.connect(_freeze)
 	magic.name = "Magic"
 	magic.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(magic)
 	magic.setup(player, camera, defense, progress.magic)
+	magic.missions = missions
 	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or player.flying
 	defense.scorched.connect(progress.magic.award)
 	astral.name = "AstralForm"
@@ -163,11 +185,13 @@ func _ready() -> void:
 	add_child(session)
 	session.setup(player)
 	session.share(defense)
+	session.share_missions(missions)
 	session.share_magic(magic)
 	session.changed.connect(_hold)
 	session.changed.connect(func() -> void: valley.mood.together = session.is_online())
 	session.changed.connect(func() -> void:
-		defense.lead(session.state != NetSession.State.PLAYING, progress.defended, progress.phase >= 2))
+		defense.lead(session.state != NetSession.State.PLAYING, progress.defended, progress.phase >= 2)
+		missions.lead(session.state not in [NetSession.State.PLAYING, NetSession.State.RECONNECTING]))
 	session.entered.connect(_enter_together)
 	hud.connect_online(session)
 	if show_title:
@@ -197,6 +221,8 @@ func _why_no_flight() -> String:
 	return "Trials are run on foot   ·   X ends this one" if challenges.active != null else ""
 
 func _gloom() -> float:
+	if journey.place == Drift.ID:
+		return missions.gloom()
 	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
 
 func _set_mood() -> void:
@@ -217,7 +243,7 @@ func _watch_the_east(delta: float) -> void:
 		hud.on_omen()
 
 func _in_battle() -> bool:
-	return defense.fighting() and defense.on_island(player.global_position)
+	return missions.inside or defense.fighting() and defense.on_island(player.global_position)
 
 ## The mark takes its next shape, and with it come new abilities.
 func _ascend() -> void:
@@ -257,7 +283,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if challenges.active != null or hud.page == "result":
 			challenges.restart()
 	elif event.is_action_pressed("end_trial") and hud.page.is_empty():
-		challenges.stop()
+		if missions.inside and challenges.active == null:
+			_freeze()
+			hud.play_page()
+			hud.show_leave()
+		else:
+			challenges.stop()
+	elif event.is_action_pressed("join_mission") and hud.page.is_empty() and missions.can_follow():
+		missions.go()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -269,6 +302,7 @@ func pause() -> void:
 func resume() -> void:
 	hud.hide_page()
 	hud.online.at_title = false
+	missions.forget_offer()
 	_held = false
 	_living = false
 	_hold()
@@ -319,6 +353,10 @@ func _open_interaction(target: InteractionTarget) -> void:
 	if target == valley.wellspring.target:
 		defense.wake()
 		return
+	if target.has_meta(&"anchor"):
+		if missions.inside and desk.touch_anchor():
+			_freeze()
+		return
 	if target.has_meta(&"trial"):
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
 		return
@@ -346,7 +384,7 @@ func _begin_trial(route: ChallengeRoute) -> void:
 	hud.play_ui()
 
 func _enter_island(place: String) -> void:
-	valley.show_world(place)
+	valley.show_world(place, missions.plan.middle if place == Drift.ID else BeyondLayout.CENTER)
 	soundtrack.away = place == BeyondLayout.ID
 	ambience.away = soundtrack.away
 	if journey.travelling:
@@ -354,6 +392,11 @@ func _enter_island(place: String) -> void:
 	else:
 		valley.mood.enter(place)
 	hud.show_island(place)
+	if place == Drift.ID:
+		hud.mission.open(missions.plan)
+
+func _on_invitation() -> void:
+	hud.notify("Your friends opened mission %d   ·   J  Go there" % missions.plan.level, MarkEmblem.LINE, 4)
 
 func _on_quality(level: int) -> void:
 	preferences.fitting_quality = level

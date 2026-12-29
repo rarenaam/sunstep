@@ -17,14 +17,15 @@ const LAYERS := {
 
 var _random := RandomNumberGenerator.new()
 var _patches := {}
+var _batches := {}
+var _share := 1.0
 var _home := Node3D.new()
 var _beyond := Node3D.new()
 
 func build(wellspring: EssenceLand) -> void:
 	_random.seed = 70112
-	var batches := {}
 	for layer: String in LAYERS:
-		batches[layer] = _batch(LAYERS[layer], layer == "wide")
+		_batches[layer] = _batch(LAYERS[layer], layer == "wide")
 		_patches[layer] = []
 	for world: Node3D in [_home, _beyond]:
 		world.name = "Home" if world == _home else "Beyond"
@@ -45,23 +46,48 @@ func build(wellspring: EssenceLand) -> void:
 				finish.set_shader_parameter("blade_height", traits.height * 0.72)
 			if id == "wellspring":
 				finish = wellspring.plant(finish)
-			_sow(isle, layer, batches[layer], finish)
+			_sow(isle, layer, finish, _beyond if id == BeyondLayout.ID else _home)
 	set_reach(1.0)
 
-func show_world(beyond: bool) -> void:
-	_home.visible = not beyond
-	_beyond.visible = beyond
+## The valley has no name here. The grass of a mission belongs to its own land.
+func show_world(world: String) -> void:
+	_home.visible = world.is_empty()
+	_beyond.visible = world == BeyondLayout.ID
 
 ## How much of the grass is drawn, from 0 to 1.
 func set_reach(share: float) -> void:
+	_share = share
 	for layer: String in LAYERS:
-		var end: float = LAYERS[layer].reach * share
 		for patch: MultiMeshInstance3D in _patches[layer]:
-			patch.visible = end > 6.0
-			patch.visibility_range_end = end + LAYERS[layer].patch * 0.72
-			(patch.material_override as ShaderMaterial).set_shader_parameter("reach", end)
+			_limit(patch, layer)
 
-func _sow(isle: SkyIsle, layer: String, batch: MultiMesh, finish: ShaderMaterial) -> void:
+func _limit(patch: MultiMeshInstance3D, layer: String) -> void:
+	var end: float = LAYERS[layer].reach * _share
+	patch.visible = end > 6.0
+	patch.visibility_range_end = end + LAYERS[layer].patch * 0.72
+	(patch.material_override as ShaderMaterial).set_shader_parameter("reach", end)
+
+## Grass on a piece of land that comes and goes, such as that of a mission. Of
+## everything that keeps it bare, only what came after `first` lies there.
+func sow_drift(isle: SkyIsle, field: Node3D, first: int) -> void:
+	var map := _map(isle, first)
+	for layer: String in LAYERS:
+		var finish := Surfaces.finish(GRASS)
+		for name: String in map:
+			finish.set_shader_parameter(name, map[name])
+		finish.set_shader_parameter("blade_height", LAYERS[layer].height)
+		finish.set_shader_parameter("blade_width", LAYERS[layer].width)
+		var before: int = _patches[layer].size()
+		_sow(isle, layer, finish, field)
+		for i in range(before, _patches[layer].size()):
+			_limit(_patches[layer][i], layer)
+
+## That land is about to go.
+func forget(field: Node3D) -> void:
+	for layer: String in LAYERS:
+		_patches[layer] = _patches[layer].filter(func(patch: Node) -> bool: return patch.get_parent() != field)
+
+func _sow(isle: SkyIsle, layer: String, finish: ShaderMaterial, field: Node3D) -> void:
 	var size: float = LAYERS[layer].patch
 	var steps := maxi(1, roundi(size / isle.cell))
 	var side := (isle.columns - 1) * isle.cell
@@ -82,12 +108,12 @@ func _sow(isle: SkyIsle, layer: String, batch: MultiMesh, finish: ShaderMaterial
 				continue
 			var patch := MultiMeshInstance3D.new()
 			patch.name = "%s_%s_%d_%d" % [layer.capitalize(), isle.id, column, row]
-			patch.multimesh = batch
+			patch.multimesh = _batches[layer]
 			patch.material_override = finish
 			patch.position = Vector3(at.x, 0.0, at.y)
 			patch.custom_aabb = AABB(Vector3(-0.3, low - 0.4, -0.3), Vector3(size + 0.6, high - low + 1.2, size + 0.6))
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(_beyond if isle.id == BeyondLayout.ID else _home).add_child(patch)
+			field.add_child(patch)
 			_patches[layer].push_back(patch)
 
 ## Clumps on a loose grid. Every patch of a layer uses the same ones.
@@ -143,7 +169,7 @@ func _bloom() -> ArrayMesh:
 
 ## What the shader has to know about an island: how high it lies, where grass
 ## can grow and in which green.
-func _map(isle: SkyIsle) -> Dictionary:
+func _map(isle: SkyIsle, first := 0) -> Dictionary:
 	var side := isle.columns
 	var lay := PackedFloat32Array()
 	var turf := PackedByteArray()
@@ -169,17 +195,18 @@ func _map(isle: SkyIsle) -> Dictionary:
 	return {
 		"lay_of_land": ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RGBAF, lay.to_byte_array())),
 		"turf": ImageTexture.create_from_image(Image.create_from_data(side, side, false, Image.FORMAT_RGB8, turf)),
-		"kept_clear": ImageTexture.create_from_image(Image.create_from_data(fine, fine, false, Image.FORMAT_R8, _footprints(isle, fine))),
+		"kept_clear": ImageTexture.create_from_image(Image.create_from_data(fine, fine, false, Image.FORMAT_R8, _footprints(isle, fine, first))),
 		"corner": isle.corner, "spacing": isle.cell, "columns": float(side)
 	}
 
 ## Nothing grows under stones, boards and walls that touch the ground.
-func _footprints(isle: SkyIsle, side: int) -> PackedByteArray:
+func _footprints(isle: SkyIsle, side: int, first: int) -> PackedByteArray:
 	var free := PackedByteArray()
 	free.resize(side * side)
 	free.fill(255)
 	var step := (isle.columns - 1) * isle.cell / side
-	for print: Array in WorldKit.footprints:
+	for index in range(first, WorldKit.footprints.size()):
+		var print: Array = WorldKit.footprints[index]
 		var frame: Transform3D = print[0]
 		var size: Vector3 = print[1]
 		var place := Vector2(frame.origin.x, frame.origin.z)

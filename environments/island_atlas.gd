@@ -48,16 +48,20 @@ class Spot:
 		return rift + toward * 1.25 + Vector2(toward.y, -toward.x) * 1.35
 
 static func has(id: String) -> bool:
-	return ISLANDS.has(id)
+	return ISLANDS.has(id) or id == Drift.ID
 
 static func title(id: String) -> String:
+	if id == Drift.ID:
+		return Drift.TITLE
 	return ISLANDS[id].name if ISLANDS.has(id) else ""
 
 ## Reached through a rift of its own, not through Tharser's.
 static func has_own_door(id: String) -> bool:
-	return ISLANDS.has(id) and ISLANDS[id].get("own_door", false)
+	return id == Drift.ID or ISLANDS.has(id) and ISLANDS[id].get("own_door", false)
 
 static func spot(id: String, number := 0) -> Spot:
+	if id == Drift.ID:
+		return Drift.spots[number]
 	var entry: Array = ISLANDS[id].spots[number]
 	var found := Spot.new()
 	found.island = id
@@ -69,13 +73,13 @@ static func spot(id: String, number := 0) -> Spot:
 	return found
 
 static func count(id: String) -> int:
-	return ISLANDS[id].spots.size()
+	return Drift.spots.size() if id == Drift.ID else ISLANDS[id].spots.size()
 
 static func nearest(id: String, at: Vector3) -> Spot:
 	var best := 0
 	var least := INF
 	for i in count(id):
-		var away := Vector2(at.x, at.z).distance_squared_to(ISLANDS[id].spots[i][1])
+		var away := Vector2(at.x, at.z).distance_squared_to(spot(id, i).arrival)
 		if away < least:
 			least = away
 			best = i
@@ -85,7 +89,7 @@ static func nearest(id: String, at: Vector3) -> Spot:
 static func island_at(at: Vector3) -> String:
 	var point := Vector2(at.x, at.z)
 	var isle := ValleyGround.isle_at(point)
-	if isle.margin(point) <= 0.0 or not ISLANDS.has(isle.id):
+	if isle.margin(point) <= 0.0 or not has(isle.id):
 		return ""
 	var above := at.y - ValleyGround.height_on(isle, point.x, point.y)
 	return isle.id if above > FLOOR and above < CEILING else ""

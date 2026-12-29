@@ -101,6 +101,11 @@ func _write_hints() -> void:
 		func() -> bool: return _known("fireball") and _progress.magic.owns("fireball") and _progress.magic.rules.find("fireball").wide_at(_progress.magic.level))
 	_add("astral", ["2"], "Leave your body behind. You fly where you look, for a few seconds.",
 		func() -> bool: return _progress.magic.owns(AstralForm.ID) and _trials.active == null, func() -> bool: return _runner.form != null)
+	_add("anchor", [], "Follow the way to the last piece of land and light the ring there.   X takes you back to Tharser",
+		func() -> bool: return _journey.place == Drift.ID)
+	_add("mission", ["E"], "Ask Tharser for a mission. No two of them are the same",
+		func() -> bool: return _progress.tutorial_done() and _progress.met_guide and _journey.place != Drift.ID,
+		func() -> bool: return _journey.place == Drift.ID or _progress.missions_done > 0)
 	_add("travel", [], "Tharser follows you to every island. His rift takes you wherever you have been.", func() -> bool: return _progress.visited.size() > 1 and _known("guide"))
 	_add("guidebook", ["P"], "See your training, trials and the mark in the Field guide",
 		func() -> bool: return not _progress.collected.is_empty() or _progress.attribute("mastery").level > 1, func() -> bool: return _hud.page in ["journal", "training"])

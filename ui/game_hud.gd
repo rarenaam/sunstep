@@ -12,6 +12,7 @@ signal practice_changed(enabled: bool)
 signal flight_changed(enabled: bool)
 signal teleport_chosen(spot: IslandAtlas.Spot)
 signal reset_confirmed
+signal mission_left
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
@@ -68,6 +69,8 @@ var _voice := AudioStreamPlayer.new()
 var rift_veil := RiftVeil.new()
 var _banner := PhaseBanner.new()
 var attack := DefensePanel.new()
+var mission := MissionPanel.new()
+var missions: MissionRun
 var frames := FrameCounter.new()
 var hint := HintCard.new()
 var readout := DeveloperReadout.new()
@@ -154,6 +157,8 @@ func _show_prompt() -> void:
 func show_pause() -> void:
 	open_page("pause", "SUNSKIP", "Paused", page.is_empty(), 520.0)
 	add_button("Resume", _body, resume_pressed.emit).grab_focus()
+	if missions != null and missions.inside:
+		add_button("Leave the mission", _body, show_leave)
 	add_button("Field guide", _body, show_journal)
 	if online != null:
 		add_button("Play together", _body, online.show_together)
@@ -328,12 +333,30 @@ func connect_defense(runner: SunskipRunner, defense: IslandDefense) -> void:
 	_telemetry.add_child(attack)
 	attack.setup(self, runner, defense)
 
+func connect_missions(runner: SunskipRunner, run: MissionRun) -> void:
+	missions = run
+	_telemetry.add_child(mission)
+	mission.setup(self, runner, run)
+
+func notify(words: String, tint := GameTheme.MINT, priority := 1) -> void:
+	_telemetry.notify(words, tint, priority)
+
+## Nothing is lost by leaving, but the way back is gone.
+func show_leave() -> void:
+	open_page("leave", "MISSION %d" % missions.plan.level, "Leave the Drift?", page.is_empty(), 520.0)
+	_note("This piece of the Drift will be gone. Tharser always finds you another one.")
+	add_button("Stay here", _body, resume_pressed.emit).grab_focus()
+	add_button("Back to Tharser", _body, mission_left.emit)
+
 ## One of the Hollow got through to the runner.
 func on_hurt() -> void:
 	flash(Color("#8d5cf0", 0.26))
 
 func on_island_held(xp: int) -> void:
 	attack.reward(xp)
+	_play_reward(REWARD_SOUND)
+
+func on_mission_done() -> void:
 	_play_reward(REWARD_SOUND)
 
 ## The first sign of the Hollow, seen from far away.
@@ -571,8 +594,11 @@ func _greet_island() -> void:
 	if not page.is_empty() or _announced == _place.text:
 		return
 	_announced = _place.text
-	if _place.text == IslandAtlas.title(BeyondLayout.ID):
-		# That one introduces itself.
+	if _place.text in [IslandAtlas.title(BeyondLayout.ID), IslandAtlas.title(Drift.ID)]:
+		# Those introduce themselves.
+		if _arrival_motion and _arrival_motion.is_valid():
+			_arrival_motion.kill()
+		_arrival.hide()
 		return
 	if _arrival_motion and _arrival_motion.is_valid():
 		_arrival_motion.kill()

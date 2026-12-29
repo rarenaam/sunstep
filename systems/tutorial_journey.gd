@@ -39,6 +39,9 @@ var at_school: bool:
 ## True during any crossing, a fall included.
 var travelling: bool:
 	get: return passage.busy
+## Set by the game: what Tharser has beyond these islands.
+var missions: MissionRun
+var desk: MissionDesk
 var tracker := IslandTracker.new()
 var passage := RiftPassage.new()
 var guide: TrailNPC
@@ -115,8 +118,14 @@ func talk() -> void:
 
 ## Whoever has an awakened mark can follow him to Wellspring.
 func _with_well(choices: Array) -> Array:
+	_with_mission(choices)
 	if _progress.phase >= 2:
 		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
+	return choices
+
+func _with_mission(choices: Array, place_in_list := 0) -> Array:
+	if desk != null and desk.is_open():
+		choices.insert(place_in_list, ["Do you have a mission for me?", desk.ask])
 	return choices
 
 ## Every other island he can open his rift to right now.
@@ -155,6 +164,8 @@ func _talk_outside() -> void:
 	var choices := [["Open the rift", _ask_where], ["Stay here", _hud.close_dialogue]]
 	if _defense.fighting():
 		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
+	else:
+		_with_mission(choices)
 	_say(words, choices)
 
 func _tell_hunger() -> void:
@@ -175,7 +186,7 @@ func _talk_well() -> void:
 			[["They came for me?", _tell_hunt], ["Take me back to Willow Run", travel.bind(HOME)], ["Let me catch my breath", _hud.close_dialogue]])
 	else:
 		_say("Quiet. I had almost forgotten what that sounds like.\n\nThey will be back one day. The well knows your mark now. Touch it, if you want to meet them on your own terms.",
-			[["I will stay a while", _hud.close_dialogue], ["How do I fight them?", _tell_fight], ["Take me back to Willow Run", travel.bind(HOME)]])
+			_with_mission([["I will stay a while", _hud.close_dialogue], ["How do I fight them?", _tell_fight], ["Take me back to Willow Run", travel.bind(HOME)]]))
 
 func _tell_fight() -> void:
 	_say("You do not need a weapon. Your mark burns them. Come down on top of them, dash through them, slide into the ones on the ground. Just do not let them touch you first.\n\nThey come through dark crystals on the old stones. Climb up there and break them with your bare hands.",
@@ -241,7 +252,7 @@ func _talk_school() -> void:
 	var count := _progress.lessons.size()
 	if _progress.tutorial_done():
 		_say("Five lessons, and you carried every one of them. The mark chose well.\n\nWillow Run is waiting. The islands beyond it will ask more of you.",
-			[["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]])
+			_with_mission([["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]], 1))
 	elif count == 0:
 		_say("This is Trail School. Five lessons: steps, rails, the low gate, the crouch gate and the gap in the boardwalk.\n\nMarcus knows every trick here. Fall off, and I will bring you back.",
 			[["Start training", _hud.close_dialogue], ["Return to Willow Run", travel]])
@@ -275,16 +286,31 @@ func travel(to := "") -> void:
 		_hud.release_pointer()
 
 ## Through a rift that is not his, over the same crossing.
-func pass_through(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, slowness := 1.0) -> bool:
+func pass_through(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, slowness := 1.0, halfway := Callable()) -> bool:
 	if travelling:
 		return false
 	departing.emit()
 	_hud.release_pointer()
 	return passage.travel(rift, spot, tint, func() -> void:
+		if halfway.is_valid():
+			halfway.call()
 		_steps.clear()
 		_gap_side = 0
 		tracker.set_island(spot.island)
 		moved.emit(spot.island), slowness)
+
+func rift_place() -> Vector3:
+	return _rift.global_position
+
+## From wherever this is to the place where Tharser is waiting.
+func come_back() -> void:
+	if travelling:
+		return
+	_bound_for = post
+	departing.emit()
+	_finish_moving()
+	if passage.travel(_player.global_position + Vector3.DOWN * 20.0, post, RiftPassage.LIGHT, _arrive):
+		_hud.release_pointer()
 
 func _arrive() -> void:
 	_steps.clear()
@@ -309,7 +335,10 @@ func regroup() -> void:
 	passage.travel(_player.global_position + Vector3.DOWN * 20.0, IslandAtlas.spot(WELL), RiftPassage.NULL_LIGHT, func() -> void: _rift.surge())
 
 func _catch() -> void:
-	passage.catch_fall(_player.rescue_spot(), _player.local_input.camera_yaw)
+	var spot := _player.rescue_spot()
+	if place == Drift.ID and missions != null and missions.inside:
+		spot = missions.after_fall(spot)
+	passage.catch_fall(spot, _player.local_input.camera_yaw)
 
 # --- Where Tharser waits ---
 

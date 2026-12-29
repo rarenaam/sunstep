@@ -27,6 +27,8 @@ var _training_tab: Button
 var _trials_tab: Button
 var _mark_tab: Button
 var _echoes_tab: Button
+## For whoever Tharser sends out.
+var _missions_tab: Button
 ## Only for whoever has met the wizard and woke up their magic.
 var _mastery_tab: Button
 var _hud: GameHUD
@@ -44,6 +46,8 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHU
 	_trials_tab = _tab("Trial records",tabs,_trials)
 	_mark_tab = _tab("The mark",tabs,_mark)
 	_echoes_tab = _tab("Echoes",tabs,_echoes)
+	if progress.tutorial_done() or progress.missions_done > 0 or progress.developer_unlock:
+		_missions_tab = _tab("Missions",tabs,_missions)
 	if _hud != null and (progress.magic.met or progress.magic.practice):
 		_mastery_tab = _tab("Mastery",tabs,show_mastery)
 		_mastery_tab.add_theme_color_override("font_color",MasteryPage.VIOLET.lightened(0.35))
@@ -243,6 +247,49 @@ func _echoes() -> void:
 		else:
 			card.add_child(_label("Not found yet",17,Color(GameTheme.MUTED,0.55),true))
 
+## What is out there grows with the missions, so the list names what comes next.
+const MISSION_NEWS := [
+	[1, "Stepping stones, beams and hurdles"], [2, "Climbs, and the first dark crystals"], [3, "Stones that swing"],
+	[4, "Stones that crumble under your feet"], [5, "A Herald, and again every fifth mission"], [6, "Longer ways: two obstacles in a row"],
+	[16, "Three obstacles in a row"], [30, "Four in a row"], [50, "Five in a row, and it never ends"]
+]
+const MISSION_KINDS := [
+	["Crossing", "Find the way to the anchor on the last piece of land and light it."],
+	["Cleansing", "Break every dark crystal first. They do not all grow on the ground."],
+	["Herald", "It drinks from the anchor. Let it charge, step aside, and hit it while it is out of breath."]
+]
+
+func _missions() -> void:
+	_select(_missions_tab)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",13)
+	_section.add_child(row)
+	var next := _progress.mission_level
+	var left := _column_card(row,330,MarkEmblem.NIGHT,Color(MarkEmblem.LINE,0.30))
+	left.get_parent().size_flags_horizontal = Control.SIZE_FILL
+	left.add_child(_label("NEXT",14,MarkEmblem.LINE,true))
+	left.add_child(_label("Mission %d" % next,30,GameTheme.IVORY,true))
+	left.add_child(_paragraph("Ask Tharser. Every mission is a new piece of the Drift, and each one is bigger and harder than the last.",16,GameTheme.MUTED))
+	_gauge(left,"Finished",str(_progress.missions_done),1.0 if _progress.missions_done > 0 else 0.0,MarkEmblem.LINE)
+	var stars := float(_progress.mission_stars)/maxf(1.0,_progress.missions_done*3.0)
+	_gauge(left,"Stars",str(_progress.mission_stars),stars,GameTheme.HONEY)
+	left.add_child(_paragraph("One star for the anchor, one for a fast run and one for a clean run, with hardly a fall or a hit.",16,GameTheme.MUTED))
+
+	var right := _column_card(row,530)
+	for kind: Array in MISSION_KINDS:
+		right.add_child(_label(kind[0],19,GameTheme.HONEY,true))
+		right.add_child(_paragraph(kind[1],16,GameTheme.IVORY))
+	right.add_child(_label("OUT THERE",14,GameTheme.MINT,true))
+	# What was met last and what is new after it.
+	var at := 0
+	for i in MISSION_NEWS.size():
+		if MISSION_NEWS[i][0] <= next:
+			at = i
+	for i in range(maxi(0,at-1),mini(MISSION_NEWS.size(),at+3)):
+		var known: bool = MISSION_NEWS[i][0] <= next
+		right.add_child(_paragraph("From mission %d   ·   %s" % MISSION_NEWS[i],16,GameTheme.IVORY if known else Color(GameTheme.MUTED,0.70)))
+	_section.add_child(_paragraph("Fall four times in the same place, and Tharser carries you across. Friends in your game can join with J. Everybody gets the same mission, made for whoever has the least training. X takes you back.",16,GameTheme.MUTED))
+
 func _gauge(parent: Control, title: String, amount: String, fraction: float, tint: Color) -> void:
 	var line := HBoxContainer.new()
 	parent.add_child(line)
@@ -263,7 +310,7 @@ func _select(button: Button) -> void:
 	for child in _section.get_children():
 		_section.remove_child(child)
 		child.queue_free()
-	for tab: Button in [_training_tab,_trials_tab,_mark_tab,_echoes_tab,_mastery_tab]:
+	for tab: Button in [_training_tab,_trials_tab,_mark_tab,_echoes_tab,_missions_tab,_mastery_tab]:
 		if tab == null:
 			continue
 		tab.set_pressed_no_signal(button == tab)

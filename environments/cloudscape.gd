@@ -9,14 +9,19 @@ const LEVEL := ValleyBrook.CLOUD_LEVEL
 const BANK := preload("res://shaders/air_bank.gdshader")
 const CENTER := Vector3(-30.0, 0.0, 5.0)
 const RADIUS := 860.0
+const STRIDE := 60.0
 
 var _drifting := Node3D.new()
 var _mist: MultiMeshInstance3D
 var _sea_finish: ShaderMaterial
+var _water: MeshInstance3D
+var _middle := Vector2.INF
 var _misty := true
 var _away := false
 
 func build(landings: PackedVector3Array) -> void:
+	# It jumps along to other worlds, and turns with every drawn frame.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_sea()
 	var random := RandomNumberGenerator.new()
 	random.seed = 9041
@@ -51,6 +56,19 @@ func build(landings: PackedVector3Array) -> void:
 
 func _process(delta: float) -> void:
 	_drifting.rotate_y(delta * 0.0022)
+	var eye := get_viewport().get_camera_3d() if _away else null
+	if eye != null:
+		_reach_for(Vector2(eye.global_position.x, eye.global_position.z))
+
+## Some worlds are longer than the sea is wide. It moves along in steps, and
+## its waves stay where they are.
+func _reach_for(eye: Vector2) -> void:
+	var middle := eye.snappedf(STRIDE)
+	if middle == _middle:
+		return
+	_middle = middle
+	_water.global_position = Vector3(middle.x, _water.global_position.y, middle.y)
+	_sea_finish.set_shader_parameter("center", middle)
 
 ## Mist in the gaps around the islands that can be walked, below their edges.
 func _between(random: RandomNumberGenerator, landings: PackedVector3Array) -> void:
@@ -83,8 +101,9 @@ func surround(point: Vector2, away: bool) -> void:
 	_away = away
 	show_mist(_misty)
 	position = Vector3(point.x - CENTER.x, 0.0, point.y - CENTER.z) if away else Vector3.ZERO
+	_water.position = CENTER + Vector3.UP * LEVEL
+	_middle = Vector2.INF
 	_sea_finish.set_shader_parameter("center", point if away else Vector2(CENTER.x, CENTER.z))
-	reset_physics_interpolation()
 
 func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: float) -> Transform3D:
 	var angle := random.randf() * TAU
@@ -150,4 +169,5 @@ func _sea() -> void:
 	display.position = CENTER + Vector3.UP * LEVEL
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	display.extra_cull_margin = 12.0
+	_water = display
 	add_child(display)

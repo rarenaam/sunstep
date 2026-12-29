@@ -9,7 +9,6 @@ const DARK := Color("#c9a2ff")
 const DANGER := Color("#ff9d86")
 const SECONDS := 3.4
 const MOVES := [["SPACE", "Land on top of them"], ["Q", "Dash through them"], ["SHIFT CTRL", "Slide into the small ones"]]
-const EDGE := Vector2(54, 92)
 
 var _hud: GameHUD
 var _runner: SunskipRunner
@@ -153,32 +152,8 @@ func _draw() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var middle := size * 0.5
 	for at in _markers:
-		var point := camera.unproject_position(at)
-		var way := point - middle
-		var behind := camera.is_position_behind(at)
-		if behind:
-			way = -way if way.length() > 1.0 else Vector2.DOWN
-		var out := maxf(absf(way.x) / (middle.x - EDGE.x), absf(way.y) / (middle.y - EDGE.y))
-		var beyond := behind or out > 1.0
-		if beyond:
-			point = middle + way / out
-		_diamond(point, 11.0, Color(0.10, 0.06, 0.18, 0.9))
-		_diamond(point, 7.0, DARK)
-		if beyond:
-			var forward := way.normalized()
-			var side := forward.orthogonal() * 6.0
-			draw_colored_polygon([point + forward * 24.0, point + forward * 15.0 + side, point + forward * 15.0 - side], DARK)
-		var steps := "%d m" % roundi(_runner.global_position.distance_to(at))
-		draw_string_outline(_font(), point + Vector2(-40, 30), steps, HORIZONTAL_ALIGNMENT_CENTER, 80, 15, 5, Color(0.10, 0.06, 0.18, 0.8))
-		draw_string(_font(), point + Vector2(-40, 30), steps, HORIZONTAL_ALIGNMENT_CENTER, 80, 15, Color.WHITE)
-
-func _diamond(at: Vector2, reach: float, tint: Color) -> void:
-	draw_colored_polygon([at + Vector2(0, -reach * 1.3), at + Vector2(reach, 0), at + Vector2(0, reach * 1.3), at + Vector2(-reach, 0)], tint)
-
-func _font() -> Font:
-	return get_theme_default_font()
+		Waymark.draw(self, camera, at, _runner.global_position, DARK)
 
 # --- Parts ---
 
