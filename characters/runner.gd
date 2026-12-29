@@ -119,7 +119,7 @@ func _face_travel(delta: float) -> void:
 	if carried:
 		_turn = 0.0
 		return
-	var real := get_real_velocity()
+	var real := own_velocity()
 	var direction := Vector3(real.x, 0.0, real.z)
 	if mode in [Mode.VAULT, Mode.MANTLE, Mode.DASH]:
 		direction = travel_heading

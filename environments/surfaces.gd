@@ -39,6 +39,14 @@ static func crafted() -> ShaderMaterial:
 		_crafted = finish(CRAFTED)
 	return _crafted
 
+## The same for something that moves: its moss and wear stay on it instead of on
+## the place where it is. `home` makes every piece look different.
+static func loose(home: Vector3) -> ShaderMaterial:
+	var material := finish(CRAFTED)
+	material.set_shader_parameter("loose", true)
+	material.set_shader_parameter("origin", home)
+	return material
+
 ## A material with the textures its shader asks for.
 static func finish(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()

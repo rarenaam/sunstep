@@ -1,0 +1,122 @@
+{
+  "id": "healing.blessing",
+  "name": "Blessing",
+  "category": "Healing",
+  "element": "Life",
+  "description": "A golden crown and paired wings mark a blessed position.",
+  "cost": "Medium",
+  "motion": "breathe",
+  "defaults": {
+    "primary": "ed9f26",
+    "secondary": "ffdf79",
+    "accent": "ffffe9",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 4.83,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 158,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 2030,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "halo",
+      "size": 0.63,
+      "y": 2.22,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "wings",
+      "size": 1.38,
+      "y": 1.47,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "star",
+      "size": 0.83,
+      "y": 1.35,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.89
+    },
+    {
+      "type": "dust",
+      "size": 1.2,
+      "y": 0.17,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "pool",
+      "size": 1.41,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "stars",
+      "size": 0.96,
+      "x": 0,
+      "y": 1.36,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.59
+    }
+  ],
+  "thumbnail": "Thumbnails/healing.blessing.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"healing.blessing\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

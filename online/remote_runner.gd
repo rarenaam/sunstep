@@ -8,6 +8,8 @@ const HISTORY := 90
 const MIN_DELAY := 65.0
 const MAX_DELAY := 450.0
 const COAST := 0.12
+## Somebody who is suddenly this far away went through a rift.
+const FAR_AWAY := 40.0
 ## Moves that light up the mark.
 const FLARES := [RunnerAnimator.Clip.DASH, RunnerAnimator.Clip.DOUBLE_JUMP, RunnerAnimator.Clip.WALL_JUMP]
 
@@ -130,10 +132,12 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	var clip := state.clip
 	if _shown != null and state.relocations == _shown.relocations and state.landings != _shown.landings:
 		visual.mark_landing(state.impact, state.impact >= NetSession.HARD_LANDING)
+		ArcaneMoves.landing(global_position, state.impact)
 	if clip in [RunnerAnimator.Clip.JUMP, RunnerAnimator.Clip.DOUBLE_JUMP, RunnerAnimator.Clip.WALL_JUMP]:
 		visual.clear_reaction()
 	if clip in FLARES and (_shown == null or clip != _shown.clip):
 		mark.flare()
+		_show_move(clip, state.velocity)
 	# Whoever sinks slowly in the middle of a jump is carried by the mark.
 	mark.drawing = clip in [RunnerAnimator.Clip.WALL_RUN, RunnerAnimator.Clip.SOAR] or clip == RunnerAnimator.Clip.JUMP and state.velocity.y < -0.1
 	mark.grow(state.phase, state.essence, _shown != null)
@@ -148,6 +152,9 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	if _shown != null and state.relocations == _shown.relocations:
 		turn = angle_difference(_yaw, heading) / maxf(delta, 0.001) / 12.0
 		pull = (speed - _speed) / maxf(delta, 0.001)
+	elif _shown != null and state.position.distance_to(_shown.position) > FAR_AWAY:
+		ArcaneShow.play("rift_departure", _shown.position, 0.95, visual.global_basis.x, "mark")
+		ArcaneShow.play("rift_arrival", state.position, 0.95, visual.global_basis.x, "mark")
 	_shown = state
 	_yaw = heading
 	_speed = speed
@@ -155,6 +162,15 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	visual.animate(clip, speed, pull, turn, delta, state.fraction, state.wall_side)
 	show()
 	_write_label()
+
+## The wind of a move, and of somebody who goes or comes through a rift.
+func _show_move(clip: RunnerAnimator.Clip, speed: Vector3) -> void:
+	if _shown == null:
+		return
+	if clip == RunnerAnimator.Clip.DASH:
+		ArcaneMoves.dash(global_position, speed if speed.length() > 1.0 else -visual.global_basis.z)
+	else:
+		ArcaneMoves.air_jump(global_position)
 
 func _write_label() -> void:
 	var view := get_viewport().get_camera_3d() if is_inside_tree() else null

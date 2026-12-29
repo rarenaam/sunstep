@@ -48,6 +48,8 @@ var _crossing := false
 var _talking := false
 var _after := Callable()
 var _burst := false
+## The circle that draws itself around the runner.
+var _figure: Node3D
 var _announced := false
 var _from := Vector3.ZERO
 var _from_yaw := 0.0
@@ -142,7 +144,7 @@ func _refresh() -> void:
 		_beyond.wave = -1.0
 
 func _watch_the_lessons(delta: float) -> void:
-	if _magic.rift_open or _magic.practice or not _progress.tutorial_done():
+	if _magic.rift_open or _magic.practice or not _progress.tutorial_done() or not _progress.chronicle.has("sent"):
 		return
 	if _journey.place != TutorialJourney.HOME or _journey.travelling or not _hud.page.is_empty() or _hud.announcing():
 		return
@@ -190,6 +192,8 @@ func _finish() -> void:
 	_beyond.orbit(0.0)
 	_beyond.awake = 1.0 if _magic.awakened else 0.0
 	_gather.emitting = false
+	ArcaneShow.give_back(_figure)
+	_figure = null
 	_runner.visual.offering = 0.0
 	_runner.carried = false
 	staged.emit(false)
@@ -226,7 +230,8 @@ func _sound_of_crossing(delta: float) -> void:
 	var wanted := _camera.pull if _crossing and not _journey.passage.went_through else 0.0
 	_muffled = wanted if wanted > _muffled else move_toward(_muffled, wanted, delta * 0.55)
 	var index := _muffle_index()
-	AudioServer.set_bus_effect_enabled(0, index, _muffled > 0.01)
+	if AudioServer.is_bus_effect_enabled(0, index) != (_muffled > 0.01):
+		AudioServer.set_bus_effect_enabled(0, index, _muffled > 0.01)
 	_muffle.cutoff_hz = 20500.0 * pow(0.022, smoothstep(0.0, 1.0, _muffled))
 
 ## The first time the island introduces itself. After that only its name does.
@@ -273,6 +278,10 @@ func _show_ritual() -> void:
 	_gather.emitting = t > 5.2 and t < 9.5
 	if t > 1.6:
 		_wizard.cast()
+	if t > 2.7 and not _burst and _figure == null:
+		_figure = ArcaneShow.borrow("ritual", self)
+		if _figure != null:
+			_figure.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.35), _circle())
 	if not _announced and t > 3.4:
 		_announced = true
 		_play(RISE_SOUND, -5.0)
@@ -304,10 +313,12 @@ func _film_ritual(t: float) -> void:
 func _awaken() -> void:
 	_burst = true
 	_magic.awaken()
+	_progress.chronicle.note("magic")
 	_progress.save_now()
 	_hud.on_awakening()
 	_hud.flash(Color(0.62, 0.86, 1.0, 0.75))
 	_play(BURST_SOUND, -1.0)
+	ArcaneShow.play("astral_rise", _circle(), 1.7)
 	_runner.mark.awaken()
 
 func _physics_process(delta: float) -> void:
@@ -367,23 +378,35 @@ func talk() -> void:
 			_say("You are not really here. Come back as yourself, and I will wake what sleeps in you.", [["I will", _hud.close_dialogue]])
 			return
 		_magic.meet()
-		_say("You believe you have come here to learn magic.\n\nYou are mistaken.",
-			[["Then why am I here?", _tell_mark], ["Not now", _hud.close_dialogue]])
+		if _progress.chronicle.has("sent") and _progress.chronicle.tell("wizard_knows"):
+			_say("The red one sent you. He still walks as if somebody is watching him.\n\nCome closer. The rain does not mind.",
+				[["He says that you can teach me magic", _first_words], ["Not now", _hud.close_dialogue]])
+			return
+		_first_words()
 	elif not _magic.explained:
 		_say("Your hands are warm. Good. Let me show you what woke up in them.",
 			[["Show me", _explain_first], ["Later", _hud.close_dialogue]])
 	else:
-		var words := "The rain knows you now. It moves out of your way."
-		if _magic.level >= _magic.rules.top_level:
-			words = "Ten times you grew, and ten times the stones answered. Now you can put your body down like a coat, and pick it up again."
-		elif _magic.level >= 5:
-			words = "I could feel you from here. Your fire no longer stops at the one it touches. Mind who stands beside them."
-		elif _magic.level > 1:
-			words = "You have thrown fire in anger, and you came back calm. That is the harder half of it."
-		var choices := [["Where can I use it?", _tell_where], ["Explain magic again", explain], ["Who are you?", _tell_self], ["Goodbye", _hud.close_dialogue]]
-		if _magic.owns("astral_form"):
-			choices.push_front(["What is the Astral Form?", _tell_astral])
-		_say(words, choices)
+		_talk_as_friends()
+
+func _first_words() -> void:
+	_say("You believe you have come here to learn magic.\n\nYou are mistaken.",
+		[["Then why am I here?", _tell_mark], ["Not now", _hud.close_dialogue]])
+
+func _talk_as_friends() -> void:
+	var words := "The rain knows you now. It moves out of your way."
+	if _magic.level >= _magic.rules.top_level:
+		words = "Ten times you grew, and ten times the stones answered. Now you can put your body down like a coat, and pick it up again."
+	elif _magic.level >= 5:
+		words = "I could feel you from here. Your fire no longer stops at the one it touches. Mind who stands beside them."
+	elif _magic.level > 1:
+		words = "You have thrown fire in anger, and you came back calm. That is the harder half of it."
+	var choices := [["Where can I use it?", _tell_where], ["Explain magic again", explain], ["Who are you?", _tell_self], ["Goodbye", _hud.close_dialogue]]
+	if _magic.owns("astral_form"):
+		choices.push_front(["What is the Astral Form?", _tell_astral])
+	if _progress.chronicle.has("sent"):
+		choices.insert(choices.size() - 1, ["What did Tharser answer wrong?", _tell_answer])
+	_say(words, choices)
 
 func _tell_mark() -> void:
 	_say("Magic has been waiting for you since before your first breath.\n\nI know that blue light in your neck. You were born with it, and with everything it can do. It is not empty. It sleeps.",
@@ -402,6 +425,14 @@ func _tell_where() -> void:
 func _tell_self() -> void:
 	_say("Somebody who sat down for a moment, before your islands had names.\n\nI had a name as well. The rain has it now.",
 		[["Where can I use my magic?", _tell_where], ["Rest well", _hud.close_dialogue]])
+
+func _tell_answer() -> void:
+	_say("I asked him what he would do with it. He said: win.\n\nThat is a fine answer for a soldier. I waited for the rain to move. It did not.",
+		[["What should he have said?", _tell_right_answer], ["I see", _hud.close_dialogue]])
+
+func _tell_right_answer() -> void:
+	_say("Nothing. Whoever knows the answer is in no hurry to give it.\n\nI never asked you anything. Did you notice?",
+		[["I did", _hud.close_dialogue]])
 
 func _tell_astral() -> void:
 	_say("What you are without the weight. Skin, bone, breath: you leave them for a moment, and only the light goes on.\n\nThe Hollow close their mouths on nothing. The air carries you. And your fire remembers what color it was.",

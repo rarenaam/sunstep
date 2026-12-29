@@ -5,6 +5,8 @@ extends Node
 ## of room to spare it tries one step up, once per session.
 
 signal changed(level: int)
+## The picture is drawn like this from now on, whoever decided it.
+signal shown(level: int)
 
 enum { LOW, MEDIUM, HIGH }
 
@@ -72,6 +74,7 @@ func _show(next: int) -> void:
 	_valley.clouds.show_mist(traits.mist)
 	_valley.beyond.set_detail(traits.mirror, traits.drops)
 	get_tree().call_group(Lamplight.GROUP, &"shine", traits.lamps)
+	shown.emit(level)
 
 func _process(delta: float) -> void:
 	if not automatic or not DisplayServer.window_is_focused():

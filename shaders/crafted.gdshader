@@ -23,6 +23,12 @@ const vec3 KIND[16] = {
 varying flat int kind;
 varying vec3 tint;
 varying vec3 place;
+// Where the weather looks at a piece. It moves along with a stone that moves.
+varying vec3 worn_at;
+varying vec3 worn_up;
+
+uniform bool loose = false;
+uniform vec3 origin = vec3(0.0);
 varying vec3 up_way;
 
 void vertex() {
@@ -30,6 +36,8 @@ void vertex() {
 	tint = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up_way = (MODEL_NORMAL_MATRIX * NORMAL);
+	worn_at = loose ? VERTEX + origin : place;
+	worn_up = loose ? NORMAL : up_way;
 }
 
 void fragment() {
@@ -45,15 +53,15 @@ void fragment() {
 	float upward = normalize(up_way).y;
 
 	// Broad patches keep neighbors apart: sun, rain and years on every wall.
-	float patch = soft_grain(place.xz * 0.9 + place.y * vec2(0.7, 0.5));
-	float fine = soft_grain(place.xz * 4.1 + place.y * vec2(3.1, 2.7));
+	float patch = soft_grain(worn_at.xz * 0.9 + worn_at.y * vec2(0.7, 0.5));
+	float fine = soft_grain(worn_at.xz * 4.1 + worn_at.y * vec2(3.1, 2.7));
 	color *= 0.84 + 0.30 * patch;
 
 	// Edges lose their paint and catch the light.
 	float edge = smoothstep(0.30, 0.95, UV2.x + (face.height - 0.5) * 0.5 + (fine - 0.5) * 0.5);
 	color = mix(color, color * 1.18 + 0.022, edge * 0.55);
 
-	float moss = traits.z * smoothstep(0.30, 0.85, upward) * smoothstep(0.52, 0.80, patch * 0.62 + fine * 0.38 + (0.5 - face.height) * 0.35);
+	float moss = traits.z * smoothstep(0.30, 0.85, normalize(worn_up).y) * smoothstep(0.52, 0.80, patch * 0.62 + fine * 0.38 + (0.5 - face.height) * 0.35);
 	if (moss > 0.01) {
 		Layer green = read_layer(craft_color, craft_relief, UV * 1.1, MOSS, dFdx(UV) * 1.1, dFdy(UV) * 1.1);
 		vec3 shade = vec3(0.135, 0.175, 0.052) * green.color * 2.0;

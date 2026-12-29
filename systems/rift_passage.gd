@@ -47,6 +47,7 @@ var _seconds := 0.0
 var _leaving := false
 var _own_move := false
 var _plan := {}
+var _colors := ""
 
 func setup(runner: SunskipRunner, camera: FollowCamera, veil: RiftVeil) -> void:
 	_runner = runner
@@ -107,6 +108,9 @@ func travel(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, halfway: Callabl
 		_runner.mode = RunnerMotor.Mode.AIR
 	# The far side opens right where travelers arrive, clear of Tharser's own
 	# rift, so it is not in the way of the first look around.
+	_colors = "violet" if violet else "mark"
+	if tint != NULL_LIGHT:
+		ArcaneShow.play("rift_departure", at, 0.95, _runner.visual.global_basis.x, _colors)
 	var out := spot.arrival_point()
 	var ahead := spot.facing()
 	var there := out - ahead * 2.1
@@ -193,6 +197,8 @@ func _cross() -> void:
 	_cut(_plan.exit_cut)
 	_out.unfold(_plan.exit_gate[0], _plan.exit_gate[1], _plan.exit_gate[2], 0.18, _plan.turn)
 	_out.burst()
+	if _plan.turn and _plan.tint != NULL_LIGHT:
+		ArcaneShow.play("rift_arrival", _plan.to, 0.95, Vector3.RIGHT.rotated(Vector3.UP, _plan.heading), _colors, Vector3.UP, true)
 	_play(ARRIVE_SOUND, 0.16)
 
 func _release(speed: Vector3) -> void:

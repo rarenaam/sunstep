@@ -8,6 +8,10 @@ var _finish := ShaderMaterial.new()
 var _shards := MeshInstance3D.new()
 var _light: Lamplight
 var _width: Tween
+## The fracture from the Arcane library. The crack drawn here is only for when
+## there is none.
+var _breach: Node3D
+const SIZE := 1.62
 
 func _ready() -> void:
 	_finish.shader = LIGHT
@@ -37,9 +41,20 @@ func _ready() -> void:
 	add_child(_shards)
 	_light = Lamplight.hang(self, Vector3(0.0, 2.1, 0.0), 2.6, 7.5, 0.0, Color("#3f9dff"))
 	_light.by_day = true
+	_breach = ArcaneShow.borrow("rift_tharser", self)
+	if _breach != null:
+		_breach.scale = Vector3.ONE * SIZE
+		crack.hide()
+		_shards.hide()
 
 func _process(delta: float) -> void:
 	_shards.rotate_y(delta * 0.5)
+	var eye := get_viewport().get_camera_3d()
+	if _breach == null or eye == null or not is_visible_in_tree():
+		return
+	# Whoever looks always sees into it, never along its edge.
+	var way := eye.global_position - global_position
+	_breach.global_rotation.y = lerp_angle(_breach.global_rotation.y, atan2(way.x, way.z), 1.0 - exp(-6.0 * delta))
 
 func surge() -> void:
 	var wave := create_tween()
@@ -58,8 +73,12 @@ func set_width(target: float, seconds: float) -> void:
 func _set_presence(value: float) -> void:
 	_finish.set_shader_parameter("presence", value)
 	_shards.scale = Vector3.ONE * maxf(value, 0.001)
+	if _breach != null:
+		_breach.scale = Vector3(maxf(value, 0.001), lerpf(0.25, 1.0, value), maxf(value, 0.001)) * SIZE
+		_breach.visible = value > 0.01
 	_light.light_energy = _light.strength * value
 
 func _set_power(value: float) -> void:
 	_finish.set_shader_parameter("power", value)
+	ArcaneShow.shine(_breach, minf(value, 2.2))
 	_light.light_energy = _light.strength * value

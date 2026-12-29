@@ -1,0 +1,122 @@
+{
+  "id": "environment.wisps",
+  "name": "Ghost Lights",
+  "category": "Environment",
+  "element": "Nature",
+  "description": "Three suspended flames hover at staggered heights in the mist.",
+  "cost": "High",
+  "motion": "drift",
+  "defaults": {
+    "primary": "7345fa",
+    "secondary": "f685ff",
+    "accent": "fff3ff",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 6.79,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 210,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 1894,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "flame",
+      "size": 0.54,
+      "y": 0.86,
+      "x": -1.17,
+      "z": 0,
+      "roll": 0,
+      "gain": 1.04
+    },
+    {
+      "type": "flame",
+      "size": 0.39,
+      "y": 1.37,
+      "x": 0.17,
+      "z": -0.39,
+      "roll": 0,
+      "gain": 1.04
+    },
+    {
+      "type": "flame",
+      "size": 0.45,
+      "y": 0.59,
+      "x": 1.31,
+      "z": 0.26,
+      "roll": 19,
+      "gain": 1.04
+    },
+    {
+      "type": "bugs",
+      "size": 1.79,
+      "y": 0.21,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "cloud",
+      "size": 1.89,
+      "y": 0.39,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.42
+    },
+    {
+      "type": "sprout",
+      "size": 1.68,
+      "x": 0,
+      "y": 0.03,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.47
+    }
+  ],
+  "thumbnail": "Thumbnails/environment.wisps.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"environment.wisps\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

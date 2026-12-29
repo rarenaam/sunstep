@@ -370,6 +370,7 @@ func _change_stage(next: Stage) -> void:
 			wave_began.emit(wave)
 		Stage.SAVED:
 			_isle.surge(1.6)
+			ArcaneShow.play("well_held", Vector3(Wellspring.WELL.x, Wellspring.floor_at(Wellspring.WELL) + 0.05, Wellspring.WELL.y), 2.6)
 			_say("saved", well_light(), 6.0)
 			if on_island(_runner.global_position):
 				held.emit(maxi(1, level - 1))

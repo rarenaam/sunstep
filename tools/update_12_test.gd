@@ -135,9 +135,18 @@ func _ask() -> void:
 	await _answer("Do you have a mission for me?")
 
 func _test_asking() -> void:
-	await _ask()
+	await _place(_beside_guide())
+	_key(KEY_E)
+	await _wait(3)
+	_check(not _button_texts().contains("mission"), "nor for somebody without magic")
+	_game.resume()
+	_magic.restore({"rift_open": true, "arrived": true, "met": true, "awakened": true, "explained": true})
+	await _wait(3)
+	_key(KEY_E)
+	await _wait(3)
+	await _answer("Tell me")
 	_check("They drift" in _said(), "the first time he explains the Drift")
-	await _answer("What will I find there?")
+	await _answer("What will I find out there?")
 	_check("I catch you" in _said(), "and what happens there")
 	await _answer("Show me one")
 	var first := _missions.offer

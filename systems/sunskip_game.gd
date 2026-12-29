@@ -29,7 +29,9 @@ var hints := FieldHints.new()
 var magic := MagicCaster.new()
 var astral := AstralForm.new()
 var beyond := BeyondJourney.new()
+var opening := OpeningJourney.new()
 var blur := MotionBlur.new()
+var show := ArcaneShow.new()
 var _suns := Node3D.new()
 var _held := false
 ## A conversation in a place where the world may go on.
@@ -38,6 +40,10 @@ var _omen_wait := OMEN_WAIT
 var _quitting := false
 
 func _ready() -> void:
+	# First, because others borrow from it.
+	show.name = "ArcaneShow"
+	show.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(show)
 	player.spawn = valley.spawn_point.global_position
 	player.respawn()
 	camera.attach(player)
@@ -55,12 +61,19 @@ func _ready() -> void:
 	player.progression = progress
 	player.mark.grow(progress.phase, progress.essence(), false)
 	progress.grown.connect(func() -> void: player.mark.grow(progress.phase, progress.essence()))
+	valley.homecoming.setup(progress.chronicle)
+	valley.homecoming.watched = func() -> bool: return not journey.travelling and journey.place in [TutorialJourney.HOME, "forest", "ridge"] and hud.page.is_empty()
+	valley.homecoming.came_home.connect(func(_land: String, way: String) -> void:
+		hud.notify("A piece of the world comes home   ·   Look %s" % way, MarkEmblem.LINE, 4))
 	challenges.name = "ChallengeSession"
 	challenges.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(challenges)
 	challenges.setup(player, progress, WillowTrials.build())
 	challenges.began.connect(_begin_trial)
 	challenges.completed.connect(_show_result)
+	challenges.completed.connect(func(done: Dictionary) -> void:
+		if not str(done.rating).is_empty():
+			progress.chronicle.note("trial", {"title": done.title, "rating": done.rating}))
 	challenges.checkpoint_reached.connect(func(_number: int, _count: int) -> void: hud.play_ui())
 
 	preferences.load_settings()
@@ -68,6 +81,7 @@ func _ready() -> void:
 	quality.name = "PictureQuality"
 	add_child(quality)
 	quality.setup(valley)
+	quality.shown.connect(show.set_tier)
 	quality.changed.connect(_on_quality)
 	hud.frames.quality = quality
 	_show_picture()
@@ -78,7 +92,7 @@ func _ready() -> void:
 	hud.settings_changed.connect(func() -> void: preferences.apply(camera))
 	hud.picture_changed.connect(_show_picture)
 	hud.settings_closed.connect(_save_settings)
-	hud.resume_pressed.connect(resume)
+	hud.resume_pressed.connect(_play)
 	hud.quit_pressed.connect(_quit)
 	hud.retry_pressed.connect(challenges.restart)
 	hud.save_pressed.connect(func() -> void: hud.save_feedback(progress.save_now()))
@@ -97,7 +111,9 @@ func _ready() -> void:
 	defense.setup(player, valley.wellspring, progress.defended, progress.phase >= 2)
 	defense.foe_fell.connect(func(_kind: HollowCreature.Kind, _way: String) -> void: progress.strike())
 	defense.runner_hurt.connect(hud.on_hurt)
-	defense.held.connect(func(level: int) -> void: hud.on_island_held(progress.defend(level)))
+	defense.held.connect(func(level: int) -> void:
+		hud.on_island_held(progress.defend(level))
+		progress.chronicle.note("wellspring", {"level": level, "count": progress.defended}))
 	defense.stage_changed.connect(_follow_attack)
 	hud.connect_defense(player, defense)
 	soundtrack.name = "Soundtrack"
@@ -115,6 +131,7 @@ func _ready() -> void:
 	journey.entered.connect(_enter_island)
 	journey.lesson_learned.connect(func(id: String, count: int) -> void: hud.on_lesson(TutorialJourney.LESSONS[id][0], count))
 	journey.finished.connect(hud.on_tutorial_finished)
+	journey.finished.connect(func() -> void: progress.chronicle.note("school"))
 	missions.name = "Missions"
 	missions.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(missions)
@@ -122,12 +139,15 @@ func _ready() -> void:
 	missions.foe_fell.connect(func(_kind: HollowCreature.Kind, _way: String) -> void: progress.strike())
 	missions.runner_hurt.connect(hud.on_hurt)
 	missions.scorched.connect(progress.magic.award)
+	missions.ended.connect(_remember_mission)
 	missions.ended.connect(func(_result: MissionRun.Result) -> void: hud.on_mission_done())
 	missions.invited.connect(_on_invitation)
 	missions.went_on.connect(func() -> void: _enter_island(Drift.ID))
 	hud.connect_missions(player, missions)
 	hud.mission_left.connect(func() -> void:
 		resume()
+		if missions.stage == MissionRun.Stage.OPEN and missions.is_known(missions.plan):
+			progress.chronicle.note("gave_up", {"level": missions.plan.level})
 		missions.leave())
 	hud.mission_restarted.connect(func() -> void:
 		resume()
@@ -142,7 +162,7 @@ func _ready() -> void:
 	add_child(magic)
 	magic.setup(player, camera, defense, progress.magic)
 	magic.missions = missions
-	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or player.flying
+	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or opening.active() or player.flying
 	defense.scorched.connect(progress.magic.award)
 	astral.name = "AstralForm"
 	astral.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -152,6 +172,10 @@ func _ready() -> void:
 	hud.connect_magic(magic, astral)
 	magic.rehearse(camera.view)
 	player.astral.rehearse(camera.view)
+	show.rehearse(camera.view)
+	progress.magic.level_reached.connect(func(level: int) -> void:
+		_celebrate("violet")
+		progress.chronicle.note("mastery", {"level": level}))
 	beyond.name = "BeyondJourney"
 	beyond.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(beyond)
@@ -161,6 +185,17 @@ func _ready() -> void:
 		if not on and progress.magic.awakened and not progress.magic.explained:
 			magic.turn(true))
 	beyond.speaking.connect(_speak)
+	opening.name = "OpeningJourney"
+	opening.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(opening)
+	opening.setup(player, camera, progress, hud, journey, valley)
+	opening.staged.connect(func(_on: bool) -> void: _hold())
+	opening.speaking.connect(_speak)
+	hud.opening = opening.active
+	hud.opening_wanted.connect(_begin_story)
+	hud.opening_left.connect(func() -> void:
+		resume()
+		opening.leave_out())
 	blur.setup(camera, player, preferences)
 	hud.screen.add_child(blur)
 	hud.screen.move_child(blur, 0)
@@ -173,6 +208,7 @@ func _ready() -> void:
 	hints.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hints)
 	hints.setup(player, camera, progress, preferences, hud, journey, challenges, magic)
+	hints.looked = func() -> int: return opening.looked.size()
 	village.name = "VillageTalk"
 	village.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(village)
@@ -208,10 +244,10 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"walker", player.get_global_transform_interpolated().origin)
 	if progress.phase >= 2 or session.somebody_awakened():
 		defense.invade()
-	if _held or journey.travelling:
+	if _held and not opening.active() or journey.travelling:
 		return
-	player.mark.resonance = maxf(journey.resonance(), valley.old_route.nearness())
-	if hud.page.is_empty() and challenges.active == null and not hud.announcing() and not _in_battle():
+	player.mark.resonance = maxf(opening.resonance(), maxf(journey.resonance(), valley.old_route.nearness()))
+	if not opening.active() and hud.page.is_empty() and challenges.active == null and not hud.announcing() and not _in_battle():
 		if progress.can_ascend():
 			_ascend()
 		elif progress.phase >= 2:
@@ -219,7 +255,7 @@ func _process(delta: float) -> void:
 
 ## A trial is a run on foot, and a scene belongs to whoever is telling it.
 func _why_no_flight() -> String:
-	if _held or journey.travelling or beyond.staging():
+	if _held or journey.travelling or beyond.staging() or opening.active():
 		return "."
 	return "Trials are run on foot   ·   X ends this one" if challenges.active != null else ""
 
@@ -254,6 +290,12 @@ func _ascend() -> void:
 	for id in progress.ascend():
 		gifts.append(str(progress.skill_info(id).name))
 	hud.on_phase(progress.phase, gifts)
+	progress.chronicle.note("phase", {"level": progress.phase})
+	_celebrate("mark")
+
+## Light opens like a flower around whoever has grown.
+func _celebrate(colors: String) -> void:
+	ArcaneShow.play("growth", player.global_position + Vector3.UP * 0.03, 1.0, Vector3.RIGHT, colors)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or journey.travelling:
@@ -261,6 +303,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if beyond.staging():
 		if event.is_action_pressed("pause_game") or event.is_action_pressed("interact"):
 			beyond.skip()
+			get_viewport().set_input_as_handled()
+		return
+	if opening.staging():
+		if event.is_action_pressed("pause_game") or event.is_action_pressed("interact"):
+			opening.skip()
 			get_viewport().set_input_as_handled()
 		return
 	if hud.page == "primer" and hud.primer.take(event):
@@ -292,7 +339,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_leave()
 		else:
 			challenges.stop()
-	elif event.is_action_pressed("join_mission") and hud.page.is_empty() and missions.can_follow():
+	elif event.is_action_pressed("join_mission") and hud.page.is_empty() and missions.can_follow() and not opening.active():
 		missions.go()
 	else:
 		return
@@ -301,6 +348,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func pause() -> void:
 	_freeze()
 	hud.show_pause()
+
+## The first thing a new player does is live through the evening it all began.
+func _play() -> void:
+	if hud.online.at_title and opening.wanted():
+		_begin_story()
+	else:
+		resume()
+
+func _begin_story() -> void:
+	resume()
+	opening.begin()
 
 func resume() -> void:
 	hud.hide_page()
@@ -319,7 +377,7 @@ func _freeze() -> void:
 ## A page stops the world, but not while friends are running around in it.
 func _hold() -> void:
 	get_tree().paused = _held and not _living and not session.is_online()
-	player.local_input.enabled = not _held and not beyond.staging()
+	player.local_input.enabled = not _held and not beyond.staging() and not opening.staging()
 
 ## Nothing in The Beyond is in a hurry, so talking there stops nobody.
 func _speak() -> void:
@@ -332,7 +390,7 @@ func _enter_together() -> void:
 		var side := Vector3.RIGHT.rotated(Vector3.UP, camera.yaw)
 		var place := randi_range(1, 2) * (1 if randf() < 0.5 else -1)
 		player.place_at(player.spawn + side * place * 1.1, camera.yaw)
-	resume()
+	_play()
 
 func _back_or_pause() -> void:
 	hud.play_page()
@@ -363,7 +421,7 @@ func _open_interaction(target: InteractionTarget) -> void:
 	if target.has_meta(&"trial"):
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
 		return
-	if beyond.open(target):
+	if opening.open(target) or beyond.open(target):
 		return
 	if beyond.is_wizard(target):
 		hud.play_page()
@@ -374,9 +432,7 @@ func _open_interaction(target: InteractionTarget) -> void:
 	if target == journey.guide.target:
 		journey.talk()
 		return
-	if target == valley.residents[0].target:
-		hud.show_journal(target, village.training_advice())
-	elif not village.open(target):
+	if not village.open(target):
 		hud.show_interaction(target)
 
 func _begin_trial(route: ChallengeRoute) -> void:
@@ -388,7 +444,8 @@ func _begin_trial(route: ChallengeRoute) -> void:
 
 func _enter_island(place: String) -> void:
 	valley.show_world(place, missions.plan.middle if place == Drift.ID else BeyondLayout.CENTER)
-	soundtrack.away = place == BeyondLayout.ID
+	soundtrack.away = place in [BeyondLayout.ID, HomeLayout.ID]
+	session.alone = place == HomeLayout.ID
 	ambience.away = soundtrack.away
 	if journey.travelling:
 		valley.mood.arrive(place, _gloom())
@@ -399,6 +456,8 @@ func _enter_island(place: String) -> void:
 		hud.mission.open(missions.plan)
 
 func _on_invitation() -> void:
+	if opening.active():
+		return
 	hud.notify("Your friends opened mission %d   ·   J  Go there" % missions.plan.level, MarkEmblem.LINE, 4)
 
 func _on_quality(level: int) -> void:
@@ -409,9 +468,19 @@ func _on_quality(level: int) -> void:
 func _follow_attack(stage: IslandDefense.Stage) -> void:
 	var here := defense.on_island(player.global_position)
 	if stage == IslandDefense.Stage.LOST and here:
+		progress.chronicle.note("well_lost")
 		journey.regroup()
 	elif stage == IslandDefense.Stage.WAKING and not here:
 		hud.on_attack_elsewhere()
+
+## The people at home hear about it, and the piece comes back.
+func _remember_mission(result: MissionRun.Result) -> void:
+	var plan := missions.plan
+	if plan.goal == MissionPlan.Goal.HERALD:
+		progress.chronicle.tell("herald")
+	progress.chronicle.bring_home(plan.land)
+	progress.chronicle.note("mission", {"level": plan.level, "title": plan.title, "land": plan.land, "goal": int(plan.goal),
+		"stars": result.stars, "falls": result.falls, "hits": result.hits})
 
 func _show_result(result: Dictionary) -> void:
 	_freeze()
@@ -434,6 +503,9 @@ func _place_suns() -> void:
 		token.add_to_group(&"suns")
 		_suns.add_child(token)
 		token.picked_up.connect(hud.on_pickup)
+		token.picked_up.connect(func(_id: String, _kind: String, _xp: int) -> void:
+			if progress.collected.size() in [5, 10, 17]:
+				progress.chronicle.note("suns", {"count": progress.collected.size()}))
 
 func _practice(enabled: bool) -> void:
 	challenges.clear()

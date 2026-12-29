@@ -1,0 +1,1430 @@
+{
+  "version": 2,
+  "assets": [
+    "Assets/Rifts/rift.json",
+    "Assets/Rifts/starwell.json",
+    "Assets/Rifts/fracture.json",
+    "Assets/Rifts/opening.json",
+    "Assets/Rifts/closing.json",
+    "Assets/Rifts/implosion.json",
+    "Assets/Rifts/gateway.json",
+    "Assets/Rifts/passage.json",
+    "Assets/Rifts/arrival.json",
+    "Assets/Rifts/departure.json",
+    "Assets/Fire/fireball.json",
+    "Assets/Fire/greater.json",
+    "Assets/Fire/bolt.json",
+    "Assets/Fire/vortex.json",
+    "Assets/Fire/tornado.json",
+    "Assets/Fire/mantle.json",
+    "Assets/Fire/ring.json",
+    "Assets/Fire/beam.json",
+    "Assets/Fire/eruption.json",
+    "Assets/Fire/phoenix.json",
+    "Assets/Ice/lance.json",
+    "Assets/Ice/hail.json",
+    "Assets/Ice/ground.json",
+    "Assets/Ice/guard.json",
+    "Assets/Ice/wall.json",
+    "Assets/Ice/upheaval.json",
+    "Assets/Ice/blizzard.json",
+    "Assets/Ice/break.json",
+    "Assets/Ice/wave.json",
+    "Assets/Ice/steps.json",
+    "Assets/Lightning/bolt.json",
+    "Assets/Lightning/chain.json",
+    "Assets/Lightning/cell.json",
+    "Assets/Lightning/strike.json",
+    "Assets/Lightning/mantle.json",
+    "Assets/Lightning/cage.json",
+    "Assets/Lightning/thunder.json",
+    "Assets/Lightning/cracks.json",
+    "Assets/Lightning/coils.json",
+    "Assets/Lightning/storm.json",
+    "Assets/Arcane/orb.json",
+    "Assets/Arcane/projectile.json",
+    "Assets/Arcane/channel.json",
+    "Assets/Arcane/nova.json",
+    "Assets/Arcane/shield.json",
+    "Assets/Arcane/satellites.json",
+    "Assets/Arcane/letters.json",
+    "Assets/Arcane/chains.json",
+    "Assets/Arcane/absorb.json",
+    "Assets/Arcane/trail.json",
+    "Assets/Void/seed.json",
+    "Assets/Void/hole.json",
+    "Assets/Void/well.json",
+    "Assets/Void/reverse.json",
+    "Assets/Void/shear.json",
+    "Assets/Void/rupture.json",
+    "Assets/Void/beam.json",
+    "Assets/Void/debris.json",
+    "Assets/Void/mantle.json",
+    "Assets/Void/collapse.json",
+    "Assets/Astral/awakening.json",
+    "Assets/Astral/mantle.json",
+    "Assets/Astral/wings.json",
+    "Assets/Astral/dissolve.json",
+    "Assets/Astral/beam.json",
+    "Assets/Astral/constellation.json",
+    "Assets/Astral/burst.json",
+    "Assets/Astral/rings.json",
+    "Assets/Astral/starfall.json",
+    "Assets/Astral/echo.json",
+    "Assets/Rituals/summon.json",
+    "Assets/Rituals/orrery.json",
+    "Assets/Rituals/mantra.json",
+    "Assets/Rituals/converge.json",
+    "Assets/Rituals/altar.json",
+    "Assets/Rituals/pillars.json",
+    "Assets/Rituals/unlock.json",
+    "Assets/Rituals/prison.json",
+    "Assets/Rituals/resonance.json",
+    "Assets/Rituals/lotus.json",
+    "Assets/Combat/hit.json",
+    "Assets/Combat/cone.json",
+    "Assets/Combat/slam.json",
+    "Assets/Combat/block.json",
+    "Assets/Combat/break.json",
+    "Assets/Combat/deflect.json",
+    "Assets/Combat/slash.json",
+    "Assets/Combat/cross.json",
+    "Assets/Combat/fracture.json",
+    "Assets/Combat/charge.json",
+    "Assets/Movement/dash.json",
+    "Assets/Movement/jump.json",
+    "Assets/Movement/sprint.json",
+    "Assets/Movement/wall.json",
+    "Assets/Movement/landing.json",
+    "Assets/Movement/steps.json",
+    "Assets/Movement/blink.json",
+    "Assets/Movement/air.json",
+    "Assets/Movement/hover.json",
+    "Assets/Movement/echo.json",
+    "Assets/Environment/embers.json",
+    "Assets/Environment/bugs.json",
+    "Assets/Environment/pollen.json",
+    "Assets/Environment/fog.json",
+    "Assets/Environment/rain_up.json",
+    "Assets/Environment/suspended.json",
+    "Assets/Environment/falls.json",
+    "Assets/Environment/meadow.json",
+    "Assets/Environment/ripples.json",
+    "Assets/Environment/wisps.json",
+    "Assets/Healing/aura.json",
+    "Assets/Healing/beam.json",
+    "Assets/Healing/regrowth.json",
+    "Assets/Healing/dome.json",
+    "Assets/Healing/pulse.json",
+    "Assets/Healing/cleanse.json",
+    "Assets/Healing/ward.json",
+    "Assets/Healing/blessing.json",
+    "Assets/Healing/burst.json",
+    "Assets/Healing/signs.json"
+  ],
+  "controls": {
+    "emission": [
+      "Emission",
+      0,
+      2.4,
+      0.01
+    ],
+    "bloom": [
+      "Glow intensity",
+      0,
+      3,
+      0.01
+    ],
+    "light": [
+      "Ground light",
+      0,
+      3,
+      0.01
+    ],
+    "opacity": [
+      "Opacity",
+      0,
+      1,
+      0.01
+    ],
+    "scale": [
+      "Scale",
+      0.15,
+      3,
+      0.01
+    ],
+    "duration": [
+      "Duration (s)",
+      0.3,
+      15,
+      0.01
+    ],
+    "speed": [
+      "Playback rate",
+      0.1,
+      3,
+      0.01
+    ],
+    "decay": [
+      "Dissipation",
+      0.05,
+      0.64,
+      0.01
+    ],
+    "count": [
+      "Particles / stream",
+      8,
+      1800,
+      1
+    ],
+    "lifetime": [
+      "Particle lifetime",
+      0.2,
+      4,
+      0.01
+    ],
+    "size": [
+      "Particle size",
+      0.15,
+      4,
+      0.01
+    ],
+    "velocity": [
+      "Particle speed",
+      0,
+      4,
+      0.01
+    ],
+    "gravity": [
+      "Gravity",
+      -4,
+      4,
+      0.01
+    ],
+    "direction": [
+      "Heading (deg)",
+      -180,
+      180,
+      1
+    ],
+    "turbulence": [
+      "Turbulence",
+      0,
+      3,
+      0.01
+    ],
+    "rotation": [
+      "Spin",
+      -3,
+      3,
+      0.01
+    ],
+    "trail": [
+      "Trail length",
+      0.16,
+      2,
+      0.01
+    ],
+    "distortion": [
+      "Distortion",
+      0,
+      3,
+      0.01
+    ],
+    "radius": [
+      "Wave radius",
+      0.2,
+      2,
+      0.01
+    ],
+    "seed": [
+      "Random seed",
+      1,
+      9999,
+      1
+    ]
+  },
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "collections": {
+    "presets": {
+      "Ashen comet": [
+        {
+          "id": "fire.fireball",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "fa3611",
+            "secondary": "f6d29a",
+            "accent": "fff5a3",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 2.7,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 380,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1.6,
+            "gravity": 0.43,
+            "direction": 0,
+            "turbulence": 1.7,
+            "rotation": 1,
+            "trail": 1.65,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 211,
+            "loop": false
+          }
+        }
+      ],
+      "Winter court": [
+        {
+          "id": "ice.wall",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1576f5",
+            "secondary": "46deff",
+            "accent": "e5fcff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1.18,
+            "duration": 6,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.74,
+            "lifetime": 1,
+            "velocity": 0.51,
+            "gravity": -0.41,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 449,
+            "loop": false
+          }
+        }
+      ],
+      "Quiet storm": [
+        {
+          "id": "lightning.cell",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "17308a",
+            "secondary": "7d86ff",
+            "accent": "effcff",
+            "emission": 0.73,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 4.1,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 0.24,
+            "rotation": 0.37,
+            "trail": 1,
+            "distortion": 1.91,
+            "radius": 1,
+            "seed": 585,
+            "loop": true
+          }
+        }
+      ],
+      "Sunset plasma": [
+        {
+          "id": "arcane.orb",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "f03121",
+            "secondary": "ffd089",
+            "accent": "fff3ff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 5.1,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 601,
+            "size": 0.53,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 2.04,
+            "radius": 1,
+            "seed": 721,
+            "loop": true
+          }
+        }
+      ],
+      "Dead star": [
+        {
+          "id": "void.hole",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "2142ab",
+            "secondary": "77eafa",
+            "accent": "fff1c0",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.85,
+            "duration": 6,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 391,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 0.52,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": -1.24,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 908,
+            "loop": true
+          }
+        }
+      ],
+      "Featherlight": [
+        {
+          "id": "astral.wings",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "db6ef5",
+            "secondary": "fdd7a9",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 0.6,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 5.2,
+            "speed": 0.63,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": -1.8,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1095,
+            "loop": true
+          }
+        }
+      ],
+      "Violet tempest": [
+        {
+          "id": "rifts.rift",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "a33fff",
+            "secondary": "ff6afb",
+            "accent": "fff3ff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1.54,
+            "scale": 1,
+            "duration": 5.2,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 461,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1.3,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1.6,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1.77,
+            "radius": 1,
+            "seed": 3001,
+            "loop": true
+          }
+        }
+      ],
+      "Oracle": [
+        {
+          "id": "rituals.summon",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "d3782a",
+            "secondary": "ffcf53",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.91,
+            "duration": 5.6,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 2.2,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": -0.32,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1231,
+            "loop": true
+          }
+        }
+      ],
+      "Heavy landing": [
+        {
+          "id": "combat.slam",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "f34c14",
+            "secondary": "ffbd39",
+            "accent": "fff6d2",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 2.54,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 492,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 2.3,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1.35,
+            "seed": 1435,
+            "loop": false
+          }
+        }
+      ],
+      "Afterburn": [
+        {
+          "id": "movement.dash",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1a76f3",
+            "secondary": "ffa14d",
+            "accent": "eaffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 1.67,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 119,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 2.1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1.47,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1571,
+            "loop": false
+          }
+        }
+      ],
+      "Midsummer": [
+        {
+          "id": "environment.bugs",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "b1ba3c",
+            "secondary": "ffe685",
+            "accent": "fff3ff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 8.62,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 65,
+            "size": 1.83,
+            "lifetime": 1,
+            "velocity": 0.53,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1758,
+            "loop": true
+          }
+        }
+      ],
+      "Hallowed ground": [
+        {
+          "id": "healing.dome",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "bf9249",
+            "secondary": "ffe574",
+            "accent": "f0ffdd",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1.38,
+            "scale": 1,
+            "duration": 6.7,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 0.24,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1962,
+            "loop": false
+          }
+        }
+      ]
+    },
+    "compositions": {
+      "Fireball sequence": [
+        {
+          "id": "rituals.summon",
+          "delay": 0,
+          "pos": [
+            -1.62,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "ff4821",
+            "secondary": "ffac28",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.53,
+            "duration": 1.49,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1231,
+            "loop": true
+          }
+        },
+        {
+          "id": "fire.fireball",
+          "delay": 0.72,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "fa3611",
+            "secondary": "ff9b22",
+            "accent": "fff5a3",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 1.58,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 189,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0.43,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 211,
+            "loop": false
+          }
+        },
+        {
+          "id": "environment.fog",
+          "delay": 0.97,
+          "pos": [
+            0,
+            0.9,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "3445a4",
+            "secondary": "778eeb",
+            "accent": "cbe3ff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 0.56,
+            "light": 1,
+            "scale": 0.78,
+            "duration": 1.55,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 210,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1792,
+            "loop": true
+          }
+        },
+        {
+          "id": "combat.hit",
+          "delay": 2.03,
+          "pos": [
+            1.66,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "f34c14",
+            "secondary": "ffbd39",
+            "accent": "fff6d2",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 1.09,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 172,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1401,
+            "loop": false
+          }
+        },
+        {
+          "id": "combat.slam",
+          "delay": 2.14,
+          "pos": [
+            1.66,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "f34c14",
+            "secondary": "ffbd39",
+            "accent": "fff6d2",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.71,
+            "duration": 1.53,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 172,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1435,
+            "loop": false
+          }
+        }
+      ],
+      "Beyond initiation": [
+        {
+          "id": "rituals.summon",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0.48
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "7738fb",
+            "secondary": "d782ff",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 6,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1231,
+            "loop": true
+          }
+        },
+        {
+          "id": "rifts.rift",
+          "delay": 1.09,
+          "pos": [
+            0,
+            0.41,
+            -0.92
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "a33fff",
+            "secondary": "ff6afb",
+            "accent": "fff3ff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 4.91,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 41,
+            "loop": true
+          }
+        },
+        {
+          "id": "arcane.nova",
+          "delay": 3.61,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "813cff",
+            "secondary": "e565ff",
+            "accent": "fff3ff",
+            "emission": 0.61,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.68,
+            "duration": 2.25,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 772,
+            "loop": false
+          }
+        }
+      ],
+      "Winter descent": [
+        {
+          "id": "ice.hail",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1576f5",
+            "secondary": "46deff",
+            "accent": "e5fcff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 2.3,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 398,
+            "loop": false
+          }
+        },
+        {
+          "id": "ice.upheaval",
+          "delay": 1.84,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1576f5",
+            "secondary": "46deff",
+            "accent": "e5fcff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 2.74,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 466,
+            "loop": false
+          }
+        },
+        {
+          "id": "ice.ground",
+          "delay": 1.93,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1576f5",
+            "secondary": "46deff",
+            "accent": "e5fcff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 4.25,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 415,
+            "loop": false
+          }
+        },
+        {
+          "id": "ice.blizzard",
+          "delay": 2.22,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "5a80bf",
+            "secondary": "b4e7ff",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 0.61,
+            "light": 1,
+            "scale": 1,
+            "duration": 3.12,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 483,
+            "loop": true
+          }
+        }
+      ],
+      "Daybreak": [
+        {
+          "id": "rituals.lotus",
+          "delay": 0,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "a740ee",
+            "secondary": "ff81d2",
+            "accent": "ffe8fa",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 5.81,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1384,
+            "loop": true
+          }
+        },
+        {
+          "id": "astral.wings",
+          "delay": 1.05,
+          "pos": [
+            0,
+            0.26,
+            -0.38
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "3871f5",
+            "secondary": "4fe8ff",
+            "accent": "ffffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 1,
+            "duration": 5.2,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1095,
+            "loop": true
+          }
+        },
+        {
+          "id": "healing.burst",
+          "delay": 2.92,
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "13b789",
+            "secondary": "79faac",
+            "accent": "f0ffdd",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.9,
+            "duration": 2.42,
+            "speed": 1,
+            "decay": 0.27,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 2047,
+            "loop": false
+          }
+        },
+        {
+          "id": "astral.constellation",
+          "delay": 1.33,
+          "pos": [
+            0,
+            1.23,
+            -0.88
+          ],
+          "angles": [
+            0,
+            0,
+            0
+          ],
+          "params": {
+            "primary": "1974eb",
+            "secondary": "42eaff",
+            "accent": "eeffff",
+            "emission": 1,
+            "bloom": 1,
+            "opacity": 1,
+            "light": 1,
+            "scale": 0.82,
+            "duration": 4.7,
+            "speed": 1,
+            "decay": 0.18,
+            "count": 158,
+            "size": 1.15,
+            "lifetime": 1,
+            "velocity": 1,
+            "gravity": 0,
+            "direction": 0,
+            "turbulence": 1,
+            "rotation": 1,
+            "trail": 1,
+            "distortion": 1,
+            "radius": 1,
+            "seed": 1146,
+            "loop": false
+          }
+        }
+      ]
+    }
+  }
+}

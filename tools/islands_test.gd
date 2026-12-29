@@ -221,6 +221,13 @@ func _test_return() -> void:
 	_key(KEY_E)
 	await _wait(3)
 	_check(_game.hud.page == "dialogue" and "Five lessons" in (_game.hud._body.get_child(0) as Label).text, "Tharser congratulates a trained runner")
+	_check(_game.hud._body.find_children("*", "Button", true, false).any(func(button: Button) -> bool: return button.text == "Then teach me magic"), "and tells that moving is not enough")
+	# What comes of that has its own test, see update_14_test.
+	_game.progress.chronicle.tell("sent")
+	_key(KEY_ESCAPE)
+	await _wait(3)
+	_key(KEY_E)
+	await _wait(3)
 	_key(KEY_E)
 	await _arrival()
 	await _step(MoveCommand.new(), 20)
@@ -230,7 +237,7 @@ func _test_return() -> void:
 	await _place(_beside_guide())
 	_key(KEY_E)
 	await _wait(3)
-	_check("one of us" in (_game.hud._body.get_child(0) as Label).text, "his words change after the tutorial")
+	_check("violet rift" in (_game.hud._body.get_child(0) as Label).text, "his words change after the tutorial")
 	_key(KEY_ESCAPE)
 	await _wait(3)
 

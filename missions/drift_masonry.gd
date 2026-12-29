@@ -175,7 +175,7 @@ func _loose(root: Node3D, piece: Dictionary) -> LooseStone:
 				Vector3(half.x - 0.05, size.y, half.y - 0.05), red.lightened(_random.randf_range(-0.04, 0.10)), 0.05)
 			plate.rotation = Vector3(_random.randf_range(-0.03, 0.03), _random.randf_range(-0.05, 0.05), _random.randf_range(-0.03, 0.03))
 		_ember(skin, Vector3.DOWN * (size.y * 0.5 + 0.30), 0.13, EMBER)
-	WorldKit.bake_blocks(skin, null, 40.0)
+	WorldKit.bake_blocks(skin, Surfaces.loose(stone.home), 40.0)
 	return stone
 
 ## Something of what stood here, on land that nobody lives on any more.

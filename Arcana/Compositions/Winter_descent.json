@@ -1,0 +1,165 @@
+{
+  "name": "Winter descent",
+  "layers": [
+    {
+      "id": "ice.hail",
+      "delay": 0,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "1576f5",
+        "secondary": "46deff",
+        "accent": "e5fcff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 2.3,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 398,
+        "loop": false
+      }
+    },
+    {
+      "id": "ice.upheaval",
+      "delay": 1.84,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "1576f5",
+        "secondary": "46deff",
+        "accent": "e5fcff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 2.74,
+        "speed": 1,
+        "decay": 0.27,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 466,
+        "loop": false
+      }
+    },
+    {
+      "id": "ice.ground",
+      "delay": 1.93,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "1576f5",
+        "secondary": "46deff",
+        "accent": "e5fcff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 1,
+        "light": 1,
+        "scale": 1,
+        "duration": 4.25,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 415,
+        "loop": false
+      }
+    },
+    {
+      "id": "ice.blizzard",
+      "delay": 2.22,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "params": {
+        "primary": "5a80bf",
+        "secondary": "b4e7ff",
+        "accent": "ffffff",
+        "emission": 1,
+        "bloom": 1,
+        "opacity": 0.61,
+        "light": 1,
+        "scale": 1,
+        "duration": 3.12,
+        "speed": 1,
+        "decay": 0.18,
+        "count": 158,
+        "size": 1.15,
+        "lifetime": 1,
+        "velocity": 1,
+        "gravity": 0,
+        "direction": 0,
+        "turbulence": 1,
+        "rotation": 1,
+        "trail": 1,
+        "distortion": 1,
+        "radius": 1,
+        "seed": 483,
+        "loop": true
+      }
+    }
+  ]
+}

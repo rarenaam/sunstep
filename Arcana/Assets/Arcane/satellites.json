@@ -1,0 +1,122 @@
+{
+  "id": "arcane.satellites",
+  "name": "Crystal Satellites",
+  "category": "Arcane",
+  "element": "Arcane",
+  "description": "Seven satellite crystals orbit a tall central focus.",
+  "cost": "Medium",
+  "motion": "drift",
+  "defaults": {
+    "primary": "813cff",
+    "secondary": "e565ff",
+    "accent": "fff3ff",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 5,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 158,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 806,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "jewel",
+      "size": 1,
+      "y": 1.38,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "crown",
+      "size": 1.45,
+      "y": 1.38,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "orbit",
+      "size": 1.44,
+      "y": 1.38,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "dust",
+      "size": 1.39,
+      "y": 0.31,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "pool",
+      "size": 1.32,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "gyre",
+      "size": 0.85,
+      "x": 0,
+      "y": 1.38,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.72
+    }
+  ],
+  "thumbnail": "Thumbnails/arcane.satellites.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"arcane.satellites\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

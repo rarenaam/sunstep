@@ -34,6 +34,8 @@ func show_title() -> void:
 	_hud.add_button("Play alone", body, _hud.resume_pressed.emit).grab_focus()
 	_hud.add_button("Join a friend", body, show_join)
 	_hud.add_button("Host a game", body, show_host)
+	if not _hud.progress.is_fresh():
+		_hud.add_button("Relive the beginning", body, _hud.opening_wanted.emit)
 	_hud.add_button("Settings", body, _hud.show_settings)
 	_hud.add_button("Quit game", body, _hud.quit_pressed.emit)
 	var version := _hud.make_text("Version " + _session.version, 14, GameTheme.MUTED)

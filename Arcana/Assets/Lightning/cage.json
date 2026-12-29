@@ -1,0 +1,122 @@
+{
+  "id": "lightning.cage",
+  "name": "Faraday Cage",
+  "category": "Lightning",
+  "element": "Lightning",
+  "description": "An electrified dome sits inside eight curved conductors.",
+  "cost": "Medium",
+  "motion": "breathe",
+  "defaults": {
+    "primary": "374eff",
+    "secondary": "26bcff",
+    "accent": "eeffff",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 4,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 158,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 636,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "dome",
+      "size": 1.61,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "cage",
+      "size": 1.49,
+      "y": 1.24,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "ring",
+      "size": 1.95,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "sparks",
+      "size": 1.49,
+      "y": 1.08,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "pool",
+      "size": 1.76,
+      "y": 0,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "corona",
+      "size": 0.52,
+      "x": 0,
+      "y": 1.77,
+      "z": 0,
+      "roll": 0,
+      "gain": 0.76
+    }
+  ],
+  "thumbnail": "Thumbnails/lightning.cage.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"lightning.cage\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

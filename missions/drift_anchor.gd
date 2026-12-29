@@ -65,6 +65,7 @@ func light(at_once := false) -> void:
 	_rift.set_width(1.0, 0.0 if at_once else 1.1)
 	if not at_once:
 		_rift.surge()
+		ArcaneShow.play("anchor_lit", to_global(Vector3(0.0, DriftMasonry.RING, 0.15)), 1.75, global_basis.x)
 		_sound.play()
 
 func _process(delta: float) -> void:

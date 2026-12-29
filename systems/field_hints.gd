@@ -7,6 +7,8 @@ signal learned(id: String)
 
 ## What somebody with an older save has long found out.
 const BASICS := ["move", "look", "jump", "sprint", "guide", "suns", "slide", "crouch", "tired", "guidebook"]
+## In your own room only these come up.
+const AT_HOME := ["move", "look", "home", "jump", "sprint"]
 const ABILITIES := {"dash": "ground_dash", "double_jump": "double_jump", "wall_jump": "wall_jump", "wall_run": "wall_run", "float": "levitation"}
 
 ## Seconds between two tips, and before the first one.
@@ -48,6 +50,8 @@ var _walked := 0.0
 var _turned := 0.0
 var _sprinted := 0.0
 var _yaw := 0.0
+## How many things in the room somebody has looked at.
+var looked := func() -> int: return 0
 var _last := Vector3.ZERO
 
 func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, settings: SunskipPreferences,
@@ -81,6 +85,7 @@ func _write_hints() -> void:
 		func() -> bool: return _runner.stamina.exhausted)
 	_add("move", ["W", "A", "S", "D"], "Walk around", func() -> bool: return true, func() -> bool: return _walked > 4.0)
 	_add("look", ["MOUSE"], "Look around", func() -> bool: return true, func() -> bool: return _turned > 1.1)
+	_add("home", ["E"], "Look at the things in your room", func() -> bool: return _known("move") and _at_home(), func() -> bool: return looked.call() > 0)
 	_add("jump", ["SPACE"], "Jump", _known.bind("move"), _has.bind("jump"))
 	_add("sprint", ["SHIFT"], "Hold to sprint", _known.bind("jump"), func() -> bool: return _sprinted > 1.0)
 	_add("guide", ["E"], "Talk to Tharser, beside the blue rift", _known.bind("sprint"), func() -> bool: return _progress.met_guide)
@@ -93,10 +98,14 @@ func _write_hints() -> void:
 		func() -> bool: return _known("slide") and _runner.ground_speed > _runner.tuning.run_speed, _has.bind("hop"))
 	_add("crouch", ["C"], "Sneak below something low.   C again to stand up",
 		func() -> bool: return _known("hop") and not _in_lessons(), func() -> bool: return _runner.stance.kind == RunnerStance.Kind.CROUCH)
+	_add("report", ["E"], "Five lessons done. Tell Tharser about it, beside the blue rift", func() -> bool: return _progress.tutorial_done() and not _progress.magic.rift_open and not _progress.magic.awakened,
+		func() -> bool: return _progress.chronicle.has("sent"))
 	_add("violet", [], "A violet rift stands open beside Owen's stall. Step into it when you dare.",
 		func() -> bool: return _progress.magic.rift_open and not _progress.magic.arrived and not _journey.at_school)
 	_add("magic", ["1"], "Raise your hand for magic, or put it away", func() -> bool: return _progress.magic.explained, func() -> bool: return _magic.active)
 	_add("fireball", ["LEFT MOUSE"], "Throw a Fireball at what you look at", func() -> bool: return _known("magic") and _magic.active, _has.bind("cast"))
+	_add("back", ["E"], "Show Tharser what woke up in you", func() -> bool: return _progress.magic.explained and _journey.place == TutorialJourney.HOME,
+		func() -> bool: return _progress.chronicle.has("pieces"))
 	_add("blast", [], "Since Mastery 5 your Fireball hits everything around the place where it lands.",
 		func() -> bool: return _known("fireball") and _progress.magic.owns("fireball") and _progress.magic.rules.find("fireball").wide_at(_progress.magic.level))
 	_add("astral", ["2"], "Leave your body behind. You fly where you look, for a few seconds.",
@@ -104,7 +113,7 @@ func _write_hints() -> void:
 	_add("anchor", [], "Follow the way to the last piece of land and light the ring there.   X takes you back to Tharser",
 		func() -> bool: return _journey.place == Drift.ID)
 	_add("mission", ["E"], "Ask Tharser for a mission. No two of them are the same",
-		func() -> bool: return _progress.tutorial_done() and _progress.met_guide and _journey.place != Drift.ID,
+		func() -> bool: return _progress.tutorial_done() and _progress.met_guide and _progress.can_fight() and _progress.chronicle.has("pieces") and _journey.place != Drift.ID,
 		func() -> bool: return _journey.place == Drift.ID or _progress.missions_done > 0)
 	_add("travel", [], "Tharser follows you to every island. His rift takes you wherever you have been.", func() -> bool: return _progress.visited.size() > 1 and _known("guide"))
 	_add("guidebook", ["P"], "See your training, trials and the mark in the Field guide",
@@ -177,7 +186,7 @@ func _follow(delta: float) -> void:
 
 func _choose() -> void:
 	for hint in _all:
-		if _known(hint.id) or hint.ready_at > _clock:
+		if _known(hint.id) or hint.ready_at > _clock or _at_home() and not hint.id in AT_HOME:
 			continue
 		# Whoever already does it needs no words about it.
 		if hint.done.is_valid() and hint.done.call():
@@ -206,6 +215,9 @@ func _put_away() -> void:
 
 func _calm() -> bool:
 	return _hud.page.is_empty() and not _hud.announcing() and not _journey.travelling and (_trials.active == null or not _known("trial"))
+
+func _at_home() -> bool:
+	return _journey.place == HomeLayout.ID
 
 func _known(id: String) -> bool:
 	return _progress.hints.has(id)

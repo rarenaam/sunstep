@@ -106,6 +106,8 @@ static func find_isle(id: String) -> SkyIsle:
 	return null
 
 static func isle_at(point: Vector2) -> SkyIsle:
+	if HomeLayout.holds(point):
+		return HomeLayout.land()
 	var nearest: SkyIsle
 	var best := -INF
 	for isle in drifting if point.x < Drift.WEST and not drifting.is_empty() else isles():
@@ -129,6 +131,8 @@ static func river_width(z: float) -> float:
 	return 5.2 + cos(z * 0.082) * 0.72 + 2.2 * exp(-pow((z + 30.5) / 3.6, 2.0))
 
 static func river_edge(x: float, z: float) -> float:
+	if HomeLayout.holds(Vector2(x, z)):
+		return FAR_OFF
 	if x > 700.0:
 		return BeyondLayout.pool_edge(BeyondLayout.local(Vector2(x, z)))
 	var edge := 99.0
@@ -159,6 +163,8 @@ static func height(x: float, z: float) -> float:
 
 static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	var point := Vector2(x, z)
+	if isle.id == HomeLayout.ID:
+		return isle.lift
 	if isle.id == Drift.ID:
 		return Drift.height(isle, point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 	if isle.id == BeyondLayout.ID:

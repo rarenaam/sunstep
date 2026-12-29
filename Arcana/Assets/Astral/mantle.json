@@ -1,0 +1,122 @@
+{
+  "id": "astral.mantle",
+  "name": "Starlight Mantle",
+  "category": "Astral",
+  "element": "Astral",
+  "description": "Thin orbital threads spin around a crowned astral form.",
+  "cost": "Medium",
+  "motion": "drift",
+  "defaults": {
+    "primary": "1974eb",
+    "secondary": "42eaff",
+    "accent": "eeffff",
+    "emission": 1,
+    "bloom": 1,
+    "opacity": 1,
+    "light": 1,
+    "scale": 1,
+    "duration": 5.3,
+    "speed": 1,
+    "decay": 0.18,
+    "count": 158,
+    "size": 1.15,
+    "lifetime": 1,
+    "velocity": 1,
+    "gravity": 0,
+    "direction": 0,
+    "turbulence": 1,
+    "rotation": 1,
+    "trail": 1,
+    "distortion": 1,
+    "radius": 1,
+    "seed": 1078,
+    "loop": true
+  },
+  "components": [
+    {
+      "type": "figure",
+      "size": 1.18,
+      "y": 1.19,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1.24
+    },
+    {
+      "type": "orbit",
+      "size": 1.41,
+      "y": 1.42,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "halo",
+      "size": 0.53,
+      "y": 2.43,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "dust",
+      "size": 1.58,
+      "y": 0.36,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "embers",
+      "size": 1.14,
+      "y": 0.16,
+      "x": 0,
+      "z": 0,
+      "roll": 0,
+      "gain": 1
+    },
+    {
+      "type": "aurora",
+      "size": 1.08,
+      "x": 0,
+      "y": 1.24,
+      "z": -0.12,
+      "roll": 0,
+      "gain": 0.55
+    }
+  ],
+  "thumbnail": "Thumbnails/astral.mantle.png",
+  "dependencies": [
+    "Effect.gd",
+    "Effect.tscn",
+    "Sequence.gd",
+    "Registry.gd",
+    "Meshes/Paths.gd",
+    "Meshes/Facets.gd",
+    "Textures/flow.png",
+    "Textures/inscription.png",
+    "Shaders/energy.gdshader",
+    "Shaders/window.gdshader",
+    "Shaders/swarm.gdshader",
+    "Shaders/facet.gdshader",
+    "Shaders/filament.gdshader",
+    "Shaders/shared.gdshaderinc",
+    "Shaders/veil.gdshaderinc",
+    "Meshes/Volumes.gd",
+    "Meshes/Breach.gd",
+    "Shaders/volume.gdshaderinc",
+    "Shaders/volume.gdshader",
+    "Shaders/horizon.gdshader",
+    "Shaders/breach.gdshaderinc",
+    "Shaders/breach.gdshader",
+    "Shaders/breach_flux.gdshader"
+  ],
+  "integration": "Instantiate res://Arcana/Effect.tscn and call configure(\"astral.mantle\"). See INTEGRATION.md.",
+  "preview": 0.45,
+  "timing": {
+    "peak": 0.18
+  }
+}

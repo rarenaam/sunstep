@@ -24,9 +24,10 @@ func setup(missions: MissionRun, journey: TutorialJourney, progress: ParkourProg
 	journey.desk = self
 	missions.ended.connect(func(_result: MissionRun.Result) -> void: _wait = 2.6)
 
-## Tharser only sends somebody out who has learned how to move.
+## Tharser only sends somebody out who has learned how to move, and who has
+## something to end the Hollow with. Following friends is always possible.
 func is_open() -> bool:
-	return _progress.tutorial_done() or _progress.developer_unlock
+	return _progress.developer_unlock or _progress.tutorial_done() and (_progress.can_fight() or _missions.can_follow())
 
 func ask() -> void:
 	if _missions.can_follow():
@@ -35,11 +36,11 @@ func ask() -> void:
 	elif not _progress.hints.has("drift_told"):
 		_progress.know("drift_told")
 		_say("There are places no map shows. When the Hollow drink a world dry, the pieces do not vanish. They drift.\n\nMy rift can reach them, and no two are ever the same. Every one of them has an anchor at its far end. Light it, and that piece is safe.",
-			[["Show me one", _offer_own], ["What will I find there?", _tell_drift], ["Not now", _hud.close_dialogue]])
+			[["Show me one", _offer_own], ["What will I find there?", tell_drift], ["Not now", _hud.close_dialogue]])
 	else:
 		_offer_own()
 
-func _tell_drift() -> void:
+func tell_drift() -> void:
 	_say("Broken bridges, loose stones, and sometimes the ones who broke it. Fall, and I catch you. Get stuck, and I carry you across.\n\nI start you close by. Every mission you finish lets me reach further out. It gets bigger there, and it does not get kinder. I have never found the end of it.",
 		[["Show me one", _offer_own], ["Not now", _hud.close_dialogue]])
 
@@ -132,8 +133,9 @@ func _show_result() -> void:
 		words = "%s\n\nTime %s.  Under %s counts as fast.\n%s.  Up to %d still counts as clean." % [stars,
 			MissionPanel.clock(result.seconds), MissionPanel.clock(result.par),
 			"No falls, no hits" if slips == 0 else MissionPanel.count(slips, "fall or hit", "falls and hits"), _missions.clean_limit()]
+		words += "\n\nThe anchor remembers %s. This piece finds its way home now." % LandMemory.of(_missions.plan)
 		if result.rose:
-			words += "\n\nTharser can reach further now: mission %d is waiting." % next
+			words += " Tharser can reach further: mission %d is waiting." % next
 	_hud.show_dialogue(target, words, [["On to mission %d" % next, _next.bind(next)], ["Back to Tharser", _home], ["Look around first", _hud.close_dialogue]])
 
 func _next(at_level: int) -> void:
