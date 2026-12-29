@@ -309,9 +309,23 @@ func _test_defending() -> void:
 	var spells := MagicCaster.new()
 	sam.share_magic(spells)
 	var flying := _game.magic._flying.size()
-	spells.thrown.emit(0, _game.player.global_position + Vector3(3, 1.4, 0), Vector3.RIGHT)
+	spells.thrown.emit(0, _game.player.global_position + Vector3(3, 1.4, 0), Vector3.RIGHT, 3)
 	_check(await _until(func() -> bool: return _game.magic._flying.size() == flying + 1 and _game.magic._flying[-1].borrowed, 1.0), "the host sees it fly")
+	_check(_game.magic._flying[-1].astral and _game.magic._flying[-1].area > 0.0, "and sees that it burns blue and wide")
 	spells.free()
+	var far: RemoteRunner = _host._remotes[sam._api.get_unique_id()]
+	sam._runner.transform_into(MagicForm.new())
+	_check(await _until(func() -> bool: return far.astral.on, 1.5), "the host sees Sam in the Astral Form")
+	sam._runner.transform_into(null)
+	_check(await _until(func() -> bool: return not far.astral.on, 1.5), "and sees them come back")
+	# A wide blast is a handful of hits at once.
+	led._clear_foes()
+	for i in 6:
+		led.add(HollowCreature.Kind.LEECH, prey.place + Vector3(i * 0.5, 0, 0)).rest = 99.0
+	_check(await _until(func() -> bool: return _island.foes.size() == 6, 1.5), "six Leeches come close together")
+	for foe: IslandDefense.Foe in _island.foes.values():
+		_island.scorch({"foe": foe, "at": foe.middle()}, 20.0)
+	_check(await _until(func() -> bool: return led.foes.is_empty(), 1.0), "one blast of Sam's takes all of them in the host's game")
 	sam._caster = null
 	sam._runner.place_at(Wellspring.perch(0) + Vector3.UP * 0.1, 0.0)
 	_check(await _until(func() -> bool: return led.standing == 0 and _island.standing == 0, 1.5), "and so does the crystal Sam breaks")

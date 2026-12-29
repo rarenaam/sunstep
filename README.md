@@ -1,4 +1,4 @@
-# Sunskip 1.0
+# Sunskip 1.1
 
 ## Download
 
@@ -46,6 +46,7 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | E | Interact or start a nearby trial |
 | 1 | Magic on or off, once it is awake |
 | Left mouse button | Cast the chosen ability while magic is on. Hold it to keep casting |
+| 2 | Begin or end the Astral Form, from Magic Mastery 10. In flight: W, A, S and D fly where you look, Space climbs, Ctrl sinks, Shift is faster, Q dashes |
 | P | Field guide with training, trial records, the mark, echoes and Magic Mastery |
 | R | Restart the current trial |
 | X | End a trial or bank a Freestyle medal |
@@ -79,7 +80,8 @@ Finish Tharser's five lessons and come back to Willow Run: a violet rift tears o
 - Press **1** to raise your hand and the **left mouse button** to throw a **Fireball** at what you look at. It costs energy, which comes back by itself.
 - One Fireball brings down a Leech, two a Gazer, and three count as one hit on the Herald or break a dark crystal. Parkour still does it in one move.
 - What your magic brings down gives **Magic Mastery** XP. Throwing at nothing gives none. This level is apart from your parkour attributes, and every ability shares it.
-- The **Mastery** tab in the Field guide shows the level, the road ahead and all abilities. The **Astral Form** opens at level 10. It cannot be used yet.
+- The **Mastery** tab in the Field guide shows the level, the road ahead and all abilities. At level 5 the Fireball gets a **wide blast** that hits everything within 3.6 meters of where it bursts.
+- Level 10 opens the **Astral Form**. Press **2** and for five seconds you are made of light: you fly, the Hollow reach right through you, flying into one of them counts as a dash, and your fire burns blue. Blue fire does double damage, reaches further and costs half the energy. The form has a reserve of its own that is full again after twenty seconds. It does not work during a trial.
 
 ### Picture and light
 
@@ -112,7 +114,7 @@ The game saves automatically after progression. **Save progress** is also availa
 
 To add **Reset saved progress** to the Developer Tools, run `godot --path . -- --parkour-dev`. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, and the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, and the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -133,6 +135,7 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
 - `resources/magic/` holds the numbers of magic: one file per ability (damage, speed, cost, cooldown, reach, size) and `mastery_rules.tres` with the XP curve, the rewards, the highest level and the list of abilities. A new ability is one more `MagicAbility` file with a scene that extends `MagicBolt`; the Mastery tab and the save know it by themselves.
 - `magic/magic_mastery.gd` keeps the level, the XP and what is awake. `magic/magic_caster.gd` aims, throws and pools. `magic/fireball.gd` is only what a Fireball looks and sounds like.
+- `resources/magic/astral_form.tres` holds everything about the Astral Form: how long it lasts, how fast it flies, how much stronger the fire is. `magic/astral_form.gd` keeps its reserve, `RunnerMotor._soar` moves the runner, and `characters/astral_body.gd` with `shaders/astral/` is what it looks like. The reach of the Fireball and the level that opens it are in `resources/magic/fireball.tres`.
 - `systems/beyond_journey.gd` plays the road to magic: the violet rift, the arrival, the wizard's words, the awakening. The lengths of the scenes are at the top. The drawn explanation is `ui/magic_primer.gd`.
 - `environments/beyond/beyond_layout.gd` says where everything in The Beyond stands. The builders next to it make the stones, plants, water and weather. The shaders are in `shaders/beyond/`.
 - `tools/wizard_game.py` turns the wizard sculpt into `wizard.glb` with Blender, `tools/make_runes.py` and `tools/make_icons.py` draw the signs and icons, and `tools/build_beyond_audio.py` makes the sounds. They need Python with numpy and Pillow.

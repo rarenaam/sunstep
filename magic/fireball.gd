@@ -5,17 +5,23 @@ extends MagicBolt
 
 const FLAMES := preload("res://shaders/beyond/fireball.gdshader")
 const HIT_SOUND := preload("res://assets/audio/fire_hit.wav")
+const BLAST_SOUND := preload("res://assets/audio/fire_blast.wav")
 const FLY_SOUND := preload("res://assets/audio/fire_fly.wav")
 const FIRE := Color("#ff8a3c")
 const BURST_SECONDS := 0.62
 const TRAIL := 2.6
+const LIGHT := Color("#4fb8ff")
+## The part of its card that the ring of a burst reaches.
+const RING := 0.89
 
 static var _cards := {}
 static var _ember: Mesh
+static var _ramps := {}
 
 var _ball: MeshInstance3D
 var _trail: MeshInstance3D
 var _burst: MeshInstance3D
+var _wave: MeshInstance3D
 var _embers := CPUParticles3D.new()
 var _scraps := CPUParticles3D.new()
 var _lamp: Lamplight
@@ -29,6 +35,8 @@ func _ready() -> void:
 	_ball = _card(0.0, Rect2(-1.0, -1.0, 2.0, 2.0))
 	_trail = _card(0.25, Rect2(-1.0, 0.0, 2.0, TRAIL))
 	_burst = _card(0.5, Rect2(-1.0, -1.0, 2.0, 2.0))
+	# A ring that runs over the ground, for a blast that hits all around.
+	_wave = _card(1.0, Rect2(-1.0, -1.0, 2.0, 2.0))
 	_glowing_dust(_embers, 26, 0.55, false)
 	_embers.gravity = Vector3(0.0, 1.2, 0.0)
 	_embers.initial_velocity_max = 1.6
@@ -55,7 +63,12 @@ func _begin() -> void:
 	_age = 0.0
 	_burning = -1.0
 	set_process(true)
-	var size := ability.size
+	var size := ability.size * (1.35 if astral else 1.0)
+	_lamp.light_color = LIGHT if astral else FIRE
+	for card: MeshInstance3D in [_ball, _trail, _burst, _wave]:
+		(card.material_override as ShaderMaterial).set_shader_parameter("astral", 1.0 if astral else 0.0)
+	for dust: CPUParticles3D in [_embers, _scraps]:
+		dust.color_ramp = _cooling(astral)
 	for card: MeshInstance3D in [_ball, _trail]:
 		var finish := card.material_override as ShaderMaterial
 		finish.set_shader_parameter("seed", randf() * 30.0)
@@ -64,6 +77,7 @@ func _begin() -> void:
 	_ball.scale = Vector3.ONE * size * 2.1
 	_trail.scale = Vector3.ONE * size * 1.9
 	_burst.hide()
+	_wave.hide()
 	_embers.direction = -heading
 	_embers.restart()
 	_embers.emitting = true
@@ -79,13 +93,17 @@ func _end(struck: bool) -> void:
 	_rush.stop()
 	var finish := _burst.material_override as ShaderMaterial
 	finish.set_shader_parameter("seed", randf() * 30.0)
-	_burst.scale = Vector3.ONE * (1.75 if struck else 0.7)
+	_burst.scale = Vector3.ONE * (maxf(1.75, area * 0.72 / RING) if struck else 0.7)
+	_wave.visible = struck and area > 0.0
+	_wave.scale = Vector3.ONE * area / RING
 	_burst.show()
 	if struck:
 		_scraps.direction = -heading
+		_scraps.initial_velocity_max = 7.5 + area * 1.6
 		_scraps.restart()
 		_scraps.emitting = true
-		_bang.pitch_scale = randf_range(0.9, 1.12)
+		_bang.stream = BLAST_SOUND if area > 0.0 else HIT_SOUND
+		_bang.pitch_scale = randf_range(0.9, 1.12) * (0.86 if astral else 1.0)
 		_bang.play()
 
 func _process(delta: float) -> void:
@@ -98,10 +116,12 @@ func _process(delta: float) -> void:
 		return
 	_burning += delta
 	var part := _burning / BURST_SECONDS
-	(_burst.material_override as ShaderMaterial).set_shader_parameter("age", minf(part, 1.0))
+	for card: MeshInstance3D in [_burst, _wave]:
+		(card.material_override as ShaderMaterial).set_shader_parameter("age", minf(part, 1.0))
 	_lamp.light_energy = _lamp.strength * 2.4 * pow(maxf(0.0, 1.0 - part), 2.0)
 	if part >= 1.0:
 		_burst.hide()
+		_wave.hide()
 		_lamp.hide()
 	if _burning > 1.4:
 		_rest()
@@ -158,13 +178,19 @@ func _glowing_dust(dust: CPUParticles3D, amount: int, seconds: float, once: bool
 	dust.emission_sphere_radius = 0.12
 	dust.spread = 80.0 if once else 28.0
 	dust.particle_flag_align_y = true
-	var cooling := Gradient.new()
-	cooling.set_color(0, Color(2.4, 1.5, 0.6))
-	cooling.set_color(1, Color(0.7, 0.08, 0.02))
-	dust.color_ramp = cooling
+	dust.color_ramp = _cooling(false)
 	var shrink := Curve.new()
 	shrink.add_point(Vector2(0.0, 1.0))
 	shrink.add_point(Vector2(1.0, 0.0))
 	dust.scale_amount_curve = shrink
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(dust)
+
+## Sparks go from yellow to red, or from white to violet.
+static func _cooling(blue: bool) -> Gradient:
+	if not _ramps.has(blue):
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color(1.2, 2.2, 2.8) if blue else Color(2.4, 1.5, 0.6))
+		ramp.set_color(1, Color(0.22, 0.08, 0.9) if blue else Color(0.7, 0.08, 0.02))
+		_ramps[blue] = ramp
+	return _ramps[blue]

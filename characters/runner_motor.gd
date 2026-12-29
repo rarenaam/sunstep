@@ -36,6 +36,8 @@ var floating := false
 var carried := false
 ## Free flight, for the developer tools.
 var flying := false
+## The runner is made of light and flies: see AstralForm. Null without it.
+var form: MagicForm
 var hops := 0
 
 var _ledge := TRAVERSAL.new()
@@ -75,6 +77,9 @@ func simulate(command: MoveCommand, delta: float) -> void:
 		return
 	if flying:
 		_fly(command, delta)
+		return
+	if form != null:
+		_soar(command, delta)
 		return
 	_tick_timers(command, delta)
 	floating = false
@@ -147,6 +152,57 @@ func _fly(command: MoveCommand, delta: float) -> void:
 		travel_heading = Vector3(velocity.x, 0.0, velocity.z).normalized()
 	mode = Mode.AIR
 
+## The Astral Form: goes where the camera looks, close to the ground as well,
+## and a dash is a leap through the air.
+func _soar(command: MoveCommand, delta: float) -> void:
+	_tick_timers(command, delta)
+	_jump_buffer = 0.0
+	var way := command.flight
+	way.y += float(command.holding_jump) - float(command.holding_slide)
+	way = way.limit_length()
+	if command.dash and dash_cooldown_left <= 0.0:
+		_dash_direction = way.normalized() if way.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, atan2(-travel_heading.x, -travel_heading.z))
+		_dash_left = tuning.dash_seconds
+		dash_cooldown_left = tuning.dash_cooldown
+		traversal_started.emit("dash")
+	if _dash_left > 0.0:
+		_dash_left -= delta
+		velocity = _dash_direction * (form.dash_speed if _dash_left > 0.0 else form.flight_speed * form.flight_boost)
+	else:
+		var speed := form.flight_speed * (form.flight_boost if command.sprint else 1.0)
+		velocity = velocity.lerp(way * speed, 1.0 - exp(-form.flight_response * delta))
+	# Nobody made of light walks: the ground gently pushes back.
+	var room := _room_below(form.hover)
+	if room < form.hover and not command.holding_slide:
+		velocity.y = maxf(velocity.y, (form.hover - room) * 7.0)
+	move_and_slide()
+	var real := get_real_velocity()
+	ground_speed = Vector2(real.x, real.z).length()
+	if ground_speed > 0.35:
+		travel_heading = Vector3(real.x, 0.0, real.z).normalized()
+	stamina.tick(delta, false, false)
+	_airborne_time = 0.0
+	mode = Mode.DASH if _dash_left > 0.0 else Mode.AIR
+
+func _room_below(depth: float) -> float:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * depth, collision_mask)
+	ray.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	return depth if hit.is_empty() else maxf(0.0, global_position.y - Vector3(hit.position).y)
+
+## Turns into light, or back into somebody with weight. The speed stays.
+func transform_into(what: MagicForm) -> void:
+	if what == form:
+		return
+	_let_go()
+	stance.requested_crouch = false
+	stance.apply(RunnerStance.Kind.STAND)
+	floating = false
+	sprinting = false
+	hops = 0
+	form = what
+	floor_snap_length = 0.0 if form != null else tuning.floor_snap
+
 func set_flying(on: bool) -> void:
 	reset_motion()
 	flying = on
@@ -201,11 +257,18 @@ func _let_go() -> void:
 	mode = Mode.AIR
 
 func traversal_fraction() -> float:
+	if form != null:
+		# How far the body lies down in the air.
+		return clampf(velocity.length() / form.flight_speed, 0.0, 1.0)
 	if mode == Mode.VAULT or mode == Mode.MANTLE:
 		return _ledge.fraction
 	if mode == Mode.DASH:
 		return 1.0 - clampf(_dash_left / maxf(tuning.dash_seconds, 0.02), 0.0, 1.0)
 	return 0.0
+
+## Which side a wall is on, or in flight how steeply it goes up.
+func pose_side() -> float:
+	return clampf(velocity.y / maxf(velocity.length(), 1.0), -1.0, 1.0) if form != null else wall_tilt
 
 func dash_direction() -> Vector3:
 	return _dash_direction

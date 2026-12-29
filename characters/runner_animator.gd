@@ -2,7 +2,7 @@ class_name RunnerAnimator
 extends Node3D
 
 enum Clip { IDLE, WALK, RUN, SPRINT, JUMP, FALL, LAND, CROUCH, CROUCH_WALK, SLIDE,
-	VAULT, MANTLE, WALL_RUN, WALL_JUMP, DOUBLE_JUMP, DASH, LAND_HARD }
+	VAULT, MANTLE, WALL_RUN, WALL_JUMP, DOUBLE_JUMP, DASH, LAND_HARD, SOAR }
 
 const BONES := [
 	"Pelvis", "Spine", "Chest", "Head",
@@ -87,6 +87,10 @@ func cast(pitch: float) -> void:
 	_cast_left = CAST_SECONDS
 	_cast_pitch = clampf(pitch, -0.9, 0.9)
 
+## The bone in the skeleton that belongs to a place in BONES, or -1.
+func bone(index: int) -> int:
+	return _bones[index] if index < _bones.size() else -1
+
 func hand_place() -> Vector3:
 	var bone := _bones[9]
 	return skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin if bone >= 0 else global_position + Vector3.UP * 1.2
@@ -111,7 +115,7 @@ func _magic_arm(delta: float) -> float:
 	if _cast_left > 0.0:
 		var t := 1.0 - _cast_left / CAST_SECONDS
 		var push := smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.55, 1.0, t))
-		_angles[7] = _angles[7].lerp(Vector3(1.62 + _cast_pitch - _angles[1].x - _angles[2].x, 0.0, 0.10), push)
+		_angles[7] = _angles[7].lerp(Vector3(1.62 + _cast_pitch - _angles[0].x - _angles[1].x - _angles[2].x, 0.0, 0.10), push)
 		_angles[8] = _angles[8].lerp(Vector3(0.10, 0.0, 0.0), push)
 		_angles[9] = Vector3(0.55 * push, 0.0, 0.0)
 		_angles[4] = _angles[4].lerp(Vector3(-0.45, 0.0, -0.25), push * 0.8)
@@ -168,6 +172,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 			_rebound(active_clip == Clip.WALL_JUMP)
 		Clip.DASH:
 			_dash(fraction)
+		Clip.SOAR:
+			_soar(fraction, wall_side)
 
 	var push := _magic_arm(delta)
 
@@ -341,6 +347,27 @@ func _dash(fraction: float) -> void:
 	_angles[8].x = 1.03
 	_leg(0, 0.37, 0.23 + extension * 0.14, 0.0)
 	_leg(1, -0.45, 0.19, 0.15)
+
+## Weightless: upright while it hovers, stretched out along the way it flies.
+func _soar(prone: float, climb: float) -> void:
+	prone = smoothstep(0.12, 0.85, prone)
+	var calm := 1.0 - prone
+	var breath := sin(_time * 1.9)
+	_root_offset.y = 0.035 * breath * calm - 0.02
+	_angles[0] = Vector3(-(1.20 - climb * 1.05) * prone - 0.08 * calm, 0.0, _bank * 1.5 * prone)
+	_angles[1].x = 0.10 * prone + 0.03 * breath * calm
+	_angles[2].x = 0.16 * prone + 0.08 * calm
+	_angles[3].x = 0.72 * prone * (1.0 - 0.6 * absf(climb)) + 0.06 * calm
+	for side in 2:
+		var out := -1.0 if side == 0 else 1.0
+		var arm := 4 + side * 3
+		var flutter := sin(_time * 5.3 + side * 2.1) * 0.035 * prone
+		_angles[arm] = Vector3(lerpf(0.10, -0.32, prone) + flutter, 0.0, out * lerpf(0.40 + 0.04 * breath, 0.34, prone))
+		_angles[arm + 1].x = lerpf(0.42, 0.10, prone)
+		var leg := 10 + side * 3
+		_angles[leg] = Vector3(lerpf(0.30 if side == 0 else 0.02, 0.05 - 0.16 * side, prone) + flutter, 0.0, out * 0.05)
+		_angles[leg + 1].x = lerpf(-0.72 if side == 0 else -0.24, -0.10 - 0.30 * side, prone) - absf(flutter)
+		_angles[leg + 2].x = -0.55
 
 func _leg(side: int, forward: float, ankle_height: float, toe: float) -> void:
 	var hip := 10 + side * 3

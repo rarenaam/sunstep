@@ -446,12 +446,31 @@ func targets() -> PackedVector3Array:
 			places.append(Wellspring.perch(i) + Vector3.UP * NullCrystal.HEIGHT * 0.5)
 	return places
 
-## A bolt of this runner hit one of them.
+## Everything within reach of a blast, each like touched() gives it.
+func caught(middle: Vector3, reach: float) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for foe: Foe in foes.values():
+		if foe.doomed <= 0.0 and foe.mood != Mood.FLEEING and middle.distance_to(foe.middle()) <= reach + HollowCreature.RADIUS[foe.kind]:
+			all.append({"foe": foe, "at": foe.middle()})
+	for i in _isle.crystals.size():
+		if standing >> i & 1 == 0 or _broken.has(i):
+			continue
+		var heart := Wellspring.perch(i) + Vector3.UP * NullCrystal.HEIGHT * 0.5
+		var spine := Vector3.UP * NullCrystal.HEIGHT * 0.4
+		var point := Geometry3D.get_closest_point_to_segment(middle, heart - spine, heart + spine)
+		if middle.distance_to(point) <= reach + 0.4:
+			all.append({"crystal": i, "at": point})
+	return all
+
+## Magic of this runner hit one of them. Whoever fell in the meantime, by the
+## same blast, is left alone.
 func scorch(found: Dictionary, damage: float) -> void:
 	if found.has("foe"):
-		_scorch_foe(found.foe, damage)
+		if foes.get(found.foe.id) == found.foe and found.foe.doomed <= 0.0:
+			_scorch_foe(found.foe, damage)
 	elif found.has("crystal"):
-		_scorch_crystal(found.crystal, damage)
+		if standing >> found.crystal & 1 == 1 and not _broken.has(found.crystal):
+			_scorch_crystal(found.crystal, damage)
 
 func _scorch_foe(foe: Foe, damage: float) -> void:
 	foe.scorch += damage
@@ -653,8 +672,11 @@ func _meet(delta: float) -> void:
 		if gap > 0.20:
 			continue
 		var above := not _runner.is_on_floor() and feet.y > middle.y - 0.15
-		if _dash_echo > 0.0:
+		if _dash_echo > 0.0 or _runner.form != null and _runner.velocity.length() > _runner.form.strike_speed:
 			_hit(foe, "dash")
+		elif _runner.form != null:
+			# They reach for somebody who is not there.
+			continue
 		elif _runner.mode == RunnerMotor.Mode.SLIDE and middle.y < feet.y + 1.0:
 			_hit(foe, "slide")
 		elif above:

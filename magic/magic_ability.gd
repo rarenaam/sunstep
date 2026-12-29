@@ -30,6 +30,30 @@ extends Resource
 @export_range(1.0, 200.0) var reach := 46.0
 @export_range(0.02, 3.0) var size := 0.22
 
+@export_group("Area")
+## From this Mastery level on it also hits everything around the place where it
+## bursts. 0 means never.
+@export_range(0, 60) var area_level := 0
+@export_range(0.0, 20.0) var area := 0.0
+## For everybody in the area who was not hit directly.
+@export_range(0.0, 500.0) var area_damage := 0.0
+## A short name for the road of Mastery, and what the screen says about it.
+@export var area_title := ""
+@export_multiline var area_words := ""
+
 ## False for abilities whose gameplay comes in a later update.
 func usable() -> bool:
 	return effect != null
+
+## Whether it already reaches everything around the place where it bursts.
+func wide_at(level: int) -> bool:
+	return area_level > 0 and level >= area_level
+
+## What the Mastery page tells about it in one line.
+func facts(level: int) -> String:
+	var line := "Damage %d      Energy %d      Every %.2f s" % [roundi(damage), roundi(cost), cooldown]
+	return line + "      Area %.1f m" % area if wide_at(level) else line
+
+## What the keys do on the Mastery page: pairs of a key and words.
+func keys() -> Array:
+	return [[controls, "Cast"], ["1", "Magic on or off"]]

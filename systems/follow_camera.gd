@@ -30,6 +30,9 @@ extends Node3D
 @export var landing_dip := 0.075
 @export var wall_bank_degrees := 5.2
 @export var dash_fov_boost := 7.0
+@export var soar_fov := 72.0
+## How much further away the camera hangs in the Astral Form.
+@export var soar_distance := 0.85
 @export var rift_fov_boost := 26.0
 @export var dive_degrees := 34.0
 
@@ -51,6 +54,7 @@ var shot_share := 0.0
 var _shot := Transform3D.IDENTITY
 var _shot_fov := 50.0
 var _dive := 0.0
+var _soar := 0.0
 var _wanted_yaw := 0.0
 var _wanted_pitch := 0.0
 var _follow := Vector3.ZERO
@@ -150,9 +154,10 @@ func _step(delta: float, snap: bool) -> void:
 	var pivot := _follow + Vector3.UP * (anchor_height + bob - (_dip if motion_effects else 0.0))
 	_dive = lerpf(_dive, dive if motion_effects else 0.0, 1.0 - exp(-11.0 * delta))
 	var orientation := Basis.from_euler(Vector3(maxf(pitch - deg_to_rad(dive_degrees) * _dive, deg_to_rad(-80.0)), yaw, _bank))
+	_soar = lerpf(_soar, 1.0 if target.form != null else 0.0, 1.0 - exp(-4.0 * delta))
 	var dash_offset := _dash_motion if motion_effects else 0.0
 	var arm := orientation * Vector3(shoulder + shake - _dash_side * dash_offset * 0.18, 0.0,
-		distance + dash_offset * 0.36)
+		distance + dash_offset * 0.36 + soar_distance * _soar)
 	unobstructed_length = arm.length()
 	_query.transform = Transform3D(Basis.IDENTITY, pivot)
 	_query.motion = arm
@@ -170,6 +175,8 @@ func _step(delta: float, snap: bool) -> void:
 	target.visual.visible = arm_length > 0.78
 	var fast := motion_effects and (target.sprinting or target.mode == RunnerMotor.Mode.WALL_RUN)
 	var wanted_fov := (sprint_fov if fast else neutral_fov) + dash_fov_boost * dash_offset
+	if motion_effects and target.form != null:
+		wanted_fov = lerpf(neutral_fov, soar_fov, target.traversal_fraction()) + dash_fov_boost * dash_offset
 	if motion_effects and pull > 0.0:
 		wanted_fov += rift_fov_boost * pull
 	view.fov = lerpf(view.fov, wanted_fov, 1.0 - exp(-5.4 * delta))

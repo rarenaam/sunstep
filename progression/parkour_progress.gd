@@ -290,6 +290,10 @@ func _physics_process(delta: float) -> void:
 	_last_position = at
 	if planar_step > 1.7:
 		_on_reposition()
+	elif _player.form != null:
+		# Flying is no parkour, and neither is the jump it began with.
+		_jump.clear()
+		_impulses.clear()
 	else:
 		_validate_impulses(at)
 		_update_training(delta, planar_step, at)

@@ -271,19 +271,24 @@ func announcing() -> bool:
 
 # --- Magic ---
 
-func connect_magic(caster: MagicCaster) -> void:
+func connect_magic(caster: MagicCaster, form: AstralForm) -> void:
 	_telemetry.add_child(magic)
-	magic.setup(self, caster)
+	magic.setup(self, caster, form)
+	form.refused.connect(func(reason: String) -> void: _telemetry.notify(reason, CinemaBars.VIOLET, 2))
 	var mastery := caster.mastery
 	mastery.experienced.connect(func(amount: int, _reason: String) -> void: magic.show_gain(amount))
 	mastery.level_reached.connect(func(level: int) -> void:
-		arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
+		var grown := mastery.rules.growth_at(level)
+		if grown != null:
+			arcane.announce("MAGIC MASTERY %d — %s" % [level, grown.area_title.to_upper()], grown.area_words, grown.emblem, 4.6)
+		else:
+			arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
 		_play_reward(LEVEL_SOUND))
 	mastery.ability_unlocked.connect(func(ability: MagicAbility) -> void:
 		# The first one belongs to the awakening.
 		if not ability.from_awakening:
 			arcane.announce("ABILITY UNLOCKED — %s" % ability.title.to_upper(),
-				"See the Mastery tab in your Field guide." if ability.usable() else "It is yours. How to use it will show itself in a later chapter.", ability.emblem, 6.0)
+				"Press %s to use it." % ability.controls if ability.usable() else "It is yours. How to use it will show itself in a later chapter.", ability.emblem, 6.0)
 			_play_reward(UNLOCK_SOUND))
 
 ## During a scene there are only dark bars and the picture.
