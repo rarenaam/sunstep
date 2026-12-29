@@ -51,6 +51,10 @@ var story: Dictionary = {}
 var phase := 1
 ## How often the runner helped to keep Wellspring alive.
 var defended := 0
+## The mission that comes next, how many were done and the stars they gave.
+var mission_level := 1
+var missions_done := 0
+var mission_stars := 0
 ## Islands the runner has stood on.
 var visited: Dictionary = {}
 ## Tips the runner no longer needs. FieldHints lists them.
@@ -157,7 +161,7 @@ func meet_guide() -> void:
 	_schedule_save()
 
 func visit(island: String) -> void:
-	if developer_unlock or visited.has(island) or not IslandAtlas.has(island):
+	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island == Drift.ID:
 		return
 	visited[island] = true
 	_schedule_save()
@@ -193,6 +197,22 @@ func defend(level: int) -> int:
 	_award("endurance", xp / 2)
 	_schedule_save()
 	grown.emit()
+	return xp
+
+## The anchor of a mission burns. Returns the XP that came with it.
+func complete_mission(level: int, stars: int, xp: int) -> int:
+	# The road goes on for a developer too, only the rewards stay away.
+	if level >= mission_level:
+		# One step at a time, also for whoever follows a friend far ahead.
+		mission_level = mini(mission_level + 1, 9999)
+	if developer_unlock:
+		return 0
+	missions_done = mini(missions_done + 1, 999999)
+	mission_stars = mini(mission_stars + stars, 9999999)
+	_award("mastery", xp)
+	_award("endurance", xp / 2)
+	_award("agility", xp / 2)
+	_schedule_save()
 	return xp
 
 func medals() -> int:
@@ -485,6 +505,7 @@ func _snapshot() -> Dictionary:
 		"version": VERSION, "stats": _stats.duplicate(true), "unlocked": _unlocked.keys(),
 		"best_combo": best_combo, "collected": collected.keys(), "records": _records.duplicate(true),
 		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
+		"missions": {"level": mission_level, "done": missions_done, "stars": mission_stars},
 		"defended": defended, "visited": visited.keys(), "hints": hints.keys(),
 		"magic": magic.snapshot()
 	}
@@ -537,6 +558,10 @@ func _apply_state(state: Dictionary) -> void:
 	# counts, so the first phases follow within a moment.
 	phase = _safe_int(state.get("phase"), 1, AstralPath.PHASES.size())
 	defended = _safe_int(state.get("defended"), 0, 9999)
+	var missions := _dictionary(state.get("missions"))
+	mission_level = _safe_int(missions.get("level"), 1, 9999)
+	missions_done = _safe_int(missions.get("done"), 0, 999999)
+	mission_stars = _safe_int(missions.get("stars"), 0, 9999999)
 	story.clear()
 	var saved_story: Variant = state.get("story")
 	if saved_story is Array:

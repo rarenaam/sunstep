@@ -14,12 +14,12 @@ const HERALD_HOVER := 2.3
 ## Leeches leave runners alone who stand higher than this.
 const LEAP_HEIGHT := 1.8
 
-var random := RandomNumberGenerator.new()
+var random: RandomNumberGenerator
 var _defense: IslandDefense
 
 func _init(defense: IslandDefense) -> void:
 	_defense = defense
-	random.randomize()
+	random = defense.dice
 
 func think(foe: IslandDefense.Foe, delta: float) -> void:
 	foe.clock += delta

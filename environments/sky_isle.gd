@@ -25,6 +25,11 @@ var corner := Vector2.ZERO
 var heights := PackedVector3Array()
 var greens := PackedColorArray()
 var cover := PackedColorArray()
+## Only for land that a mission made up: the way across it, hills as x, z,
+## radius and height, and its two greens.
+var track := PackedVector2Array()
+var hills: Array[Vector4] = []
+var greenery := PackedColorArray()
 var _rim := PackedFloat32Array()
 var _phase := 0.0
 

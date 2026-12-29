@@ -59,6 +59,9 @@ const WALKABLE := ["willow", "forest", "ridge", "dawn", "anchor", "wellspring", 
 const FAR_OFF := 30.0
 
 static var _isles: Array[SkyIsle] = []
+## The pieces of land of the missions, far to the west. See MissionPlan. They
+## come and go while the game runs.
+static var drifting: Array[SkyIsle] = []
 
 ## The islands in WALKABLE can be walked. The others frame the view.
 static func isles() -> Array[SkyIsle]:
@@ -105,7 +108,7 @@ static func find_isle(id: String) -> SkyIsle:
 static func isle_at(point: Vector2) -> SkyIsle:
 	var nearest: SkyIsle
 	var best := -INF
-	for isle in isles():
+	for isle in drifting if point.x < Drift.WEST and not drifting.is_empty() else isles():
 		var margin := isle.margin(point)
 		if margin > best:
 			best = margin
@@ -156,6 +159,8 @@ static func height(x: float, z: float) -> float:
 
 static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	var point := Vector2(x, z)
+	if isle.id == Drift.ID:
+		return Drift.height(isle, point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 	if isle.id == BeyondLayout.ID:
 		return BeyondLayout.height(point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 	var waves := 0.39 + 0.64 * sin(x * 0.098 - z * 0.041) + 0.42 * cos(z * 0.111 + x * 0.048)
@@ -264,6 +269,8 @@ static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 	var point := Vector2(x, z)
 	if isle.id == BeyondLayout.ID:
 		return BeyondLayout.cover(isle, point)
+	if isle.id == Drift.ID:
+		return Drift.cover(isle, point)
 	var margin := isle.margin(point)
 	if not isle.id in WALKABLE:
 		return Color(FAR_OFF, clampf(river_edge(x, z), -FAR_OFF, FAR_OFF), margin, 0.0)
@@ -277,6 +284,8 @@ static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
 	if isle.id == BeyondLayout.ID:
 		return BeyondLayout.tint(isle, Vector2(x, z))
+	if isle.id == Drift.ID:
+		return Drift.tint(isle, Vector2(x, z))
 	var variation := 0.5 + 0.23 * sin(x * 0.27 + z * 0.16) + 0.17 * cos(z * 0.43 - x * 0.27)
 	var grass := Color("#5d7b44").lerp(Color("#8b9852"), variation)
 	var patches := smoothstep(0.26, 0.86, 0.50 + sin(x * 0.12 - z * 0.18) * 0.36)

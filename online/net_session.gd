@@ -11,7 +11,7 @@ signal entered
 signal refused(reason: String)
 
 enum State { OFFLINE, HOSTING, JOINING, PLAYING, RECONNECTING }
-enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK, SPELL }
+enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK, SPELL, MISSION, MISSION_ASK }
 
 const PORT := 47624
 ## Raise this for bigger groups. Player colors repeat after ten.
@@ -40,6 +40,7 @@ var version: String = ProjectSettings.get_setting("application/config/version")
 var _api := SceneMultiplayer.new()
 var _runner: SunskipRunner
 var _defense: IslandDefense
+var _missions: MissionRun
 var _caster: MagicCaster
 var _remotes := {}
 ## Where everybody else was last seen.
@@ -86,6 +87,9 @@ func _exit_tree() -> void:
 	leave()
 	if is_instance_valid(_defense):
 		_defense.others = func() -> Array: return []
+	if is_instance_valid(_missions):
+		_missions.others = func() -> Array: return []
+		_missions.crew = func() -> Array: return []
 	for i in 6 if _farewell != null else 0:
 		_farewell.poll()
 		OS.delay_msec(20)
@@ -105,6 +109,15 @@ func share(defense: IslandDefense) -> void:
 	_defense.asked.connect(func(request: PackedByteArray) -> void:
 		if state == State.PLAYING:
 			_send(1, Kind.ASK, request))
+
+## Everybody in the same mission. The host's game leads here too.
+func share_missions(missions: MissionRun) -> void:
+	_missions = missions
+	_missions.others = func() -> Array: return _places.values()
+	_missions.crew = func() -> Array: return _remotes.values().map(func(remote: RemoteRunner) -> int: return remote.mark.phase)
+	_missions.asked.connect(func(request: PackedByteArray) -> void:
+		if state == State.PLAYING:
+			_send(1, Kind.MISSION_ASK, request))
 
 ## Lets everybody see each other's magic. What it hits is up to whoever threw it.
 func share_magic(caster: MagicCaster) -> void:
@@ -480,7 +493,8 @@ func _physics_process(delta: float) -> void:
 		_broadcast()
 		_rounds += 1
 		if _rounds % 2 == 0 and players.size() > 1:
-			_share_attack()
+			_share_field(Kind.ATTACK, _defense)
+			_share_field(Kind.MISSION, _missions)
 
 func _observe(velocity: Vector3) -> RunnerState:
 	var moment := RunnerState.new()
@@ -525,14 +539,14 @@ func _broadcast() -> void:
 			_send(id, Kind.WORLD, bytes)
 
 ## What the Hollow are up to, for everybody who can keep up.
-func _share_attack() -> void:
-	var news := _defense.report() if _defense != null else PackedByteArray()
+func _share_field(kind: Kind, field: HollowField) -> void:
+	var news := field.report() if field != null else PackedByteArray()
 	if news.is_empty():
 		return
 	for id: int in players:
 		var line := _line(id) if id != 1 else null
 		if line != null and line.get_current_outbound_buffered_amount() < CONGESTED:
-			_send(id, Kind.ATTACK, news)
+			_send(id, kind, news)
 
 ## The connection to somebody, or null when it is gone.
 func _line(id: int) -> WebSocketPeer:
@@ -562,6 +576,10 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				if _defense != null and _places.has(id) and body.size() < 8 and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
 					_defense.take_request(body, _places[id])
+			Kind.MISSION_ASK:
+				if _missions != null and _places.has(id) and body.size() < 8 and _allowance[id] >= 1.0:
+					_allowance[id] -= 1.0
+					_missions.take_request(body, _places[id])
 			Kind.SPELL:
 				if body.size() == SPELL and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
@@ -579,6 +597,9 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 			Kind.ATTACK:
 				if _defense != null:
 					_defense.take_report(body)
+			Kind.MISSION:
+				if _missions != null:
+					_missions.take_report(body)
 			Kind.SPELL:
 				if body.size() == SPELL:
 					_show_spell(body.decode_u32(0), body)

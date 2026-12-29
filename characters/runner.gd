@@ -77,6 +77,8 @@ func _is_lost() -> bool:
 		return false
 	if global_position.y < ValleyGround.FALL_LIMIT:
 		return true
+	if global_position.x < Drift.WEST and Drift.plan != null:
+		return global_position.y < Drift.plan.depth_at(global_position) - LOST_BELOW
 	var at := Vector2(global_position.x, global_position.z)
 	var isle := ValleyGround.isle_at(at)
 	var margin := isle.margin(at)
@@ -89,7 +91,8 @@ func rescue_spot() -> Vector3:
 	var spot := _safe_spot
 	var ray := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 0.6, spot + Vector3.DOWN * 1.2, collision_mask)
 	ray.exclude = [get_rid()]
-	var again := _since_fall < FALL_MEMORY and spot.distance_to(_last_rescue) < 2.0
+	# In the Drift somebody else counts the falls (see MissionRun).
+	var again := spot.x > Drift.WEST and _since_fall < FALL_MEMORY and spot.distance_to(_last_rescue) < 2.0
 	if again or get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 		var isle := ValleyGround.isle_at(Vector2(spot.x, spot.z)).id
 		spot = IslandAtlas.nearest(isle if IslandAtlas.has(isle) else IslandAtlas.HOME, spot).arrival_point()

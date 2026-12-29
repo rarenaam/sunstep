@@ -36,6 +36,8 @@ var blocked := func() -> bool: return false
 var _runner: SunskipRunner
 var _camera: FollowCamera
 var _defense: IslandDefense
+## The Hollow of a mission, when the runner is in one.
+var missions: MissionRun
 var _pools := {}
 var _flying: Array[MagicBolt] = []
 var _goals := {}
@@ -46,6 +48,10 @@ var _voice := AudioStreamPlayer3D.new()
 var _glow := MeshInstance3D.new()
 var _glow_finish := ShaderMaterial.new()
 var _charge := 0.0
+
+## Whoever can be hit where the runner is now.
+func _field() -> HollowField:
+	return missions if missions != null and missions.inside else _defense
 
 func setup(runner: SunskipRunner, camera: FollowCamera, defense: IslandDefense, magic: MagicMastery) -> void:
 	_runner = runner
@@ -232,14 +238,14 @@ func _blast(bolt: MagicBolt, at: Vector3, direct := {}) -> int:
 		return 0
 	var power := bolt.ability.area_damage * (_form_rules().damage_factor if bolt.astral else 1.0)
 	var count := 0
-	for other in _defense.caught(at, bolt.area):
+	for other in _field().caught(at, bolt.area):
 		if direct.has("foe") and other.get("foe") == direct.foe or direct.has("crystal") and other.get("crystal") == direct.crystal:
 			continue
 		var wall := _ray(at, other.at)
 		# The stone that a crystal grows on does not shelter it.
 		if not wall.is_empty() and Vector3(wall.position).distance_to(other.at) > 0.9:
 			continue
-		_defense.scorch(other, power)
+		_field().scorch(other, power)
 		count += 1
 	return count
 
@@ -252,12 +258,12 @@ func _advance(bolt: MagicBolt, delta: float) -> void:
 			bolt.heading = bolt.heading.slerp(wanted, minf(1.0, deg_to_rad(HOMING) * delta / gap)).normalized()
 	var before := bolt.fly(delta)
 	var after := bolt.global_position
-	var found := _defense.touched(before, after, bolt.ability.size)
+	var found := _field().touched(before, after, bolt.ability.size)
 	var wall := _ray(before, after + bolt.heading * bolt.ability.size * 0.6)
 	if not found.is_empty() and (wall.is_empty() or before.distance_to(found.at) <= before.distance_to(wall.position) + 0.3):
 		_burst(bolt, found.at)
 		if not bolt.borrowed:
-			_defense.scorch(found, bolt.ability.damage * (_form_rules().damage_factor if bolt.astral else 1.0))
+			_field().scorch(found, bolt.ability.damage * (_form_rules().damage_factor if bolt.astral else 1.0))
 			_blast(bolt, found.at - bolt.heading * 0.25, found)
 			landed_hit.emit()
 	elif not wall.is_empty():
@@ -280,14 +286,14 @@ func _follow(bolt: MagicBolt) -> Vector3:
 	if not goal.is_finite():
 		return goal
 	var best := Vector3.INF
-	for place in _defense.targets():
+	for place in _field().targets():
 		if place.distance_to(goal) < 1.6 and (not best.is_finite() or place.distance_to(goal) < best.distance_to(goal)):
 			best = place
 	_goals[bolt] = best
 	return best
 
 func _near_target(at: Vector3) -> bool:
-	for place in _defense.targets():
+	for place in _field().targets():
 		if place.distance_to(at) < 0.8:
 			return true
 	return false
@@ -302,7 +308,7 @@ func _aim_point(what: MagicAbility) -> Vector3:
 	var hit := _ray(from, far)
 	var point: Vector3 = hit.position if not hit.is_empty() else far
 	var best := deg_to_rad(ASSIST_DEGREES)
-	for place in _defense.targets():
+	for place in _field().targets():
 		var gap := place - view.origin
 		if gap.length() < _camera.arm_length or _runner.global_position.distance_to(place) > what.reach:
 			continue

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MissionRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://missions/mission_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_isles = 3.0
+isles_per_level = 0.4
+most_isles = 10
+longer_from = Array[int]([6, 16, 30, 50])
+ease_levels = 9.0
+gap_share = Vector2(0.44, 0.8)
+stone_size = Vector2(2.5, 1.3)
+beam_width = Vector2(0.95, 0.56)
+crumble = Vector2(1.1, 0.55)
+hollow_from = 2
+herald_every = 5
+guards = 1.0
+guards_per_level = 0.22
+most_guards = 5
+most_crystals = 14
+base_xp = 40
+xp_per_level = 8
+most_xp = 200
+star_share = 0.25
+easier_share = 0.4
+patience = 4

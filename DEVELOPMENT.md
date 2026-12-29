@@ -110,6 +110,17 @@ The renderer is still Compatibility. So the volumetric light is imitated, the mi
 5. Reports between games carry the flight as a pose, and a throw says whether it is wide or blue. Everybody needs 1.1 to play together.
 6. Added four sounds and `tools/update_11_test.gd`.
 
+## 1.2
+
+1. Added missions without an end. `MissionPlan` turns a level and a seed into pieces of land, a way between them, crystals and a goal. Friends only send each other those numbers.
+2. No gap takes more than about 80 percent of the longest jump, and no obstacle asks for a move that the runner does not have. A test runner played 84 of these ways from level 2 to 90 and 45 complete missions with the Hollow in them.
+3. Difficulty comes ever closer to a limit and never reaches it. The size grows until about level 50, to 2 kilometers. After that only the seed makes the difference.
+4. Split the rules of the fight into `HollowField`, which Wellspring and the missions share, and gave the Hollow in missions a home that they guard.
+5. The land is built in pieces over several frames while the offer is on the table, in one of two bays, so the next mission is ready before the old one goes.
+6. Chosen here: the Drift, the three goals, the stars, help after four falls, one mission at a time for a group, and that a lighter mission pays less.
+7. The sea of clouds moves along in long missions. Fixed a thin line of black dots in the clouds straight across from the sun.
+8. Everybody needs 1.2 to play together. Added `tools/update_12_test.gd`.
+
 ## Next update
 
 Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts longer as the mark grows. Phases V to VII have no steps yet, and the Sanctum is still to come. The balance of the attack and of Fireball comes from simulated runners and needs people who play it, alone and in groups.

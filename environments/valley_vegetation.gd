@@ -26,6 +26,7 @@ var _random := RandomNumberGenerator.new()
 var _trees: Array[Vector2] = []
 var _layers: Dictionary = {}
 var _light: Dictionary = {}
+var _host: Node3D = self
 
 func build(wellspring: EssenceLand) -> void:
 	var forge := PlantForge.new(572401)
@@ -203,6 +204,16 @@ func _collect(buckets: Dictionary, model: String, point: Vector2, size: Vector3,
 	var where := Vector3(point.x, ValleyGround.height(point.x,point.y) - 0.015, point.y)
 	buckets[tile][model].append(Transform3D(axes, where))
 
+## The same plants on land that comes and goes, such as that of a mission.
+## `plants` holds the places for every model.
+func show_on(parent: Node3D, title: String, plants: Dictionary) -> void:
+	_host = Node3D.new()
+	_host.name = title
+	parent.add_child(_host)
+	for model: String in plants:
+		_make_batch(model, Vector2i.ZERO, plants[model], null)
+	_host = self
+
 func _make_batch(model: String, tile: Vector2i, transforms: Array, land: EssenceLand) -> void:
 	var display := _display(model, tile, _layers[model], transforms, land)
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -227,7 +238,7 @@ func _display(title: String, tile: Vector2i, mesh: Mesh, transforms: Array, land
 		# Plants on this land wither and recover with its well.
 		display.material_override = land.plant(mesh.surface_get_material(0) as ShaderMaterial)
 	display.extra_cull_margin = 0.7
-	add_child(display)
+	_host.add_child(display)
 	return display
 
 func _multimesh(mesh: Mesh, transforms: Array) -> MultiMesh:
