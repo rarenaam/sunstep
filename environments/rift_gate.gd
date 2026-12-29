@@ -59,6 +59,13 @@ func _ready() -> void:
 	_sparks.scale_amount_min = 0.15
 	_sparks.scale_amount_max = 0.55
 
+## Another traveler's rift has another color.
+func paint(heart: Color, glow: Color, depths: Color) -> void:
+	_finish.set_shader_parameter("heart", heart)
+	_finish.set_shader_parameter("glow", glow)
+	_finish.set_shader_parameter("depths", depths)
+	_light.light_color = glow
+
 func _prepare(particles: CPUParticles3D, mesh: Mesh, amount: int, seconds: float) -> void:
 	particles.mesh = mesh
 	particles.amount = amount

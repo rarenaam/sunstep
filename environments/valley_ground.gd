@@ -84,12 +84,16 @@ static func isles() -> Array[SkyIsle]:
 			SkyIsle.new("far_e", Vector2(-108, -108), [15, 18, 14, 17], 7.0, 24.0, 2.4),
 			SkyIsle.new("wellspring", WELL, [28, 30, 27, 25, 28, 31, 29, 26, 27, 30, 28, 25, 26, 29], 4.0, 25.0, 0.9),
 			SkyIsle.new("gale", GALE, [21.5, 22.5, 24, 23, 22, 23.5, 24.5, 23, 21.5, 23, 22, 21, 22.5, 22], 6.0, 21.0, 0.8),
+			SkyIsle.new(BeyondLayout.ID, BeyondLayout.CENTER, BeyondLayout.OUTLINE, BeyondLayout.LIFT, BeyondLayout.DEPTH, 0.55),
 		]
 	return _isles
 
 func build(wellspring: EssenceLand) -> void:
 	var finish := Surfaces.finish(LAND)
 	for isle in isles():
+		if isle.id == BeyondLayout.ID:
+			# It belongs to another place. See TheBeyond.
+			continue
 		isle.build(self, wellspring.ground if isle.id == "wellspring" else finish)
 
 static func find_isle(id: String) -> SkyIsle:
@@ -122,6 +126,8 @@ static func river_width(z: float) -> float:
 	return 5.2 + cos(z * 0.082) * 0.72 + 2.2 * exp(-pow((z + 30.5) / 3.6, 2.0))
 
 static func river_edge(x: float, z: float) -> float:
+	if x > 700.0:
+		return BeyondLayout.pool_edge(BeyondLayout.local(Vector2(x, z)))
 	var edge := 99.0
 	if x > -12.0 and x < 62.0:
 		edge = _brook_edge(x, z)
@@ -150,6 +156,8 @@ static func height(x: float, z: float) -> float:
 
 static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	var point := Vector2(x, z)
+	if isle.id == BeyondLayout.ID:
+		return BeyondLayout.height(point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 	var waves := 0.39 + 0.64 * sin(x * 0.098 - z * 0.041) + 0.42 * cos(z * 0.111 + x * 0.048)
 	var base := waves
 	match isle.id:
@@ -254,6 +262,8 @@ static func vegetation_allowed(point: Vector2, clearance: float) -> bool:
 ## the path has left.
 static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 	var point := Vector2(x, z)
+	if isle.id == BeyondLayout.ID:
+		return BeyondLayout.cover(isle, point)
 	var margin := isle.margin(point)
 	if not isle.id in WALKABLE:
 		return Color(FAR_OFF, clampf(river_edge(x, z), -FAR_OFF, FAR_OFF), margin, 0.0)
@@ -265,6 +275,8 @@ static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 
 ## The green of the turf. Paths, sand and rock come from the shader.
 static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
+	if isle.id == BeyondLayout.ID:
+		return BeyondLayout.tint(isle, Vector2(x, z))
 	var variation := 0.5 + 0.23 * sin(x * 0.27 + z * 0.16) + 0.17 * cos(z * 0.43 - x * 0.27)
 	var grass := Color("#5d7b44").lerp(Color("#8b9852"), variation)
 	var patches := smoothstep(0.26, 0.86, 0.50 + sin(x * 0.12 - z * 0.18) * 0.36)

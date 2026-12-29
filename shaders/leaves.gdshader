@@ -13,6 +13,8 @@ uniform sampler2DArray craft_color : source_color, filter_linear_mipmap, repeat_
 uniform sampler2DArray craft_relief : filter_linear_mipmap, repeat_enable;
 uniform float amplitude = 0.18;
 uniform float wind_rate = 1.5;
+// What light turns into on its way through a leaf.
+uniform vec3 through = vec3(1.15, 1.0, 0.45);
 // Sprigs shrink away between these distances (see PictureQuality).
 global uniform vec2 sprig_range;
 
@@ -82,7 +84,7 @@ void fragment() {
 	// Leaves light each other, so the shade below them stays green.
 	EMISSION += color * vec3(0.86, 0.92, 0.70) * dot(shade_tint, vec3(0.62)) * (0.55 + 0.45 * hollow);
 	// Low sun shines through the leaves.
-	BACKLIGHT = color * vec3(1.15, 1.0, 0.45) * 0.9;
+	BACKLIGHT = color * through * 0.9;
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.12;
 	AO = mix(0.60, 1.0, hollow);

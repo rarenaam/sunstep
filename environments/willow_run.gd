@@ -17,6 +17,10 @@ var meadow := Meadow.new()
 var night := NightLights.new()
 var clouds := Cloudscape.new()
 var shafts := SunShafts.new()
+var beyond := TheBeyond.new()
+## What stays when somebody leaves this world for The Beyond.
+var _shared: Array[Node] = []
+var _shown := {}
 
 func _ready() -> void:
 	var terrain := ValleyGround.new()
@@ -63,6 +67,10 @@ func _ready() -> void:
 	add_child(vegetation)
 	vegetation.build(wellspring.land)
 
+	beyond.name = "The Beyond"
+	add_child(beyond)
+	beyond.build(mood, ($WorldEnvironment as WorldEnvironment).environment)
+
 	meadow.name = "Meadow"
 	add_child(meadow)
 	meadow.build(wellspring.land)
@@ -80,6 +88,25 @@ func _ready() -> void:
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()
+	_shared = [beyond, meadow, clouds, shafts, mood, spawn_point, $WorldEnvironment, $Sun]
+	meadow.show_world(false)
+
+## Only one of the two worlds is drawn: this valley or The Beyond.
+func show_world(place: String) -> void:
+	var away := place == BeyondLayout.ID
+	if away == beyond.visible:
+		return
+	for child in get_children():
+		if child in _shared or not child is Node3D:
+			continue
+		if away:
+			_shown[child] = (child as Node3D).visible
+			(child as Node3D).visible = false
+		else:
+			(child as Node3D).visible = _shown.get(child, true)
+	meadow.show_world(away)
+	clouds.surround(BeyondLayout.CENTER, away)
+	beyond.show_place(away)
 
 func resident(speaker: String) -> TrailNPC:
 	for npc in residents:

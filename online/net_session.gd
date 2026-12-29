@@ -11,7 +11,7 @@ signal entered
 signal refused(reason: String)
 
 enum State { OFFLINE, HOSTING, JOINING, PLAYING, RECONNECTING }
-enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK }
+enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK, SPELL }
 
 const PORT := 47624
 ## Raise this for bigger groups. Player colors repeat after ten.
@@ -19,6 +19,8 @@ const MAX_PLAYERS := 10
 ## Reports per second. Must divide the physics rate.
 const RATE := 20
 const HARD_LANDING := 11.6
+## Bytes in a message about somebody's magic.
+const SPELL := 23
 const GREETING := "sunskip"
 const NAME_LENGTH := 16
 const SILENCE := 9.0
@@ -38,6 +40,7 @@ var version: String = ProjectSettings.get_setting("application/config/version")
 var _api := SceneMultiplayer.new()
 var _runner: SunskipRunner
 var _defense: IslandDefense
+var _caster: MagicCaster
 var _remotes := {}
 ## Where everybody else was last seen.
 var _places := {}
@@ -102,6 +105,40 @@ func share(defense: IslandDefense) -> void:
 	_defense.asked.connect(func(request: PackedByteArray) -> void:
 		if state == State.PLAYING:
 			_send(1, Kind.ASK, request))
+
+## Lets everybody see each other's magic. What it hits is up to whoever threw it.
+func share_magic(caster: MagicCaster) -> void:
+	_caster = caster
+	caster.thrown.connect(func(number: int, from: Vector3, way: Vector3) -> void:
+		if not is_online():
+			return
+		var body := PackedByteArray()
+		body.resize(SPELL)
+		body.encode_u32(0, _api.get_unique_id())
+		body.encode_u8(4, number)
+		for axis in 3:
+			body.encode_float(5 + axis * 4, from[axis])
+			body.encode_half(17 + axis * 2, way[axis])
+		if state == State.PLAYING:
+			_send(1, Kind.SPELL, body)
+		elif state == State.HOSTING:
+			_pass_spell(1, body))
+
+func _pass_spell(sender: int, body: PackedByteArray) -> void:
+	for id: int in players:
+		var line := _line(id) if id != 1 and id != sender else null
+		if line != null and line.get_current_outbound_buffered_amount() < CONGESTED:
+			_send(id, Kind.SPELL, body)
+
+func _show_spell(id: int, body: PackedByteArray) -> void:
+	if body.size() != SPELL or _caster == null or not _remotes.has(id):
+		return
+	var from := Vector3(body.decode_float(5), body.decode_float(9), body.decode_float(13))
+	var way := Vector3(body.decode_half(17), body.decode_half(19), body.decode_half(21))
+	if not from.is_finite() or not way.is_finite() or way.length() < 0.1:
+		return
+	_remotes[id].cast(way)
+	_caster.show_other(body[4], from, way)
 
 ## Whether one of the others already carries a mark that is awake.
 func somebody_awakened() -> bool:
@@ -524,6 +561,12 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				if _defense != null and _places.has(id) and body.size() < 8 and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
 					_defense.take_request(body, _places[id])
+			Kind.SPELL:
+				if body.size() == SPELL and _allowance[id] >= 1.0:
+					_allowance[id] -= 1.0
+					body.encode_u32(0, id)
+					_show_spell(id, body)
+					_pass_spell(id, body)
 			Kind.PING:
 				if body.size() < 32 and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
@@ -535,6 +578,9 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 			Kind.ATTACK:
 				if _defense != null:
 					_defense.take_report(body)
+			Kind.SPELL:
+				if body.size() == SPELL:
+					_show_spell(body.decode_u32(0), body)
 			Kind.ROSTER:
 				_read_roster(bytes_to_var(body))
 			Kind.PONG:

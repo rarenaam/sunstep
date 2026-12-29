@@ -55,6 +55,8 @@ var defended := 0
 var visited: Dictionary = {}
 ## Tips the runner no longer needs. FieldHints lists them.
 var hints: Dictionary = {}
+## Magic has its own levels. Only the save is shared.
+var magic := MagicMastery.new()
 
 var _player: SunskipRunner
 var _path := ""
@@ -79,6 +81,7 @@ func configure(player: SunskipRunner, save_file := DEFAULT_SAVE) -> void:
 	_path = save_file
 	_last_position = player.global_position
 	_load()
+	magic.changed.connect(_schedule_save)
 	_player.jumped.connect(_on_jump)
 	_player.touched_down.connect(_on_touchdown)
 	_player.slide_started.connect(_on_slide_start)
@@ -123,6 +126,7 @@ func has_skill(id: String) -> bool:
 
 func set_developer_mode(enabled: bool) -> void:
 	developer_unlock = enabled
+	magic.practice = enabled
 	clear_combo()
 	_on_reposition()
 
@@ -477,7 +481,8 @@ func _snapshot() -> Dictionary:
 		"version": VERSION, "stats": _stats.duplicate(true), "unlocked": _unlocked.keys(),
 		"best_combo": best_combo, "collected": collected.keys(), "records": _records.duplicate(true),
 		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
-		"defended": defended, "visited": visited.keys(), "hints": hints.keys()
+		"defended": defended, "visited": visited.keys(), "hints": hints.keys(),
+		"magic": magic.snapshot()
 	}
 
 func _write_state() -> bool:
@@ -548,6 +553,8 @@ func _apply_state(state: Dictionary) -> void:
 		for id: Variant in saved_hints:
 			if id is String and id.length() <= 40:
 				hints[id] = true
+
+	magic.restore(_dictionary(state.get("magic")))
 
 	_records.clear()
 	var saved_trials := _dictionary(state.get("records"))

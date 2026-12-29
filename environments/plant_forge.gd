@@ -19,6 +19,9 @@ const BLOSSOM := 3
 const BARK := Color("#5a4435", Surfaces.BARK)
 const BOULDER := Color("#8d8b90", Surfaces.STONE)
 
+## What trunks and boulders are made of.
+var bark := BARK
+var boulder := BOULDER
 var _random := RandomNumberGenerator.new()
 var _leaves := {}
 
@@ -277,7 +280,7 @@ func _limb(surface: SurfaceTool, path: Array, widths: Array, sides: int, steps :
 			points.push_back(at + out * width * (1.0 + 0.05 * sin(turn * 3.0 + row)))
 			normals.push_back(out)
 			uvs.push_back(Vector2(around * k / sides, -along))
-			tints.push_back(Color(BARK.darkened(0.10 + 0.10 * sin(turn * 2.0 + row * 0.7)), BARK.a))
+			tints.push_back(Color(bark.darkened(0.10 + 0.10 * sin(turn * 2.0 + row * 0.7)), bark.a))
 	for row in rows:
 		for k in sides:
 			var a := row * (sides + 1) + k
@@ -310,7 +313,7 @@ func _boulder(surface: SurfaceTool, center: Vector3, size: Vector3) -> void:
 	var uvs: PackedVector2Array = shape[Mesh.ARRAY_TEX_UV]
 	for i in corners.size():
 		var out := ((corners[i] - center) / size).normalized()
-		surface.set_color(Color(BOULDER.darkened(0.10 * (1.0 - out.y)), BOULDER.a))
+		surface.set_color(Color(boulder.darkened(0.10 * (1.0 - out.y)), boulder.a))
 		# Broad faces with worn, rounded corners.
 		surface.set_normal((normals[i] * 0.72 + out * 0.45).normalized())
 		surface.set_uv(uvs[i])

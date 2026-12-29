@@ -1,0 +1,304 @@
+class_name MagicCaster
+extends Node3D
+## Magic as a way to fight. It is a mode of its own next to moving and touching:
+## switched on, the left mouse button throws the chosen ability. All numbers of
+## an ability come from its MagicAbility.
+
+## Somebody has to tell the friends: the number of the ability in MagicRules.
+signal thrown(number: int, from: Vector3, way: Vector3)
+signal mode_changed(on: bool)
+## Too little energy for the ability.
+signal short_of_energy
+signal landed_hit
+
+const CAST_SOUND := preload("res://assets/audio/fire_cast.wav")
+const DRY_SOUND := preload("res://assets/audio/fire_dry.wav")
+const READY := 6
+## How far from the middle of the screen the aim still finds somebody.
+const ASSIST_DEGREES := 5.0
+## How fast a bolt can turn after its target, in degrees per second.
+const HOMING := 75.0
+## From the click to the throw, so the hand is already on its way.
+const WIND_UP := 0.07
+
+var mastery: MagicMastery
+## Magic is the active way to fight.
+var active := false
+var chosen := "fireball"
+var energy := 100.0
+var cooldown := 0.0
+## Nothing can be cast while this says so: a page, a rift, a scene.
+var blocked := func() -> bool: return false
+
+var _runner: SunskipRunner
+var _camera: FollowCamera
+var _defense: IslandDefense
+var _pools := {}
+var _flying: Array[MagicBolt] = []
+var _goals := {}
+var _pending := -1.0
+var _since_cast := 99.0
+var _held := false
+var _voice := AudioStreamPlayer3D.new()
+var _glow := MeshInstance3D.new()
+var _glow_finish := ShaderMaterial.new()
+var _charge := 0.0
+
+func setup(runner: SunskipRunner, camera: FollowCamera, defense: IslandDefense, magic: MagicMastery) -> void:
+	_runner = runner
+	_camera = camera
+	_defense = defense
+	mastery = magic
+	energy = mastery.rules.energy
+	mastery.restored.connect(func() -> void: turn(false))
+	for ability in mastery.rules.abilities:
+		if ability.usable():
+			_pools[ability.id] = []
+			for i in READY:
+				_make(ability)
+	_voice.bus = &"Effects"
+	_voice.unit_size = 7.0
+	_voice.max_polyphony = 3
+	add_child(_voice)
+	_glow_finish.shader = Fireball.FLAMES
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_color(Color(0.75, 0.0, 0.0))
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		surface.set_uv(corner)
+		surface.add_vertex(Vector3(corner.x * 2.0 - 1.0, corner.y * 2.0 - 1.0, 0.0))
+	_glow.mesh = surface.commit()
+	_glow.material_override = _glow_finish
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.extra_cull_margin = 0.5
+	_glow.top_level = true
+	_glow.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_glow)
+	_glow.hide()
+
+func ability() -> MagicAbility:
+	return mastery.rules.find(chosen)
+
+## Whether there is any magic to fight with.
+func able() -> bool:
+	return mastery != null and mastery.has(chosen) and ability().usable()
+
+func turn(on: bool) -> void:
+	on = on and able()
+	if on == active:
+		return
+	active = on
+	_held = false
+	mode_changed.emit(on)
+
+## Draws everything once behind the title screen, so the first cast is smooth.
+func rehearse(view: Node3D) -> void:
+	var bolts: Array[MagicBolt] = []
+	for id: String in _pools:
+		bolts.append(_pools[id][0])
+	for i in 4:
+		for bolt in bolts:
+			if not bolt.flying:
+				bolt.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), view.global_position - view.global_basis.z * 3.5)
+				bolt.show()
+		await get_tree().process_frame
+	for bolt in bolts:
+		if not bolt.flying:
+			bolt.global_transform = Transform3D.IDENTITY
+			bolt.hide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused or not able() or blocked.call():
+		_held = false
+		return
+	if event.is_action_pressed("magic_mode") and not event.is_echo():
+		turn(not active)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("cast_magic") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		# The first click only raises the hand.
+		if active:
+			_held = true
+			cast()
+		else:
+			turn(true)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_released("cast_magic"):
+		_held = false
+
+## Starts a throw. Returns false when it is too early or the energy is gone.
+func cast() -> bool:
+	var what := ability()
+	if not active or not able() or cooldown > 0.0 or _pending >= 0.0 or _runner.carried or blocked.call():
+		return false
+	if energy < what.cost:
+		_say(DRY_SOUND, -6.0)
+		cooldown = 0.35
+		short_of_energy.emit()
+		return false
+	energy -= what.cost
+	cooldown = what.cooldown
+	_since_cast = 0.0
+	_pending = WIND_UP
+	var way := _aim_point(what) - _runner.global_position - Vector3.UP * 1.3
+	_runner.aim_at(atan2(-way.x, -way.z))
+	_runner.visual.cast(atan2(way.y, Vector2(way.x, way.z).length()))
+	_charge = 1.0
+	return true
+
+func _physics_process(delta: float) -> void:
+	if _runner == null:
+		return
+	cooldown = maxf(0.0, cooldown - delta)
+	_since_cast += delta
+	if _since_cast > mastery.rules.recovery_delay:
+		energy = minf(mastery.rules.energy, energy + mastery.rules.recovery * delta)
+	if active and not able():
+		turn(false)
+	if _pending >= 0.0:
+		_pending -= delta
+		if _pending < 0.0:
+			_throw()
+	elif _held and active and cooldown <= 0.0 and energy >= ability().cost:
+		cast()
+	for bolt: MagicBolt in _flying.duplicate():
+		_advance(bolt, delta)
+
+func _throw() -> void:
+	var what := ability()
+	var from := _runner.visual.hand_place()
+	var body := _runner.global_position + Vector3.UP * 1.25
+	# Never starts on the other side of a wall.
+	var arm := _ray(body, from)
+	if not arm.is_empty():
+		from = body
+	var goal := _aim_point(what)
+	var way := (goal - from).normalized()
+	var bolt := _take(what)
+	bolt.borrowed = false
+	bolt.launch(from, way)
+	_goals[bolt] = goal if _near_target(goal) else Vector3.INF
+	_flying.append(bolt)
+	_say(CAST_SOUND, -3.0)
+	_runner.mark.flare(0.7)
+	thrown.emit(mastery.rules.abilities.find(what), from, way)
+
+## Magic of a friend. It only has to look right.
+func show_other(number: int, from: Vector3, way: Vector3) -> void:
+	if number >= mastery.rules.abilities.size() or not mastery.rules.abilities[number].usable():
+		return
+	var bolt := _take(mastery.rules.abilities[number])
+	bolt.borrowed = true
+	bolt.launch(from, way)
+	_goals[bolt] = Vector3.INF
+	_flying.append(bolt)
+	if from.distance_to(_runner.global_position) < 60.0:
+		_say(CAST_SOUND, -6.0, from)
+
+func _advance(bolt: MagicBolt, delta: float) -> void:
+	var goal := _follow(bolt)
+	if goal.is_finite():
+		var wanted := (goal - bolt.global_position).normalized()
+		var gap := bolt.heading.angle_to(wanted)
+		if gap > 0.001 and gap < 1.2:
+			bolt.heading = bolt.heading.slerp(wanted, minf(1.0, deg_to_rad(HOMING) * delta / gap)).normalized()
+	var before := bolt.fly(delta)
+	var after := bolt.global_position
+	var found := _defense.touched(before, after, bolt.ability.size)
+	var wall := _ray(before, after + bolt.heading * bolt.ability.size * 0.6)
+	if not found.is_empty() and (wall.is_empty() or before.distance_to(found.at) <= before.distance_to(wall.position) + 0.3):
+		_burst(bolt, found.at)
+		if not bolt.borrowed:
+			_defense.scorch(found, bolt.ability.damage)
+			landed_hit.emit()
+	elif not wall.is_empty():
+		_burst(bolt, wall.position + wall.normal * 0.08)
+	elif bolt.travelled >= bolt.ability.reach:
+		bolt.finish(after, false)
+		_flying.erase(bolt)
+		_goals.erase(bolt)
+
+func _burst(bolt: MagicBolt, at: Vector3) -> void:
+	bolt.finish(at, true)
+	_flying.erase(bolt)
+	_goals.erase(bolt)
+
+## The target moves on, and so does the place the bolt is after.
+func _follow(bolt: MagicBolt) -> Vector3:
+	var goal: Vector3 = _goals[bolt]
+	if not goal.is_finite():
+		return goal
+	var best := Vector3.INF
+	for place in _defense.targets():
+		if place.distance_to(goal) < 1.6 and (not best.is_finite() or place.distance_to(goal) < best.distance_to(goal)):
+			best = place
+	_goals[bolt] = best
+	return best
+
+func _near_target(at: Vector3) -> bool:
+	for place in _defense.targets():
+		if place.distance_to(at) < 0.8:
+			return true
+	return false
+
+## What the middle of the screen points at, or somebody close to it.
+func _aim_point(what: MagicAbility) -> Vector3:
+	var view := _camera.view.global_transform
+	var way := -view.basis.z
+	# Nothing between the camera and the runner counts.
+	var from := view.origin + way * _camera.arm_length
+	var far := from + way * what.reach
+	var hit := _ray(from, far)
+	var point: Vector3 = hit.position if not hit.is_empty() else far
+	var best := deg_to_rad(ASSIST_DEGREES)
+	for place in _defense.targets():
+		var gap := place - view.origin
+		if gap.length() < _camera.arm_length or _runner.global_position.distance_to(place) > what.reach:
+			continue
+		var angle := way.angle_to(gap)
+		if angle < best and (hit.is_empty() or view.origin.distance_to(place) < view.origin.distance_to(hit.position) + 2.5):
+			best = angle
+			point = place
+	# Straight at the feet would burst in the hand.
+	if point.distance_to(_runner.global_position + Vector3.UP * 1.3) < 1.2:
+		point = _runner.global_position + Vector3.UP * 1.3 + way * 4.0
+	return point
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, _runner.collision_mask)
+	query.exclude = [_runner.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+func _process(delta: float) -> void:
+	if _runner == null:
+		return
+	_runner.visual.armed = 1.0 if active and not _runner.carried else 0.0
+	_charge = maxf(0.0, _charge - delta * 3.2)
+	var wanted := (0.55 + 0.6 * _charge) if active and _runner.visual.visible else 0.0
+	_glow.visible = wanted > 0.0
+	if _glow.visible:
+		_glow.global_position = _runner.visual.hand_place()
+		_glow.scale = Vector3.ONE * (0.20 + 0.20 * _charge)
+		_glow_finish.set_shader_parameter("power", wanted)
+
+func _make(what: MagicAbility) -> MagicBolt:
+	var bolt := what.effect.instantiate() as MagicBolt
+	bolt.ability = what
+	bolt.top_level = true
+	add_child(bolt)
+	bolt.hide()
+	_pools[what.id].append(bolt)
+	return bolt
+
+## One from the pool, or a new one when friends keep all of them busy.
+func _take(what: MagicAbility) -> MagicBolt:
+	for bolt: MagicBolt in _pools[what.id]:
+		if not bolt.flying and not bolt.visible:
+			return bolt
+	return _make(what)
+
+func _say(sound: AudioStream, volume: float, at := Vector3.INF) -> void:
+	_voice.global_position = at if at.is_finite() else _runner.global_position + Vector3.UP * 1.3
+	_voice.stream = sound
+	_voice.volume_db = volume
+	_voice.pitch_scale = randf_range(0.94, 1.08)
+	_voice.play()

@@ -123,7 +123,7 @@ func _with_well(choices: Array) -> Array:
 func destinations() -> Array[String]:
 	var found: Array[String] = []
 	for id: String in IslandAtlas.ISLANDS:
-		if id == place or (id == WELL and _progress.phase < 2):
+		if id == place or (id == WELL and _progress.phase < 2) or IslandAtlas.has_own_door(id):
 			continue
 		if id in [HOME, SCHOOL, WELL] or (_progress.visited.has(id) and _can_reach(id)):
 			found.append(id)
@@ -274,6 +274,18 @@ func travel(to := "") -> void:
 	if passage.travel(_rift.global_position, _bound_for, RiftPassage.LIGHT, _arrive):
 		_hud.release_pointer()
 
+## Through a rift that is not his, over the same crossing.
+func pass_through(rift: Vector3, spot: IslandAtlas.Spot, tint: Color, slowness := 1.0) -> bool:
+	if travelling:
+		return false
+	departing.emit()
+	_hud.release_pointer()
+	return passage.travel(rift, spot, tint, func() -> void:
+		_steps.clear()
+		_gap_side = 0
+		tracker.set_island(spot.island)
+		moved.emit(spot.island), slowness)
+
 func _arrive() -> void:
 	_steps.clear()
 	_gap_side = 0
@@ -322,7 +334,7 @@ func _process(delta: float) -> void:
 ## The landing spot closest to the runner, on the island where they are. He
 ## does not follow to a place he has never heard of.
 func _wanted_post() -> IslandAtlas.Spot:
-	if not _can_reach(place) or _hud.page == "dialogue":
+	if IslandAtlas.has_own_door(place) or not _can_reach(place) or _hud.page == "dialogue":
 		return null
 	var nearest := IslandAtlas.nearest(place, _player.global_position)
 	if nearest.island == post.island and nearest.number != post.number:

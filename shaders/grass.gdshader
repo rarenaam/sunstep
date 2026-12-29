@@ -18,6 +18,9 @@ uniform float blade_height = 0.40;
 uniform float blade_width = 0.026;
 /// Blades shrink away towards this distance.
 uniform float reach = 18.0;
+// What the light between the blades does to their green.
+uniform float dew = 1.0;
+uniform vec3 cast = vec3(0.80, 0.90, 0.60);
 varying vec3 tint;
 varying vec3 place;
 varying float shine;
@@ -66,7 +69,7 @@ void vertex() {
 	NORMAL = normalize(vec3(lean.x * 0.30 + side.x * UV.x * 0.25, 1.0, lean.z * 0.30 + side.z * UV.x * 0.25));
 
 	vec3 green = textureLod(turf, uv, 0.0).rgb;
-	green *= mix(0.72, 1.18, COLOR.g) * vec3(0.80, 0.90, 0.60);
+	green *= mix(0.72, 1.18, COLOR.g) * cast;
 	green = mix(green, green * vec3(1.45, 1.08, 0.66), smoothstep(0.66, 0.95, COLOR.b * 0.6 + broad * 0.4) * up);
 	// Reeds and wet roots by the water.
 	green = mix(green, green * vec3(0.72, 0.98, 0.80), smoothstep(3.0, 0.6, lay.b));
@@ -102,5 +105,5 @@ void light() {
 	DIFFUSE_LIGHT += LIGHT_COLOR * power / PI * (front + (1.0 - front) * BACKLIGHT);
 	// Dew on the tips.
 	float gleam = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 18.0);
-	SPECULAR_LIGHT += LIGHT_COLOR * power / PI * gleam * shine * dampness * 0.10;
+	SPECULAR_LIGHT += LIGHT_COLOR * power / PI * gleam * shine * dampness * dew * 0.10;
 }

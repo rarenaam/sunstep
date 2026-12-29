@@ -296,6 +296,23 @@ func _test_defending() -> void:
 		if prey.doomed <= 0.0:
 			sam._runner.place_at(prey.middle() + Vector3.UP * 0.4, 0.0)
 		return not led.foes.has(prey.id) and not _island.foes.has(prey.id), 1.5), "Sam's hit counts in the host's game")
+	led._clear_foes()
+	led.mind.emerge(HollowCreature.Kind.LEECH, 0)
+	_check(await _until(func() -> bool: return _island.foes.size() == 1, 1.0), "another Leech comes in both games")
+	prey = _island.foes.values()[0]
+	sam._runner.place_at(prey.place + Vector3(-9, 0.5, 0), 0.0)
+	await _seconds(0.3)
+	var paid: Array[String] = []
+	_island.scorched.connect(func(_event: String, reason: String) -> void: paid.append(reason))
+	_island.scorch({"foe": prey, "at": prey.middle()}, 20.0)
+	_check(await _until(func() -> bool: return not led.foes.has(prey.id), 1.0) and paid == ["leech"], "Sam's Fireball counts there as well, and pays Sam")
+	var spells := MagicCaster.new()
+	sam.share_magic(spells)
+	var flying := _game.magic._flying.size()
+	spells.thrown.emit(0, _game.player.global_position + Vector3(3, 1.4, 0), Vector3.RIGHT)
+	_check(await _until(func() -> bool: return _game.magic._flying.size() == flying + 1 and _game.magic._flying[-1].borrowed, 1.0), "the host sees it fly")
+	spells.free()
+	sam._caster = null
 	sam._runner.place_at(Wellspring.perch(0) + Vector3.UP * 0.1, 0.0)
 	_check(await _until(func() -> bool: return led.standing == 0 and _island.standing == 0, 1.5), "and so does the crystal Sam breaks")
 	led._clear_foes()

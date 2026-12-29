@@ -39,6 +39,7 @@ var _settings: SunskipPreferences
 var _hud: GameHUD
 var _journey: TutorialJourney
 var _trials: ChallengeSession
+var _magic: MagicCaster
 var _clock := 0.0
 var _quiet_until := 0.0
 var _since := 0.0
@@ -50,7 +51,7 @@ var _yaw := 0.0
 var _last := Vector3.ZERO
 
 func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, settings: SunskipPreferences,
-		hud: GameHUD, journey: TutorialJourney, trials: ChallengeSession) -> void:
+		hud: GameHUD, journey: TutorialJourney, trials: ChallengeSession, magic: MagicCaster) -> void:
 	_runner = runner
 	_camera = camera
 	_progress = progress
@@ -58,6 +59,7 @@ func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgres
 	_hud = hud
 	_journey = journey
 	_trials = trials
+	_magic = magic
 	_quiet_until = first_wait
 	_yaw = camera.yaw
 	_last = runner.global_position
@@ -69,6 +71,7 @@ func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgres
 	_runner.hopped.connect(func(chain: int) -> void:
 		if chain >= 2:
 			_note("hop"))
+	_magic.thrown.connect(func(_number: int, _from: Vector3, _way: Vector3) -> void: _note("cast"))
 	_runner.repositioned.connect(func() -> void: _last = _runner.global_position)
 
 ## In order of importance: the first one that is of use comes up.
@@ -90,6 +93,10 @@ func _write_hints() -> void:
 		func() -> bool: return _known("slide") and _runner.ground_speed > _runner.tuning.run_speed, _has.bind("hop"))
 	_add("crouch", ["C"], "Sneak below something low.   C again to stand up",
 		func() -> bool: return _known("hop") and not _in_lessons(), func() -> bool: return _runner.stance.kind == RunnerStance.Kind.CROUCH)
+	_add("violet", [], "A violet rift stands open beside Owen's stall. Step into it when you dare.",
+		func() -> bool: return _progress.magic.rift_open and not _progress.magic.arrived and not _journey.at_school)
+	_add("magic", ["1"], "Raise your hand for magic, or put it away", func() -> bool: return _progress.magic.explained, func() -> bool: return _magic.active)
+	_add("fireball", ["LEFT MOUSE"], "Throw a Fireball at what you look at", func() -> bool: return _known("magic") and _magic.active, _has.bind("cast"))
 	_add("travel", [], "Tharser follows you to every island. His rift takes you wherever you have been.", func() -> bool: return _progress.visited.size() > 1 and _known("guide"))
 	_add("guidebook", ["P"], "See your training, trials and the mark in the Field guide",
 		func() -> bool: return not _progress.collected.is_empty() or _progress.attribute("mastery").level > 1, func() -> bool: return _hud.page in ["journal", "training"])

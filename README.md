@@ -1,4 +1,4 @@
-# Sunskip 0.9
+# Sunskip 1.0
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play alone or together with friends.
 
@@ -39,7 +39,9 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | Left Alt | Precision walk |
 | Q | Dash once unlocked |
 | E | Interact or start a nearby trial |
-| P | Field guide with training, trial records, the mark and echoes |
+| 1 | Magic on or off, once it is awake |
+| Left mouse button | Cast the chosen ability while magic is on. Hold it to keep casting |
+| P | Field guide with training, trial records, the mark, echoes and Magic Mastery |
 | R | Restart the current trial |
 | X | End a trial or bank a Freestyle medal |
 | Escape | Pause or go back |
@@ -65,6 +67,15 @@ With friends you defend the same island together, and a bigger group meets more 
 
 Earn attribute XP from movement and Mastery from clean varied combos, trials, and Trail Suns. Ground Dash opens at Mastery 2. Take the rope bridges west of the plaza to Juniper Walk and Sun Ridge, climb the green ramp to the tarn above the waterfall, cross the brook by Bubble Steps or Reed Bridge, and cross the rope bridge from Dawn Isle to **Gale Meadow** for the walls, the tower and the Sky Gap. There are 17 collectible suns.
 
+### Magic
+
+Finish Tharser's five lessons and come back to Willow Run: a violet rift tears open next to **Owen**. It leads to **The Beyond**, an island in eternal night rain, where a wizard meditates in a circle of signs. He wakes the magic that has slept behind your mark, once, and shows you how it works. **E** skips the scenes and the explanation.
+
+- Press **1** to raise your hand and the **left mouse button** to throw a **Fireball** at what you look at. It costs energy, which comes back by itself.
+- One Fireball brings down a Leech, two a Gazer, and three count as one hit on the Herald or break a dark crystal. Parkour still does it in one move.
+- What your magic brings down gives **Magic Mastery** XP. Throwing at nothing gives none. This level is apart from your parkour attributes, and every ability shares it.
+- The **Mastery** tab in the Field guide shows the level, the road ahead and all abilities. The **Astral Form** opens at level 10. It cannot be used yet.
+
 ### Picture and light
 
 A day above the clouds takes 24 minutes, with a morning, a clear noon, a golden evening and a short night. At night the stars and the moon come out, and flowers, lanterns and fireflies light the way. Friends in one game see the same hour. The sky above Wellspring darkens for as long as the Hollow are there.
@@ -73,6 +84,7 @@ A day above the clouds takes 24 minutes, with a morning, a clear noon, a golden 
 
 - **Picture quality**: Automatic starts high and steps down by itself when the game does not run smoothly. Low, Medium and High stay as you set them.
 - **Light**: Day and night, or always evening, or always a bright day.
+- **Motion blur**: Off, Subtle or Strong. It only follows fast turns and speed, and it is off as well when motion effects are off.
 - **Frames per second**: shows how smoothly the game runs, with the slowest frame next to it.
 
 ### Sound
@@ -95,7 +107,7 @@ The game saves automatically after progression. **Save progress** is also availa
 
 To add **Reset saved progress** to the Developer Tools, run `godot --path . -- --parkour-dev`. The reset action is on a separate confirmation screen and keeps the previous save for recovery.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, and the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, and the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
 
@@ -114,6 +126,11 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
 - `systems/village_talk.gd` holds what Finn and Owen say and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
+- `resources/magic/` holds the numbers of magic: one file per ability (damage, speed, cost, cooldown, reach, size) and `mastery_rules.tres` with the XP curve, the rewards, the highest level and the list of abilities. A new ability is one more `MagicAbility` file with a scene that extends `MagicBolt`; the Mastery tab and the save know it by themselves.
+- `magic/magic_mastery.gd` keeps the level, the XP and what is awake. `magic/magic_caster.gd` aims, throws and pools. `magic/fireball.gd` is only what a Fireball looks and sounds like.
+- `systems/beyond_journey.gd` plays the road to magic: the violet rift, the arrival, the wizard's words, the awakening. The lengths of the scenes are at the top. The drawn explanation is `ui/magic_primer.gd`.
+- `environments/beyond/beyond_layout.gd` says where everything in The Beyond stands. The builders next to it make the stones, plants, water and weather. The shaders are in `shaders/beyond/`.
+- `tools/wizard_game.py` turns the wizard sculpt into `wizard.glb` with Blender, `tools/make_runes.py` and `tools/make_icons.py` draw the signs and icons, and `tools/build_beyond_audio.py` makes the sounds. They need Python with numpy and Pillow.
 - `hollow/island_defense.gd` holds the rules of the attack: waves, crystals, how fast they drink and what a hit is worth. The numbers are at the top. `hollow_mind.gd` decides where they go, `hollow_creature.gd` builds and moves their bodies, and `ui/defense_panel.gd` shows it all on the screen.
 - `resources/moods/` holds the light of every place: sun, sky, clouds, haze, mist, lanterns and color grading. Open one in the inspector and change it, or make a new one. `environments/sky_mood.gd` says in `PLACES` which mood an island gets while the light is set to Evening, and blends towards `null_night.tres` when the Hollow come.
 - Everything built shares one material, `shaders/crafted.gdshader`. The palettes at the top of each builder name color and surface together: `Color("#765849", Surfaces.WOOD)`. `environments/surfaces.gd` lists the surfaces.

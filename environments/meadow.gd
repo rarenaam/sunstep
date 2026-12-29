@@ -17,6 +17,8 @@ const LAYERS := {
 
 var _random := RandomNumberGenerator.new()
 var _patches := {}
+var _home := Node3D.new()
+var _beyond := Node3D.new()
 
 func build(wellspring: EssenceLand) -> void:
 	_random.seed = 70112
@@ -24,7 +26,10 @@ func build(wellspring: EssenceLand) -> void:
 	for layer: String in LAYERS:
 		batches[layer] = _batch(LAYERS[layer], layer == "wide")
 		_patches[layer] = []
-	for id: String in ValleyGround.WALKABLE:
+	for world: Node3D in [_home, _beyond]:
+		world.name = "Home" if world == _home else "Beyond"
+		add_child(world)
+	for id: String in ValleyGround.WALKABLE + [BeyondLayout.ID]:
 		var isle := ValleyGround.find_isle(id)
 		var map := _map(isle)
 		for layer: String in LAYERS:
@@ -34,10 +39,18 @@ func build(wellspring: EssenceLand) -> void:
 				finish.set_shader_parameter(name, map[name])
 			finish.set_shader_parameter("blade_height", traits.height)
 			finish.set_shader_parameter("blade_width", traits.width)
+			if id == BeyondLayout.ID:
+				finish.set_shader_parameter("cast", Vector3(0.40, 0.40, 0.34))
+				finish.set_shader_parameter("dew", 0.08)
+				finish.set_shader_parameter("blade_height", traits.height * 0.72)
 			if id == "wellspring":
 				finish = wellspring.plant(finish)
 			_sow(isle, layer, batches[layer], finish)
 	set_reach(1.0)
+
+func show_world(beyond: bool) -> void:
+	_home.visible = not beyond
+	_beyond.visible = beyond
 
 ## How much of the grass is drawn, from 0 to 1.
 func set_reach(share: float) -> void:
@@ -74,7 +87,7 @@ func _sow(isle: SkyIsle, layer: String, batch: MultiMesh, finish: ShaderMaterial
 			patch.position = Vector3(at.x, 0.0, at.y)
 			patch.custom_aabb = AABB(Vector3(-0.3, low - 0.4, -0.3), Vector3(size + 0.6, high - low + 1.2, size + 0.6))
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(patch)
+			(_beyond if isle.id == BeyondLayout.ID else _home).add_child(patch)
 			_patches[layer].push_back(patch)
 
 ## Clumps on a loose grid. Every patch of a layer uses the same ones.

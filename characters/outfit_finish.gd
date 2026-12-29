@@ -6,6 +6,13 @@ extends RefCounted
 ## not slide when the character moves.
 
 const SHADER := preload("res://shaders/outfit.gdshader")
+## The runner has textures. Their models are told apart by their UVs.
+const RUNNER_SHADER := preload("res://shaders/runner.gdshader")
+const RUNNER_TEXTURES := {
+	"outfit_color": preload("res://assets/characters/runner_color.png"),
+	"outfit_normal": preload("res://assets/characters/runner_normal.png"),
+	"outfit_traits": preload("res://assets/characters/runner_traits.png")
+}
 const SKIN := 0.0
 const HAIR := 1.0
 const KNIT := 2.0
@@ -16,6 +23,7 @@ const FORMAT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT 
 
 static var _dressed := {}
 static var _finish: ShaderMaterial
+static var _runner_finish: ShaderMaterial
 
 static func dress(body: MeshInstance3D) -> void:
 	if body.mesh == null or body.skin == null:
@@ -25,9 +33,13 @@ static func dress(body: MeshInstance3D) -> void:
 	body.mesh = _dressed[body.mesh]
 	if _finish == null:
 		_finish = Surfaces.finish(SHADER)
+		_runner_finish = Surfaces.finish(RUNNER_SHADER)
+		for part: String in RUNNER_TEXTURES:
+			_runner_finish.set_shader_parameter(part, RUNNER_TEXTURES[part])
 	for surface in body.mesh.get_surface_count():
 		if not body.mesh.surface_get_material(surface).resource_name.begins_with("Mark"):
-			body.set_surface_override_material(surface, _finish)
+			var textured := (body.mesh as ArrayMesh).surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV != 0
+			body.set_surface_override_material(surface, _runner_finish if textured else _finish)
 
 static func _with_rest(source: Mesh) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -36,6 +48,7 @@ static func _with_rest(source: Mesh) -> ArrayMesh:
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var tints: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var textured: bool = arrays[Mesh.ARRAY_TEX_UV] != null
 		var rest := PackedFloat32Array()
 		var facing := PackedFloat32Array()
 		rest.resize(vertices.size() * 4)
@@ -44,13 +57,19 @@ static func _with_rest(source: Mesh) -> ArrayMesh:
 		for i in vertices.size():
 			var at := vertices[i]
 			var tint := tints[i]
-			var key := Vector4(tint.r, tint.g, tint.b, 1.0 if at.y > 1.38 else (-1.0 if at.y < 0.155 else 0.0))
-			if not known.has(key):
-				known[key] = _stuff(tint.linear_to_srgb(), at.y)
+			var stuff: float
+			if textured:
+				# The model says it itself, in the alpha of its colors.
+				stuff = roundf((1.0 - tint.a) * 8.0)
+			else:
+				var key := Vector4(tint.r, tint.g, tint.b, 1.0 if at.y > 1.38 else (-1.0 if at.y < 0.155 else 0.0))
+				if not known.has(key):
+					known[key] = _stuff(tint.linear_to_srgb(), at.y)
+				stuff = known[key]
 			rest[i * 4] = at.x
 			rest[i * 4 + 1] = at.y
 			rest[i * 4 + 2] = at.z
-			rest[i * 4 + 3] = known[key]
+			rest[i * 4 + 3] = stuff
 			facing[i * 3] = normals[i].x
 			facing[i * 3 + 1] = normals[i].y
 			facing[i * 3 + 2] = normals[i].z

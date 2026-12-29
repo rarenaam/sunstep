@@ -27,6 +27,8 @@ var _last_rescue := Vector3.INF
 var _last_speed := 0.0
 var _acceleration := 0.0
 var _turn := 0.0
+var _aim_yaw := 0.0
+var _aim_left := 0.0
 
 func _ready() -> void:
 	super()
@@ -101,7 +103,14 @@ func footing() -> Vector3:
 func secure(spot: Vector3) -> void:
 	_safe_spot = spot
 
+## Looks where the hand throws: with the whole body when standing, with the
+## upper body on the run.
+func aim_at(yaw: float, seconds := 0.45) -> void:
+	_aim_yaw = yaw
+	_aim_left = seconds
+
 func _face_travel(delta: float) -> void:
+	_aim_left = maxf(0.0, _aim_left - delta)
 	if carried:
 		_turn = 0.0
 		return
@@ -110,6 +119,11 @@ func _face_travel(delta: float) -> void:
 	if mode in [Mode.VAULT, Mode.MANTLE, Mode.DASH]:
 		direction = travel_heading
 	_turn = 0.0
+	if _aim_left > 0.0:
+		visual.twist = clampf(angle_difference(visual.rotation.y, _aim_yaw), -1.25, 1.25)
+		if direction.length_squared() <= 0.28 or mode == Mode.AIR:
+			visual.rotation.y = lerp_angle(visual.rotation.y, _aim_yaw, 1.0 - exp(-18.0 * delta))
+			direction = Vector3.ZERO
 	if direction.length_squared() > 0.28:
 		var heading := atan2(-direction.x, -direction.z)
 		_turn = angle_difference(visual.rotation.y, heading)
