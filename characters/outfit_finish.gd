@@ -29,7 +29,9 @@ static func dress(body: MeshInstance3D) -> void:
 	if body.mesh == null or body.skin == null:
 		return
 	if not _dressed.has(body.mesh):
-		_dressed[body.mesh] = _with_rest(body.mesh)
+		# The villagers from tools/make_folk.gd have been through this already.
+		var ready := (body.mesh as ArrayMesh) != null and (body.mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM0 != 0
+		_dressed[body.mesh] = body.mesh if ready else _with_rest(body.mesh)
 	body.mesh = _dressed[body.mesh]
 	if _finish == null:
 		_finish = Surfaces.finish(SHADER)
@@ -37,7 +39,8 @@ static func dress(body: MeshInstance3D) -> void:
 		for part: String in RUNNER_TEXTURES:
 			_runner_finish.set_shader_parameter(part, RUNNER_TEXTURES[part])
 	for surface in body.mesh.get_surface_count():
-		if not body.mesh.surface_get_material(surface).resource_name.begins_with("Mark"):
+		var own := body.mesh.surface_get_material(surface)
+		if own == null or not own.resource_name.begins_with("Mark"):
 			var textured := (body.mesh as ArrayMesh).surface_get_format(surface) & Mesh.ARRAY_FORMAT_TEX_UV != 0
 			body.set_surface_override_material(surface, _runner_finish if textured else _finish)
 

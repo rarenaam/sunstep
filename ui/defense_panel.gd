@@ -44,6 +44,10 @@ func setup(hud: GameHUD, runner: SunskipRunner, defense: IslandDefense) -> void:
 func is_busy() -> bool:
 	return _banner.visible
 
+## The island asks for attention: how much is left, and what comes.
+func is_open() -> bool:
+	return _card != null and _card.visible
+
 ## What this runner earned by staying until the end.
 func reward(xp: int) -> void:
 	_reward = "+%d Mastery XP" % xp if xp > 0 else ""

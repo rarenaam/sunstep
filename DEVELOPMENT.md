@@ -160,3 +160,14 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 5. Finn, Marcus, Owen and Tharser react to deeds (`VillageNews`), each deed once per person. Owen has five memories, at most one per new deed, kept as echoes.
 6. The Echoes page shows three columns, so twelve echoes fit.
 7. Added `tools/update_14_test.gd`.
+
+## 1.5
+
+1. The thread of the story (`Storyline`, `StoryGuide`, `StoryCard`, `StoryPage`): seven chapters with steps, always in sight, with a sign in the world. Nothing about a step is saved. What the save already knew says how far the story is, so older saves are in the right chapter at once.
+2. Five new villagers, who walk around like Finn, Owen and Marcus do now. No navigation mesh: 46 spots and the ways between them (`VillagePaths`), checked for obstacles by a test. They keep to the right, walk around each other, watch the runner, and step out of the line of somebody who runs. Their models share the skeleton and clips of the residents.
+3. Chapter VI, "Fractured Truths" (`TruthJourney`, `NightRun`): Owen's lantern, four places that remember, one evening to run through, and a choice. It has no new ability on purpose: the lantern does what the Astral Sight of the world bible would do, so that one stays free for later.
+4. Typed questions (`talk/`): a linear model over hashed words, pairs of words and parts of words, 79 topics by 8192 buckets, one byte per weight. It is trained inside Godot in half a minute. 850 written answers in ten voices.
+5. A villager who only comes by does not push in front of a rift, a stone or a trial (`InteractionTarget.passing`), and what the runner faces counts as closer.
+6. The Echoes page is a list with one echo open, because there are eighteen now.
+7. Fixed: friends could be seen in a place where the runner should be alone.
+8. Added `tools/update_15_test.gd`, `update_15_folk_test.gd`, `update_15_talk_test.gd` and `update_15_online_test.gd`.

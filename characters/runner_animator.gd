@@ -14,6 +14,8 @@ const THIGH := 0.365
 const SHIN := 0.345
 
 @export var outfit: PackedScene
+## Another body on the same skeleton, from tools/make_folk.gd.
+@export var look: Mesh
 @export var idle_offset := 0.0
 @export var pose_response := 15.0
 
@@ -45,6 +47,14 @@ var offering := 0.0
 ## How far the upper body turns towards the aim, to the left in radians.
 var twist := 0.0
 var _twist := 0.0
+## A back that is always a little bent, in radians.
+var stoop := 0.0
+## An arm that holds something does not swing along.
+var carries_left := false
+var carries_right := false
+## Bent over a flower bed, from 0 to 1.
+var tending := 0.0
+var _tending := 0.0
 
 func _ready() -> void:
 	if outfit == null:
@@ -64,6 +74,8 @@ func _show_vertex_colors() -> void:
 	# The outfits store their colors per vertex. Godot 4.7 imports them with
 	# vertex colors switched off, which renders every character white.
 	for node in model.find_children("*", "MeshInstance3D", true, false):
+		if look != null:
+			(node as MeshInstance3D).mesh = look
 		var mesh := (node as MeshInstance3D).mesh
 		for surface in mesh.get_surface_count():
 			var material := mesh.surface_get_material(surface) as BaseMaterial3D
@@ -176,6 +188,28 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 			_soar(fraction, wall_side)
 
 	var push := _magic_arm(delta)
+	if stoop > 0.0:
+		_angles[1].x -= stoop * 0.5
+		_angles[2].x -= stoop * 0.5
+		_angles[3].x += stoop * 0.8
+	_tending = move_toward(_tending, tending, delta * 1.6)
+	if _tending > 0.0:
+		var bow := smoothstep(0.0, 1.0, _tending)
+		var busy := sin(_time * 2.6)
+		_angles[0].x -= 0.24 * bow
+		_angles[1].x -= 0.52 * bow
+		_angles[2].x -= (0.42 + 0.03 * busy) * bow
+		_angles[3].x += 0.28 * bow
+		_angles[10].x += 0.24 * bow
+		_angles[13].x += 0.24 * bow
+		_angles[7] = _angles[7].lerp(Vector3(1.30 + 0.10 * busy, 0.0, 0.10), bow)
+		_angles[8] = _angles[8].lerp(Vector3(0.35 + 0.22 * busy, 0.0, 0.0), bow)
+	if carries_right:
+		_angles[7] = Vector3(0.22 + 0.06 * sin(_stride * TAU), 0.0, 0.16)
+		_angles[8] = Vector3(1.10, 0.0, 0.0)
+	if carries_left:
+		_angles[4] = Vector3(0.16 + 0.05 * sin(_stride * TAU), 0.0, -0.14)
+		_angles[5] = Vector3(1.16, 0.0, 0.0)
 
 	# Ease into a new pose, then follow the stride closely. A constant slow blend
 	# shortens every step and makes the feet skate.

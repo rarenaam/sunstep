@@ -140,6 +140,7 @@ func _test_awakening() -> void:
 	_check(_progress.phase == 1, "and while a trial is running")
 	_game.challenges.clear()
 	await _wait(3)
+	await _quiet()
 	_check(_progress.phase == 2 and _runner.mark.phase == 2, "the mark awakens")
 	_check(_progress.has_skill("ground_dash") and _progress.has_skill("double_jump"), "The Awakened can dash and double jump")
 	_check(not _progress.has_skill("wall_run"), "wall runs still have to wait")
@@ -148,7 +149,8 @@ func _test_awakening() -> void:
 	var words := _labels(_game.hud._banner)
 	_check("PHASE II" in words and "The Awakened" in words and "Double Jump" in words, "the banner names the phase and its abilities")
 	await _step(MoveCommand.new(), 520)
-	_check(not _game.hud.announcing(), "the banner leaves by itself")
+	_check(not _game.hud._banner.is_busy(), "the banner leaves by itself")
+	await _quiet()
 
 	await _speak("Owen")
 	_check("bright" in _said(), "Owen sees that the mark has grown")
@@ -287,7 +289,7 @@ func _test_after_the_anchor() -> void:
 	_check("honest one" in _said(), "Owen trusts Tharser a little more")
 	await _answer("What are you not telling me?")
 	await _answer("Leave him alone")
-	_check(_progress.story.size() == 6 and Echoes.LIST.size() == 12, "every echo on Willow Run can be found (%d)" % _progress.story.size())
+	_check(_progress.story.size() == 6 and Echoes.LIST.size() == 18, "every echo on Willow Run can be found (%d)" % _progress.story.size())
 
 func _test_initiate() -> void:
 	var suns := ExpansionLayout.tokens().keys()
@@ -321,7 +323,9 @@ func _test_field_guide() -> void:
 	_check(not "Ascended" in words and not "Divine" in words, "later forms of the mark stay a secret")
 	await _open_tab("Echoes")
 	words = _labels(_game.hud._body)
-	_check("%d of %d" % [_progress.story.size(), Echoes.LIST.size()] in words and "Missing from the list" in words, "the Field guide keeps the echoes")
+	_check("%d of %d" % [_progress.story.size(), Echoes.LIST.size()] in words, "the Field guide counts the echoes")
+	await _answer("Missing from the list")
+	_check(Echoes.LIST["tharser_gate"][1] in _labels(_game.hud._body), "and keeps what was said")
 	await _wait(4)
 	_check(_game.hud._modal_panel.size.y < root.get_visible_rect().size.y, "the longest page fits on the screen")
 	_key(KEY_ESCAPE)
@@ -364,12 +368,17 @@ func _speak(speaker: String) -> void:
 
 func _speak_to(target: InteractionTarget) -> void:
 	var body := target.get_parent() as Node3D
-	await _place(body.global_position + Vector3(0, 0.1, 1.5))
-	await _step(MoveCommand.new(), 12)
+	# Somebody else may come by first.
+	for i in 6:
+		await _place(body.global_position + Vector3(0, 0.1, 1.5))
+		await _step(MoveCommand.new(), 12)
+		if _runner.interactions.current == target:
+			break
+	var nearest := _runner.interactions.current
 	_key(KEY_E)
 	await _wait(3)
-	if not _game.hud.page in ["dialogue", "training"]:
-		_check(false, "%s starts talking (page '%s')" % [target.speaker, _game.hud.page])
+	if not _game.hud.page in ["dialogue", "training"] or nearest != target:
+		_check(false, "%s starts talking (page '%s', closest is %s)" % [target.speaker, _game.hud.page, nearest.title + " " + nearest.speaker if nearest != null else "nobody"])
 
 func _said() -> String:
 	return (_game.hud._body.get_child(0) as Label).text if _game.hud.page == "dialogue" else ""
@@ -459,6 +468,14 @@ func _step(command: MoveCommand, ticks: int) -> void:
 		await physics_frame
 		_runner.simulate(command, STEP)
 		await process_frame
+
+## A chapter that begins may have its own words on the screen first.
+func _quiet() -> void:
+	for i in 900:
+		if not _game.hud.attack.is_busy():
+			break
+		await _step(MoveCommand.new(), 1)
+	await _step(MoveCommand.new(), 2)
 
 func _frames(count: int) -> void:
 	for i in count:

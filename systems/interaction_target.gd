@@ -11,6 +11,9 @@ signal activated(actor: Node3D)
 @export var accent := Color("#f4bb74")
 @export_range(0.5, 6.0) var reach := 2.45
 @export var enabled := true
+## How many meters further away somebody counts who only comes by, so what stays
+## in its place goes first.
+var passing := 0.0
 
 func _ready() -> void:
 	var shape := SphereShape3D.new()

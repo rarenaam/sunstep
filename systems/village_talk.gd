@@ -21,12 +21,25 @@ const MEMORIES := {
 	"owen_back": [12, "", "Somebody stood at the gate in the north, with their back to us. I could not see a face.\n\nThe ground was coming down behind me, and I called out. They heard me. I know they heard me.\n\nThey did not turn around."]
 }
 
+const OWEN_AFTER := {
+	"told": "Everybody asks me things now. What the bakery smelled like. Who lived next to the school. I did not know that I still knew.\n\nApples are half price today. Do not ask me why.",
+	"kept": "I slept like a stone. For the first time in thirty years.\n\nIt is still the same secret. It only weighs half of what it did."
+}
+
+## What Owen folds his awning for: topics of a typed question.
+const SORE := ["broke", "lights", "null", "forsaken"]
+
+## More that somebody could ask Owen, and what chapter VI knows about itself.
+## TruthJourney answers for both.
+var asides := func() -> Array: return []
+var knows := func(id: String) -> bool: return _progress.chronicle.has(id)
 var _hud: GameHUD
 var _progress: ParkourProgress
 var _route: OldRoute
 var _finn: TrailNPC
 var _owen: TrailNPC
 var _marcus: TrailNPC
+var _life: VillageLife
 ## The last phase that Finn has said something about.
 var _finn_noticed := 1
 var _finn_saw_green := false
@@ -38,6 +51,7 @@ func setup(valley: WillowRun, progress: ParkourProgress, hud: GameHUD) -> void:
 	_finn = valley.resident("Finn")
 	_owen = valley.resident("Owen")
 	_marcus = valley.resident("Marcus")
+	_life = valley.life
 
 ## Returns false for anybody who has no conversation of their own.
 func open(target: InteractionTarget) -> bool:
@@ -50,8 +64,34 @@ func open(target: InteractionTarget) -> bool:
 	elif target == _route.target:
 		_read_stone()
 	else:
+		for person in _life.folk:
+			if person.target == target:
+				_talk_folk(person)
+				return true
 		return false
 	return true
+
+# --- The rest of the village ---
+
+func _talk_folk(person: TrailNPC) -> void:
+	var who := person.profile.speaker
+	_say(person, FolkTalk.opening(who, _what_is_known()), _folk_choices(person, []))
+
+func _folk_choices(person: TrailNPC, asked: Array) -> Array:
+	var choices := []
+	for question: Array in FolkTalk.QUESTIONS[person.profile.speaker]:
+		if not question[0] in asked:
+			choices.append([question[0], _folk_answer.bind(person, question, asked + [question[0]])])
+	choices.append([FolkTalk.GOODBYE[person.profile.speaker], _hud.close_dialogue])
+	return choices
+
+func _folk_answer(person: TrailNPC, question: Array, asked: Array) -> void:
+	_say(person, question[1], _folk_choices(person, asked))
+
+func _what_is_known() -> Dictionary:
+	return {"told": knows.call("vi_told"), "kept": knows.call("vi_kept"),
+		"lantern": knows.call("vi_lantern"), "defended": _progress.defended > 0,
+		"mission": _progress.missions_done > 0, "night": _life.is_dark()}
 
 func training_advice() -> String:
 	return TRAINING[mini(_progress.phase, TRAINING.size())]
@@ -118,6 +158,9 @@ func _finn_gate() -> void:
 # --- Owen ---
 
 func _talk_owen() -> void:
+	if knows.call("vi_told") or knows.call("vi_kept"):
+		_talk_to_a_free_man()
+		return
 	if _owen.is_turned_away():
 		_say(_owen, "Not now. I have a stall to set up.", [["Leave him alone", _hud.close_dialogue]])
 		return
@@ -142,6 +185,26 @@ func _talk_owen() -> void:
 		if _progress.phase >= 2:
 			choices.insert(2, ["Have you seen the grey island?", _owen_grey] if _progress.defended == 0 else ["Wellspring is green again", _owen_green])
 		_say(_owen, opening if words.is_empty() else words, _with_memory(choices))
+
+## After that evening there is nothing left that he has to fold his awning for.
+func _talk_to_a_free_man() -> void:
+	var words := _news("Owen")
+	if words.is_empty():
+		words = OWEN_AFTER["told" if knows.call("vi_told") else "kept"]
+	_say(_owen, words, asides.call() + [["Where is your lantern now?", _owen_lantern], ["What were they like, the six?", _owen_six],
+		["What are those golden suns?", _owen_suns], ["Goodbye", _hud.close_dialogue]])
+
+func _owen_lantern() -> void:
+	_say(_owen, "In the gate, where it belongs. On a clear evening I can see it from the stall.\n\nThat ring has a crack in it, and a hole, and half of its stones are in the grass. And it still burns. I find that a comfort.",
+		[["So do I", _hud.close_dialogue]])
+
+func _owen_six() -> void:
+	_say(_owen, "Tired. That is what I remember. You would think that somebody with that much light in their neck would never be tired.\n\nThey did something terrible, to keep something worse from happening. I was angry about it for a long time. I would not have known what to do either.",
+		[["And the seventh?", _owen_seventh], ["Goodbye, Owen", _hud.close_dialogue]])
+
+func _owen_seventh() -> void:
+	_say(_owen, "They heard me. I called out, and for one moment I thought that they would let go.\n\nI still wonder what would have happened if I had called a little louder.",
+		[["You were a child", _hud.close_dialogue]])
 
 ## The next thing he has never told anybody. One at a time: something has to
 ## happen in between before he can bring himself to say more.
@@ -172,8 +235,9 @@ func _owen_remembers() -> void:
 	_say(_owen, MEMORIES[id][2], [["Leave him alone" if id != "owen_back" else "Who was it?", _hud.close_dialogue if id != "owen_back" else _owen_silent]])
 
 func _owen_suns() -> void:
+	var free: bool = knows.call("vi_told") or knows.call("vi_kept")
 	_say(_owen, "Sparks. The UPPER poured their own strength into these islands to keep them from falling. Seventeen sparks never settled in the rock. They are still drifting around.",
-		[["Falling? What happened here?", _owen_silent], ["I will look for them", _hud.close_dialogue]])
+		([] if free else [["Falling? What happened here?", _owen_silent]]) + [["I will look for them", _hud.close_dialogue]])
 
 func _owen_road() -> void:
 	_learn("wider_world")
@@ -192,6 +256,13 @@ func _owen_gate() -> void:
 	_learn("owen_gate")
 	_say(_owen, "So it is still standing.\n\nAsk your red friend who closed it. He will not know. That is what keeps me awake.",
 		[["Do you know who closed it?", _owen_silent], ["I will ask him", _hud.close_dialogue]])
+
+## Whether somebody has touched on that night before Owen can talk about it.
+func keeps_quiet(who: String, topic: String) -> bool:
+	if who != "Owen" or knows.call("vi_lantern") or not topic in SORE:
+		return false
+	_owen_silent()
+	return true
 
 ## As soon as the attack comes up, Owen ends the conversation.
 func _owen_silent() -> void:

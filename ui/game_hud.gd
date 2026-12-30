@@ -16,6 +16,8 @@ signal mission_left
 signal mission_restarted
 signal opening_wanted
 signal opening_left
+signal memory_left
+signal chapter_tried
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
@@ -76,9 +78,14 @@ var mission := MissionPanel.new()
 var missions: MissionRun
 var frames := FrameCounter.new()
 var hint := HintCard.new()
+var story := StoryCard.new()
 var readout := DeveloperReadout.new()
+## Answers typed questions. Without it there is no place to type.
+var conversation: Conversation
+var _question: LineEdit
 var _arrival: Label
 var _arrival_motion: Tween
+var _patient := false
 var _announced := ""
 var arcane := ArcaneBanner.new()
 var magic := MagicPanel.new()
@@ -88,11 +95,14 @@ var _cinema := CinemaBars.new()
 var narrator := Narrator.new()
 ## The opening is going on and can be left out.
 var opening := func() -> bool: return false
+## The last evening is going on. Also this one can be left.
+var remembering := func() -> bool: return false
 var _staged := false
 var _fixtures: Array[Control] = []
 var _fixture_motion: Tween
 
 func _ready() -> void:
+	TrailNPC.nameless = false
 	screen.theme = GameTheme.build()
 	_sound.stream = UI_SOUND
 	_sound.volume_db = -14.0
@@ -167,6 +177,8 @@ func show_pause() -> void:
 	add_button("Resume", _body, resume_pressed.emit).grab_focus()
 	if opening.call():
 		add_button("Skip the opening", _body, opening_left.emit)
+	if remembering.call():
+		add_button("Wake up from this evening", _body, memory_left.emit)
 	if missions != null and missions.inside:
 		add_button("Leave the mission", _body, show_leave)
 	add_button("Field guide", _body, show_journal)
@@ -194,11 +206,16 @@ func show_journal(trainer: InteractionTarget = null, advice := "", on_magic := f
 		"PARKOUR TRAINER" if spoken_to else _place.text.to_upper(), title, page.is_empty(), 963.0)
 	if spoken_to:
 		_body.add_child(make_text(advice, 17, GameTheme.MUTED))
+		if conversation != null:
+			conversation.interrupted = show_journal.bind(trainer, advice)
+			_offer_question(trainer)
 	var journal := TrailJournal.new()
 	_body.add_child(journal)
 	journal.setup(progress, trials.routes, self)
 	if on_magic:
 		journal.show_mastery()
+	elif not spoken_to:
+		journal.show_story()
 	add_button("Back to the trail", _body, resume_pressed.emit).grab_focus()
 
 func show_trial_result(result: Dictionary) -> void:
@@ -258,6 +275,9 @@ func show_development() -> void:
 			button.custom_minimum_size.y = 40.0
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.disabled = not on
+	var chapter := add_button("Try chapter VI, Fractured Truths", _body, chapter_tried.emit)
+	chapter.name = "TryChapter"
+	chapter.disabled = not on
 	if developer_tools:
 		add_button("Reset saved progress…", _body, show_reset)
 	add_button("Back", _body, show_pause)
@@ -280,6 +300,10 @@ func on_phase(phase: int, gifts: Array[String]) -> void:
 	_telemetry.show_mark(true)
 	_banner.announce(phase, gifts)
 	_play_reward(WAKE_SOUND)
+
+## The name of an island stands on the screen.
+func greeting() -> bool:
+	return _arrival.visible
 
 func announcing() -> bool:
 	return _banner.is_busy() or attack.is_busy() or arcane.is_busy() or _staged
@@ -309,6 +333,7 @@ func connect_magic(caster: MagicCaster, form: AstralForm) -> void:
 ## During a scene there are only dark bars and the picture.
 func set_scene(on: bool) -> void:
 	_staged = on
+	TrailNPC.nameless = on
 	_show_prompt()
 	_cinema.turn(on)
 	if _fixture_motion and _fixture_motion.is_valid():
@@ -347,6 +372,13 @@ func connect_missions(runner: SunskipRunner, run: MissionRun) -> void:
 	missions = run
 	_telemetry.add_child(mission)
 	mission.setup(self, runner, run)
+
+## The chapter and the next step, below the suns.
+func connect_story(runner: SunskipRunner, guide: StoryGuide) -> void:
+	_telemetry.add_child(story)
+	_telemetry.move_child(story, 0)
+	story.setup(self, runner, settings, guide)
+	story.quiet = func() -> bool: return _lessons.visible or trials.active != null or missions != null and missions.inside or attack.is_open()
 
 func notify(words: String, tint := GameTheme.MINT, priority := 1) -> void:
 	_telemetry.notify(words, tint, priority)
@@ -436,6 +468,8 @@ func show_settings() -> void:
 	_toggle("Tutorial hints", settings.hints, func(enabled: bool) -> void:
 		settings.hints = enabled
 		settings_changed.emit(), right).name = "Hints"
+	_choice("Story in sight", func() -> String: return StoryCard.NAMES[settings.guidance],
+		func() -> void: settings.guidance = (settings.guidance + 1) % StoryCard.NAMES.size(), right)
 	_choice("Motion blur", func() -> String: return MotionBlur.NAMES[settings.blur],
 		func() -> void: settings.blur = (settings.blur + 1) % MotionBlur.NAMES.size(), right)
 	_toggle("Camera and speed effects", settings.motion, func(enabled: bool) -> void:
@@ -514,11 +548,25 @@ func show_interaction(target: InteractionTarget) -> void:
 
 ## A page with answers to pick from. Each choice is a label and a callable.
 func show_dialogue(target: InteractionTarget, text: String, choices: Array) -> void:
+	if conversation != null:
+		conversation.interrupted = show_dialogue.bind(target, text, choices)
+	_make_dialogue(target, "", text, choices)
+
+## What somebody says to a question that was typed.
+func show_answer(target: InteractionTarget, asked: String, text: String, choices: Array) -> void:
+	_make_dialogue(target, asked, text, choices)
+
+func _make_dialogue(target: InteractionTarget, asked: String, text: String, choices: Array) -> void:
 	open_page("dialogue", target.title.to_upper(), target.speaker, page.is_empty(), 760.0)
 	_kicker.modulate = target.accent
+	if not asked.is_empty():
+		var said := make_text("“%s”" % asked, 16, GameTheme.MUTED)
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.custom_minimum_size.x = 680.0
+		_body.add_child(said)
 	_speech(text)
-	# Long lists stand in two columns, so the island stays in view.
-	var answers: Container = GridContainer.new() if choices.size() > 3 else make_stack(8)
+	# From three answers on they stand in two columns, so the island stays in view.
+	var answers: Container = GridContainer.new() if choices.size() > 2 else make_stack(8)
 	if answers is GridContainer:
 		answers.columns = 2
 		answers.add_theme_constant_override("h_separation", 8)
@@ -529,6 +577,36 @@ func show_dialogue(target: InteractionTarget, text: String, choices: Array) -> v
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == 0:
 			button.grab_focus()
+	_offer_question(target)
+
+## A place to type, for whoever has ears for it. T goes there.
+func _offer_question(target: InteractionTarget) -> void:
+	_question = null
+	if conversation == null or not conversation.listens(target):
+		return
+	var line := make_row(9)
+	_body.add_child(line)
+	line.add_child(make_key("T", GameTheme.KEY, GameTheme.IVORY))
+	_question = LineEdit.new()
+	_question.name = "Question"
+	_question.placeholder_text = "Ask something in your own words"
+	_question.max_length = Conversation.LONGEST
+	_question.custom_minimum_size.y = 40.0
+	_question.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_question.add_theme_font_size_override("font_size", 17)
+	line.add_child(_question)
+	_question.text_submitted.connect(func(words: String) -> void:
+		if not words.strip_edges().is_empty():
+			play_page()
+			conversation.ask(target, words)
+			start_question())
+
+## Puts the cursor in the place to type. Says whether there is one.
+func start_question() -> bool:
+	if not is_instance_valid(_question) or not _question.is_inside_tree() or not page in ["dialogue", "training"]:
+		return false
+	_question.edit()
+	return true
 
 ## Words appear as if they are being said. Nobody has to wait for them.
 func _speech(text: String) -> void:
@@ -610,8 +688,16 @@ func hide_page(at_once := false) -> void:
 func _greet_island() -> void:
 	if not page.is_empty() or _announced == _place.text:
 		return
+	if _banner.is_busy() or attack.is_busy() or arcane.is_busy():
+		# One great word at a time.
+		if not _patient:
+			_patient = true
+			get_tree().create_timer(0.4).timeout.connect(func() -> void:
+				_patient = false
+				_greet_island())
+		return
 	_announced = _place.text
-	if _place.text in [IslandAtlas.title(BeyondLayout.ID), IslandAtlas.title(Drift.ID)]:
+	if _place.text in [IslandAtlas.title(BeyondLayout.ID), IslandAtlas.title(Drift.ID), IslandAtlas.title(NightLayout.ID)]:
 		# Those introduce themselves.
 		if _arrival_motion and _arrival_motion.is_valid():
 			_arrival_motion.kill()

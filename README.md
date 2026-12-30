@@ -1,9 +1,11 @@
-# Sunskip 1.4
+# Sunskip 1.5
 
 ## Download
 
 - 🎮 **[Play the game (Windows)](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Windows.zip)**: unpack the zip and start `Sunskip.exe`.
 - 🛠️ **[Godot project](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Godot-project.zip)**: unpack the zip and open `project.godot` in Godot 4.7.
+
+These downloads are still version 1.4. The downloads of 1.5 will follow soon.
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play alone or together with friends.
 
@@ -46,10 +48,11 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | Left Alt | Precision walk |
 | Q | Dash once unlocked |
 | E | Interact or start a nearby trial |
+| T | In a conversation: type a question of your own |
 | 1 | Magic on or off, once it is awake |
 | Left mouse button | Cast the chosen ability while magic is on. Hold it to keep casting |
 | 2 | Begin or end the Astral Form, from Magic Mastery 10. In flight: W, A, S and D fly where you look, Space climbs, Ctrl sinks, Shift is faster, Q dashes |
-| P | Field guide with training, trial records, the mark, echoes, missions and Magic Mastery |
+| P | Field guide with the story, training, trial records, the mark, echoes, missions and Magic Mastery |
 | R | Restart the current trial |
 | X | End a trial, bank a Freestyle medal or leave a mission |
 | J | Go to the mission your friends are in |
@@ -67,9 +70,18 @@ The village has a past that nobody likes to talk about. Ask Owen and Finn, follo
 
 Everything on the islands has a reason, and the people there know what you did.
 
+The story has chapters. The one you are in and the next thing to do stand on the left side of the screen, and a small golden sign shows where that is. **Story** in the Field guide has every chapter so far, and lets you follow another one first. **Story in sight** in the settings turns the sign off, or both.
+
 - Tharser teaches you to move. Against the Hollow that is not enough, so after five lessons he sends you to the one who can wake your magic. Only then does he take you to Wellspring and into missions.
 - Willow Run is what is left of a whole world. Every anchor you light in a mission sends one of its pieces home. It glides in and stays in the sky around Willow Run.
 - **Finn**, **Marcus**, **Owen** and Tharser talk about what you did last: a mission, a medal, a fall too many. Each time you bring something home, Owen may say a little more about the day the world broke.
+- Chapter VI, **Fractured Truths**, begins after chapters III and IV: when Tharser knows about the empty gate and Wellspring is safe. Owen's stall is empty. Look for him in the north. His lantern makes four places on the island remember one evening, thirty years ago, and at the gate you live through the end of it: the ground falls away behind you, so run. Afterwards you decide who may know.
+
+### The people of Willow Run
+
+Next to Finn, Owen and Marcus, five more people live here: **Nell** the miller, **Tobias** who lights the lanterns, **Ada** the gardener, and the children **Jory** and **Pim**. They walk around the village, stop for a talk, call something when you come by, and jump out of the way when you do not slow down. At night most of them go inside. Everybody in a game with friends has a village of their own.
+
+Press **T** in a conversation and ask whatever you like, in English or Dutch. A tiny model of 280 kilobytes, trained for this game, works out what the question is about. The answers are written by hand and depend on who you ask and on what has happened so far. Somebody who does not know the answer knows who does.
 
 ### The Hollow
 
@@ -123,7 +135,7 @@ The settings have separate volumes for the music, for sound effects, and for win
 
 ### Developer Tools
 
-**Developer Tools** on the pause screen are for looking around and for testing. Turn on **Developer mode** first: every ability is open, and a readout shows the position, velocity, frames per second and the island. You can fly with an adjustable speed and jump to any landing spot. Meanwhile your save stands still. Turn it off, and you are back where you were.
+**Developer Tools** on the pause screen are for looking around and for testing. Turn on **Developer mode** first: every ability is open, and a readout shows the position, velocity, frames per second and the island. You can fly with an adjustable speed and jump to any landing spot. Meanwhile your save stands still. Turn it off, and you are back where you were. **Try chapter VI** starts that chapter from its first page, whatever your save says.
 
 | Input in developer mode | Action |
 | --- | --- |
@@ -139,9 +151,9 @@ To add **Reset saved progress** to the Developer Tools, run `godot --path . -- -
 
 The effects of magic come from the Sunstep Arcane VFX Library 2.0, which is in `Arcana/` as it was delivered. The game never edits it. `effects/arcane_show.gd` lists which effect is used for what, with its size, colors and the parts that are left out, and any script can show one with `ArcaneShow.play("fire_hit", place)`. After putting a newer library in `Arcana/`, run `godot --headless --path . --script res://tools/arcane_daylight.gd` once.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`, the suite for the effects of the Arcane library with `godot --headless --path . --script res://tools/update_13_test.gd`, and the suite for the story with `godot --headless --path . --script res://tools/update_14_test.gd`. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`, the suite for the effects of the Arcane library with `godot --headless --path . --script res://tools/update_13_test.gd`, and the suite for the story with `godot --headless --path . --script res://tools/update_14_test.gd`. Version 1.5 has three: `update_15_test.gd` plays chapter VI, `update_15_folk_test.gd` follows the villagers and the thread of the story, and `update_15_talk_test.gd` asks questions. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
 
-Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free.
+Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free. `update_15_online_test.gd` does the same for what is new in 1.5.
 
 ## Editing the project
 
@@ -158,6 +170,10 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `systems/tutorial_journey.gd` holds Tharser’s dialogue, the lessons and the travel between islands. `ValleyGround.DAWN_ORIGIN` moves Dawn Isle’s course as a whole; move its `SkyIsle` and stream along with it.
 - `progression/astral_path.gd` holds the seven phases: name, text, what they ask for and which abilities they open. Phases without steps in `steps()` belong to later chapters and stay closed.
 - `systems/opening_journey.gd` plays the opening, and `environments/home/` builds the room. `progression/chronicle.gd` remembers what happened in the story. `systems/village_news.gd` holds what people say about it, `missions/land_memory.gd` what an anchor remembers, and `environments/homecoming.gd` hangs the pieces in the sky.
+- `progression/storyline.gd` holds the chapters and their steps. A step has words, a tip, a place and a question to the save that says whether it is done. `systems/story_guide.gd` finds the way to it, and `ui/story_card.gd` and `ui/story_page.gd` show it. A new chapter is a few lines in `_write()`.
+- `systems/truth_journey.gd` plays chapter VI and `progression/truth_tale.gd` holds what is said in it. `environments/night/night_layout.gd` is the course of that evening, `night_world.gd` builds it, and `systems/night_run.gd` runs it: how fast the light comes is at the top. The scenes at the four places are in `environments/night/memory_place.gd`. `tools/night_pilot.gd` can play the course to see if it can be done.
+- `systems/village_life.gd` says who walks where, for how long, and what they call out. `environments/village_paths.gd` is the map of their paths, and `characters/stroll.gd` moves them. `tools/make_folk.gd` makes their models out of the ones that were already there, and `resources/folk/` holds who they are. `systems/folk_talk.gd` has their small talk.
+- `talk/voices/` holds what everybody answers to a typed question, one file per person. `talk/topics.gd` lists what a question can be about. To teach the model more ways to ask something, add them in `tools/topic_examples.gd` and run `godot --headless --path . --script res://tools/teach_topics.gd`. It takes half a minute and ends with an exam. `talk/topic_ear.gd` listens, and `talk/conversation.gd` puts it all together.
 - `systems/village_talk.gd` holds what Marcus, Finn and Owen say, Owen's memories and the inscription at the empty anchor. `progression/echoes.gd` lists what can be found out. `environments/old_route.gd` builds the old route.
 - `resources/magic/` holds the numbers of magic: one file per ability (damage, speed, cost, cooldown, reach, size) and `mastery_rules.tres` with the XP curve, the rewards, the highest level and the list of abilities. A new ability is one more `MagicAbility` file with a scene that extends `MagicBolt`; the Mastery tab and the save know it by themselves.
 - `magic/magic_mastery.gd` keeps the level, the XP and what is awake. `magic/magic_caster.gd` aims, throws and pools. `magic/fireball.gd` is only what a Fireball looks and sounds like.

@@ -227,6 +227,9 @@ func _drop_onto(spot: Vector3) -> Dictionary:
 func _clear_of_rock(at: Vector3) -> Vector3:
 	var point := Vector2(at.x, at.z)
 	var isle := ValleyGround.isle_at(point)
+	if isle.id == NightLayout.ID:
+		# There is no rock left below that one.
+		return at
 	var inside := isle.margin(point) + fall_size.x * 0.8
 	if inside <= 0.0 or at.y < isle.lift - isle.depth - 2.0:
 		return at

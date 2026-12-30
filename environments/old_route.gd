@@ -25,6 +25,11 @@ var _rift := MeshInstance3D.new()
 var _rift_light := ShaderMaterial.new()
 var _echo := AudioStreamPlayer3D.new()
 var _surge := 0.0
+## How much of the ring remembers, from 0 to 1. The fourth stone came back as a
+## flame in a lantern (see TruthJourney).
+var whole := 0.0
+## How far the ring holds its rift open, from 0 to 1.
+var held := 0.0
 var _random := RandomNumberGenerator.new()
 
 func build() -> void:
@@ -217,6 +222,17 @@ func _dormant_rift() -> void:
 func reading_spot() -> Vector3:
 	return _anchor.to_global(Vector3(2.75, 0.0, 2.05) + Vector3(0.0, 0.0, 1.45).rotated(Vector3.UP, -0.30))
 
+## A place around the ring, seen from the middle of its foot.
+func beside(at: Vector3) -> Vector3:
+	return _anchor.to_global(at)
+
+func middle() -> Vector3:
+	return beside(Vector3(0.0, RADIUS - 0.10, 0.0))
+
+## Where the fourth stone belongs.
+func setting() -> Vector3:
+	return beside(Vector3(RADIUS + 0.72, RADIUS - 0.10, 0.0))
+
 ## From 0 far away to 1 beside the stones.
 func nearness() -> float:
 	if not is_instance_valid(watcher):
@@ -234,19 +250,19 @@ func stir() -> void:
 	motion.tween_property(self, "_surge", 0.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 
 func _process(delta: float) -> void:
-	var wanted := maxf(nearness() * 0.75, _surge)
+	var wanted := maxf(maxf(nearness() * 0.75, whole), maxf(_surge, held))
 	awake = lerpf(awake, wanted, 1.0 - exp(-(12.0 if _surge > 0.0 else 2.2) * delta))
 	if absf(awake - wanted) < 0.002 and awake < 0.002 and not _rift.visible:
 		return
 	var beat := 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.0039)
 	_symbol.set_shader_parameter("awake", clampf(awake * beat + _surge, 0.0, 1.0))
 	_symbol.set_shader_parameter("bloom", _surge * 0.8)
-	_crystal.albedo_color = DULL.lerp(LIVING, clampf(awake * beat * 0.45 + _surge, 0.0, 1.0))
-	_rift.visible = _surge > 0.01
+	_crystal.albedo_color = DULL.lerp(LIVING, clampf(awake * beat * 0.45 + _surge + whole, 0.0, 1.0))
+	_rift.visible = _surge > 0.01 or held > 0.01
 	if _rift.visible:
 		var flicker := 0.72 + 0.28 * signf(sin(Time.get_ticks_msec() * 0.043) + sin(Time.get_ticks_msec() * 0.029))
-		_rift_light.set_shader_parameter("presence", _surge * flicker)
-		_rift_light.set_shader_parameter("power", 0.6 + _surge)
+		_rift_light.set_shader_parameter("presence", maxf(_surge * flicker, held))
+		_rift_light.set_shader_parameter("power", 0.6 + maxf(_surge, held))
 
 func _ember(at: Vector3, size: float) -> void:
 	var glow := MeshInstance3D.new()

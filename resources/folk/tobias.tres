@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/keeper.glb" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/folk/tobias.res" id="3"]
+
+[resource]
+script = ExtResource("1")
+role = "Lamplighter"
+speaker = "Tobias"
+message = "Four lanterns, and every one of them has its own moods. I light them, I put them out again. Thirty years now.\n\nOwen has one as well, behind his stall. That one I am not allowed to touch."
+color = Color(0.9, 0.8, 0.52, 1)
+outfit = ExtResource("2")
+idle_offset = 3.1
+look = ExtResource("3")
+size = 0.97
+head = 1.0
+stoop = 0.3

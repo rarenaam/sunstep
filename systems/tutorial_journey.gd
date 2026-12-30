@@ -20,6 +20,8 @@ const LESSONS := {
 	"gap": ["Leap the boardwalk gap", "SHIFT + SPACE"]
 }
 const REWARD := 30
+const HELD := "You held it. A whole island breathes because of you.\n\nI watched them come. They had a hundred islands to choose from, and they waited until the day your mark woke up."
+const SEVEN_LINES := "I burned the list. Then I wrote it again from memory, with seven lines. The last one is empty.\n\nOne day somebody will tell us what belongs there."
 const STEPS := [Vector2(-10.20, -4.7), Vector2(-10.34, -8.1), Vector2(-10.07, -11.9),
 	Vector2(-10.58, -16.0), Vector2(-10.21, -20.3), Vector2(-10.38, -24.2)]
 
@@ -42,6 +44,7 @@ var travelling: bool:
 ## Set by the game: what Tharser has beyond these islands.
 var missions: MissionRun
 var desk: MissionDesk
+var memory: NightRun
 var tracker := IslandTracker.new()
 var passage := RiftPassage.new()
 var guide: TrailNPC
@@ -108,6 +111,8 @@ func talk() -> void:
 	elif _progress.story.has("anchor") and not _progress.story.has("tharser_gate"):
 		_say("You are quiet. Something is on your mind.",
 			[["I found an anchor without a rift", _tell_gate], ["Return to Dawn Isle", travel], ["It is nothing", _hud.close_dialogue]])
+	elif _knows_why_now():
+		_say(HELD, [["They came for me?", _tell_hunt], ["Return to Dawn Isle", travel], ["Let me catch my breath", _hud.close_dialogue]])
 	elif _progress.tutorial_done():
 		if _unsent():
 			_ask_for_more()
@@ -117,7 +122,12 @@ func talk() -> void:
 			return
 		var news := VillageNews.pick("Tharser", _progress.chronicle)
 		_progress.chronicle.hear("Tharser")
-		_say(praise(_progress.phase) if news.is_empty() else news, _with_well([["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where], ["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper], ["Stay here", _hud.close_dialogue]]))
+		var honest := _progress.chronicle.has("vi_tharser")
+		if news.is_empty():
+			news = SEVEN_LINES if honest else praise(_progress.phase)
+		_say(news, _with_well([["Return to Dawn Isle", travel.bind(SCHOOL)], ["Somewhere else", _ask_where]]
+			+ ([["What do you know about The Forsaken?", _tell_forsaken], ["Are you still one of them?", _tell_order]] if honest else [["What is this mark?", _tell_mark], ["What are we fighting for?", _tell_upper]])
+			+ [["Stay here", _hud.close_dialogue]]))
 	elif _progress.chronicle.has("chosen") and _progress.lessons.is_empty() and not _progress.met_guide:
 		_progress.meet_guide()
 		_say("There you are. Breathe. The first crossing is always the worst one.\n\nThis is Willow Run. It was one world once. Now it is islands, and something out there is still hungry.",
@@ -136,6 +146,20 @@ func _tell_plan() -> void:
 
 func _tell_first_things_first() -> void:
 	_say("First the feet.", [["Step through the rift", travel], ["Not now", _hud.close_dialogue]])
+
+## You held Wellspring, and he has not told you yet why it had to be held.
+func _knows_why_now() -> bool:
+	return _progress.defended > 0 and not _progress.story.has("hollow_hunt") and not _progress.developer_unlock
+
+## What the story asks him next, wherever he waits.
+func _with_story(choices: Array) -> Array:
+	if _knows_pieces_now():
+		choices.push_front(["Look what woke up in me", _tell_pieces])
+	elif _progress.story.has("anchor") and not _progress.story.has("tharser_gate"):
+		choices.push_front(["I found an anchor without a rift", _tell_gate])
+	elif _knows_why_now():
+		choices.push_front(["Why did they come here?", _tell_hunt])
+	return choices
 
 # --- Why there is a wizard, and why there are missions ---
 
@@ -251,7 +275,7 @@ func _talk_outside() -> void:
 	if _defense.fighting():
 		choices.push_front(["Take me to Wellspring", travel.bind(WELL)])
 	else:
-		_with_mission(choices)
+		_with_story(_with_mission(choices))
 	_say(words, choices)
 
 func _tell_hunger() -> void:
@@ -267,12 +291,11 @@ func _talk_well() -> void:
 	elif not _defense.healed:
 		_say("They have almost drunk it dry. Touch the well in the middle, and your mark will wake it. Then they will come for it, all of them at once.\n\nI have to hold this rift open. If it closes, nobody gets home.",
 			[["How do I fight them?", _tell_fight], ["I am ready", _hud.close_dialogue], ["Take me back to Willow Run", travel.bind(HOME)]])
-	elif _progress.defended > 0 and not _progress.story.has("hollow_hunt"):
-		_say("You held it. A whole island breathes because of you.\n\nI watched them come. They had a hundred islands to choose from, and they waited until the day your mark woke up.",
-			[["They came for me?", _tell_hunt], ["Take me back to Willow Run", travel.bind(HOME)], ["Let me catch my breath", _hud.close_dialogue]])
+	elif _knows_why_now():
+		_say(HELD, [["They came for me?", _tell_hunt], ["Take me back to Willow Run", travel.bind(HOME)], ["Let me catch my breath", _hud.close_dialogue]])
 	else:
 		_say("Quiet. I had almost forgotten what that sounds like.\n\nThey will be back one day. The well knows your mark now. Touch it, if you want to meet them on your own terms.",
-			_with_mission([["I will stay a while", _hud.close_dialogue], ["How do I fight them?", _tell_fight], ["Take me back to Willow Run", travel.bind(HOME)]]))
+			_with_story(_with_mission([["I will stay a while", _hud.close_dialogue], ["How do I fight them?", _tell_fight], ["Take me back to Willow Run", travel.bind(HOME)]])))
 
 func _tell_fight() -> void:
 	_say("You do not need a weapon. Your mark burns them. Come down on top of them, dash through them, slide into the ones on the ground. Just do not let them touch you first.\n\nThey come through dark crystals on the old stones. Climb up there and break them with your bare hands.",
@@ -330,6 +353,16 @@ func _tell_doubt() -> void:
 	_say("I do not know. And I do not like that I do not know.\n\nKeep running. I will ask my questions in places where you cannot go yet.",
 		[["Be careful", _hud.close_dialogue]])
 
+# --- After the evening at the gate ---
+
+func _tell_forsaken() -> void:
+	_say("What they tell every recruit. That there was a god who wanted to understand the Null, and that looking at it was not enough. That it cost them half of their mark.\n\nIn the story they are a warning. In the gate they were a person. I think about that difference a lot.",
+		[["So do I", _hud.close_dialogue]])
+
+func _tell_order() -> void:
+	_say("I am still a soldier. I still stand between the Hollow and whoever they want to drink.\n\nBut now I ask who gave the order, and why. You taught me that, recruit. Friend. I am not sure which word to use these days.",
+		[["Friend is fine", _hud.close_dialogue]])
+
 ## Marks answer each other. From 0 far away to 1 beside him.
 func resonance() -> float:
 	return 1.0 - smoothstep(1.8, 6.5, _player.global_position.distance_to(guide.global_position))
@@ -340,7 +373,7 @@ func _talk_school() -> void:
 		_ask_for_more()
 	elif _progress.tutorial_done():
 		_say("Five lessons, and you carried every one of them. The mark chose well.\n\nWillow Run is waiting. The islands beyond it will ask more of you.",
-			_with_mission([["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]], 1))
+			_with_story(_with_mission([["Return to Willow Run", travel], ["Train a little longer", _hud.close_dialogue]], 1)))
 	elif count == 0:
 		_say("This is Trail School. Five lessons: steps, rails, the low gate, the crouch gate and the gap in the boardwalk.\n\nMarcus knows every trick here. Fall off, and I will bring you back.",
 			[["Start training", _hud.close_dialogue], ["Return to Willow Run", travel]])
@@ -426,6 +459,8 @@ func _catch() -> void:
 	var spot := _player.rescue_spot()
 	if place == Drift.ID and missions != null and missions.inside:
 		spot = missions.after_fall(spot)
+	elif place == NightLayout.ID and memory != null:
+		spot = memory.after_fall(spot)
 	passage.catch_fall(spot, _player.local_input.camera_yaw)
 
 # --- Where Tharser waits ---

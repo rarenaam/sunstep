@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_profile.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/keeper.glb" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/characters/folk/young_owen.res" id="3"]
+
+[resource]
+script = ExtResource("1")
+role = "Thirty years ago"
+speaker = "Owen"
+message = ""
+color = Color(1, 0.79, 0.49, 1)
+outfit = ExtResource("2")
+idle_offset = 1.1
+look = ExtResource("3")
+size = 0.76
+head = 1.16
+stoop = 0.0
