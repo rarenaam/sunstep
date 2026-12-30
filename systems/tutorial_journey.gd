@@ -32,6 +32,19 @@ const WELL := IslandAtlas.WELL
 const PATIENCE := 7.0
 ## Beyond this distance nobody notices him anymore.
 const SIGHT := 75.0
+## How somebody asks for the rift, in English and in Dutch.
+const ASKING: Array[String] = ["take me", "bring me", "send me", "i want to go", "i want to travel", "can we go", "can i go", "let us go", "lets go", "travel to", "go to", "open a rift", "open the rift", "open your rift",
+	"breng me", "breng mij", "stuur me", "ik wil naar", "ik wil graag naar", "kunnen we naar", "kan ik naar", "mag ik naar", "gaan we naar", "reizen naar", "open een rift", "open de rift", "rift openen", "neem me mee"]
+## And without a place to go to.
+const OPENING: Array[String] = ["travel", "i want to travel", "can we travel", "can i travel", "open a rift", "open the rift", "open your rift", "take me somewhere", "take me somewhere else", "reizen", "ik wil reizen", "wil reizen", "open een rift", "open de rift", "rift openen", "breng me ergens"]
+## These ask how, and not for it.
+const QUESTIONS: Array[String] = ["how", "why", "who", "what", "hoe", "waarom", "wie", "wat", "when", "wanneer"]
+const CALLED := {
+	"anchor": ["nameless isle", "the ring", "the anchor"], "forest": ["juniper walk", "the forest", "het bos"], "ridge": ["sun ridge"], "gale": ["gale meadow", "the wind island"],
+	SCHOOL: ["dawn isle", "the school", "trail school", "de school", "the training island"], WELL: ["wellspring", "the well", "de bron"],
+	BeyondLayout.ID: ["the beyond", "beyond", "the wizard", "de tovenaar"], CenterLayout.ID: ["the center", "center", "the centre", "centre", "the crystal", "het kristal", "the arena", "de arena", "het midden", "the waves", "de waves"],
+	HOME: ["willow run", "the village", "het dorp", "take me home", "bring me home", "breng me naar huis", "breng me terug", "take me back"]
+}
 
 var place: String:
 	get: return tracker.current
@@ -44,6 +57,7 @@ var travelling: bool:
 ## Set by the game: what Tharser has beyond these islands.
 var missions: MissionRun
 var desk: MissionDesk
+var center: CenterDesk
 var memory: NightRun
 var tracker := IslandTracker.new()
 var passage := RiftPassage.new()
@@ -97,6 +111,8 @@ func talk() -> void:
 		_talk_school()
 	elif place == WELL:
 		_talk_well()
+	elif place == CenterLayout.ID:
+		center.talk()
 	elif post.island != HOME:
 		_talk_outside()
 	elif _defense.fighting():
@@ -149,7 +165,7 @@ func _tell_first_things_first() -> void:
 
 ## You held Wellspring, and he has not told you yet why it had to be held.
 func _knows_why_now() -> bool:
-	return _progress.defended > 0 and not _progress.story.has("hollow_hunt") and not _progress.developer_unlock
+	return _progress.defended > 0 and not _progress.story.has("hollow_hunt") and not _progress.frozen
 
 ## What the story asks him next, wherever he waits.
 func _with_story(choices: Array) -> Array:
@@ -165,7 +181,7 @@ func _with_story(choices: Array) -> Array:
 
 ## Five lessons done, and still nothing that stops the Hollow.
 func _needs_magic() -> bool:
-	return _progress.tutorial_done() and not _progress.magic.awakened and not _progress.developer_unlock
+	return _progress.tutorial_done() and not _progress.magic.awakened and not _progress.frozen
 
 ## And nobody has told the runner where to find it.
 func _unsent() -> bool:
@@ -205,7 +221,7 @@ func _tell_east() -> void:
 		[["I will hurry", _hud.close_dialogue]])
 
 func _knows_pieces_now() -> bool:
-	return _progress.tutorial_done() and _progress.magic.awakened and not _progress.developer_unlock and not _progress.chronicle.has("pieces")
+	return _progress.tutorial_done() and _progress.magic.awakened and not _progress.frozen and not _progress.chronicle.has("pieces")
 
 func _tell_pieces() -> void:
 	var words := "Show me your hands. He did it. He really did it.\n\nThen you are ready for the thing I came here for."
@@ -236,6 +252,8 @@ func _with_well(choices: Array) -> Array:
 func _with_mission(choices: Array, place_in_list := 0) -> Array:
 	if desk != null and desk.is_open():
 		choices.insert(place_in_list, ["Do you have a mission for me?", desk.ask])
+	if center != null and center.is_open():
+		choices.insert(mini(place_in_list + 1, choices.size()), ["Take me to The Center", center.ask])
 	return choices
 
 ## Every other island he can open his rift to right now.
@@ -244,9 +262,45 @@ func destinations() -> Array[String]:
 	for id: String in IslandAtlas.ISLANDS:
 		if id == place or (id == WELL and not _well_open()) or IslandAtlas.has_own_door(id):
 			continue
+		if id == CenterLayout.ID:
+			if center != null and center.is_open():
+				found.append(id)
+			continue
 		if id in [HOME, SCHOOL, WELL] or (_progress.visited.has(id) and _can_reach(id)):
 			found.append(id)
 	return found
+
+## Somebody asks him in their own words to open the rift. Says whether it was
+## that: otherwise it is a question like any other.
+func asked_to_travel(words: String) -> bool:
+	if not (_progress.tutorial_done() or _progress.frozen or place == CenterLayout.ID):
+		return false
+	var line := " " + " ".join(TopicEar.words(words)) + " "
+	var asks := ASKING.any(func(some: String) -> bool: return line.contains(" " + some + " "))
+	var bare := OPENING.any(func(some: String) -> bool: return line.contains(" " + some + " ") or line.strip_edges() == some)
+	if not asks and not bare or QUESTIONS.any(func(some: String) -> bool: return line.begins_with(" " + some + " ")):
+		return false
+	if center != null and center.war.fighting():
+		center.talk()
+		return true
+	for id: String in CALLED:
+		if not CALLED[id].any(func(some: String) -> bool: return line.contains(" " + some + " ")):
+			continue
+		if id in destinations():
+			if id == CenterLayout.ID:
+				center.ask()
+			else:
+				_say("%s. Say when." % IslandAtlas.title(id), [["Open the rift", travel.bind(id)], ["Somewhere else", _ask_where], ["Not now", _hud.close_dialogue]])
+		elif id == place:
+			_say("You are standing on it. Where else?", [["Somewhere else", _ask_where], ["Stay here", _hud.close_dialogue]])
+		elif IslandAtlas.has_own_door(id):
+			_say("That one is not mine to open. The violet rift beside Owen's stall goes there, when the old man wants it to.", [["Somewhere else", _ask_where], ["Stay here", _hud.close_dialogue]])
+		else:
+			_say("Not yet. I can only open it where one of us has stood before, and that place is not ready for you, or you are not ready for it.", [["Somewhere else", _ask_where], ["Stay here", _hud.close_dialogue]])
+		return true
+	if bare:
+		_ask_where()
+	return bare
 
 func _can_reach(id: String) -> bool:
 	var secret := str(IslandAtlas.ISLANDS[id].get("secret", ""))
@@ -255,7 +309,7 @@ func _can_reach(id: String) -> bool:
 func _ask_where() -> void:
 	var choices := []
 	for id in destinations():
-		choices.append([IslandAtlas.title(id), travel.bind(id)])
+		choices.append([IslandAtlas.title(id), center.ask if id == CenterLayout.ID else travel.bind(id)])
 	choices.append(["Stay here", _hud.close_dialogue])
 	_say("The rift goes wherever I have stood before. Where to?", choices)
 
@@ -495,6 +549,11 @@ func _wanted_post() -> IslandAtlas.Spot:
 		if at.distance_to(post.arrival) - at.distance_to(nearest.arrival) < 14.0:
 			return post
 	return nearest
+
+## Tharser stands here from now on.
+func settle_at(spot: IslandAtlas.Spot) -> void:
+	_finish_moving()
+	_settle(spot)
 
 func _in_sight(at: Vector3) -> bool:
 	var eye := _camera.view

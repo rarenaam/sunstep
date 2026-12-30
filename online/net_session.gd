@@ -11,7 +11,7 @@ signal entered
 signal refused(reason: String)
 
 enum State { OFFLINE, HOSTING, JOINING, PLAYING, RECONNECTING }
-enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK, SPELL, MISSION, MISSION_ASK }
+enum Kind { REPORT, WORLD, ROSTER, CLOSING, PING, PONG, ATTACK, ASK, SPELL, MISSION, MISSION_ASK, CENTER, CENTER_ASK, SWING }
 
 const PORT := 47624
 ## Raise this for bigger groups. Player colors repeat after ten.
@@ -23,6 +23,8 @@ const HARD_LANDING := 11.6
 ## The longest thing a guest asks about a mission.
 const MISSION_ASK := 9
 const SPELL := 24
+const SWING := 17
+const CENTER_ASK := 8
 const GREETING := "sunskip"
 const NAME_LENGTH := 16
 const SILENCE := 9.0
@@ -37,12 +39,18 @@ var players := {}
 var latency := -1
 var host_name := ""
 var tunnel := HostTunnel.new()
-var version: String = ProjectSettings.get_setting("application/config/version")
+## Games with the same one of these can play together, also when the rest of
+## them differs. Raise it to the new version as soon as anything that friends
+## send each other, or the lands they share, changes.
+const COMMON_VERSION := "1.6.0"
+var version := COMMON_VERSION
 
 var _api := SceneMultiplayer.new()
 var _runner: SunskipRunner
 var _defense: IslandDefense
 var _missions: MissionRun
+var _war: CenterWar
+var _blade: BladeFighter
 var _caster: MagicCaster
 ## The runner is in a place of their own, where nobody else shows up.
 var alone := false
@@ -94,6 +102,9 @@ func _exit_tree() -> void:
 	if is_instance_valid(_missions):
 		_missions.others = func() -> Array: return []
 		_missions.crew = func() -> Array: return []
+	if is_instance_valid(_war):
+		_war.others = func() -> Array: return []
+		_war.friends_down = func() -> int: return 0
 	for i in 6 if _farewell != null else 0:
 		_farewell.poll()
 		OS.delay_msec(20)
@@ -122,6 +133,46 @@ func share_missions(missions: MissionRun) -> void:
 	_missions.asked.connect(func(request: PackedByteArray) -> void:
 		if state == State.PLAYING:
 			_send(1, Kind.MISSION_ASK, request))
+
+## Everybody in the same war, and everybody sees how the others swing.
+func share_center(war: CenterWar, blade: BladeFighter) -> void:
+	_war = war
+	_blade = blade
+	# Whoever is down is no target, but still part of the group.
+	_war.others = func() -> Array: return _places.values()
+	_war.friends_down = func() -> int:
+		return _remotes.values().filter(func(remote: RemoteRunner) -> bool: return remote.is_down()).size()
+	_war.asked.connect(func(request: PackedByteArray) -> void:
+		if state == State.PLAYING:
+			_send(1, Kind.CENTER_ASK, request))
+	blade.swung.connect(func(move: int, pace: float, from: float, stop: float) -> void:
+		if not is_online():
+			return
+		var body := PackedByteArray()
+		body.resize(SWING)
+		body.encode_u32(0, _api.get_unique_id())
+		body.encode_u8(4, move)
+		body.encode_float(5, pace)
+		body.encode_float(9, from)
+		body.encode_float(13, minf(stop, 99.0))
+		if state == State.PLAYING:
+			_send(1, Kind.SWING, body)
+		elif state == State.HOSTING:
+			_pass_on(Kind.SWING, 1, body))
+
+func _pass_on(kind: Kind, sender: int, body: PackedByteArray) -> void:
+	for id: int in players:
+		var line := _line(id) if id != 1 and id != sender else null
+		if line != null and line.get_current_outbound_buffered_amount() < CONGESTED:
+			_send(id, kind, body)
+
+func _show_swing(id: int, body: PackedByteArray) -> void:
+	var remote: RemoteRunner = _remotes.get(id)
+	var pace := body.decode_float(5)
+	var from := body.decode_float(9)
+	var stop := body.decode_float(13)
+	if remote != null and is_finite(pace) and is_finite(from) and is_finite(stop):
+		remote.swing(body.decode_u8(4), clampf(pace, 0.3, 5.0), clampf(from, 0.0, 3.0), stop)
 
 ## Lets everybody see each other's magic. What it hits is up to whoever threw it.
 func share_magic(caster: MagicCaster) -> void:
@@ -314,7 +365,7 @@ func _on_letter(id: int, data: PackedByteArray) -> void:
 func _answer(letter: Array) -> void:
 	if letter.size() == 4 and letter[0] is String and letter[0] == GREETING:
 		if str(letter[1]) != version:
-			_give_up("Your game is version %s and your friend plays %s. Both need the same version." % [version, str(letter[1]).left(12)])
+			_give_up("Your game is version %s and your friend plays %s. Both need the same version." % [ProjectSettings.get_setting("application/config/version"), str(letter[1]).left(12)])
 		elif letter[3] and _password.is_empty():
 			_give_up("password")
 		else:
@@ -499,6 +550,7 @@ func _physics_process(delta: float) -> void:
 		if _rounds % 2 == 0 and players.size() > 1:
 			_share_field(Kind.ATTACK, _defense)
 			_share_field(Kind.MISSION, _missions)
+			_share_field(Kind.CENTER, _war)
 
 func _observe(velocity: Vector3) -> RunnerState:
 	var moment := RunnerState.new()
@@ -516,6 +568,10 @@ func _observe(velocity: Vector3) -> RunnerState:
 	moment.relocations = _relocations
 	moment.phase = _runner.mark.phase
 	moment.essence = _runner.mark.essence
+	if _blade != null:
+		moment.weapon = Armory.number(_blade.weapon)
+		moment.drawn = _blade.drawn
+		moment.down = _war.down
 	return moment
 
 ## Sends everything that came in since the last round in one message.
@@ -584,6 +640,17 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 				if _missions != null and _places.has(id) and body.size() <= MISSION_ASK and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
 					_missions.take_request(body, _places[id])
+			Kind.CENTER_ASK:
+				# One swing can go through a whole crowd.
+				if _war != null and _places.has(id) and body.size() <= CENTER_ASK and _allowance[id] >= 0.2:
+					_allowance[id] -= 0.2
+					_war.take_request(body, _places[id])
+			Kind.SWING:
+				if body.size() == SWING and _allowance[id] >= 1.0:
+					_allowance[id] -= 1.0
+					body.encode_u32(0, id)
+					_show_swing(id, body)
+					_pass_on(Kind.SWING, id, body)
 			Kind.SPELL:
 				if body.size() == SPELL and _allowance[id] >= 1.0:
 					_allowance[id] -= 1.0
@@ -604,6 +671,12 @@ func _on_packet(id: int, bytes: PackedByteArray) -> void:
 			Kind.MISSION:
 				if _missions != null:
 					_missions.take_report(body)
+			Kind.CENTER:
+				if _war != null:
+					_war.take_report(body)
+			Kind.SWING:
+				if body.size() == SWING:
+					_show_swing(body.decode_u32(0), body)
 			Kind.SPELL:
 				if body.size() == SPELL:
 					_show_spell(body.decode_u32(0), body)

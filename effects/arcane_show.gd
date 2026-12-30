@@ -21,6 +21,7 @@ const COVER := 0.7
 const PALETTES := {
 	"astral": {"primary": "2a63ff", "secondary": "42d6ff", "accent": "eaffff"},
 	"hollow": {"primary": "7a22d8", "secondary": "c750ff", "accent": "f6dcff"},
+	"ash": {"primary": "e8571c", "secondary": "ffa24a", "accent": "fff0d6"},
 	"violet": {"primary": "a33fff", "secondary": "ff6afb", "accent": "fff3ff"},
 	"mark": {"primary": "1a76f3", "secondary": "4be9ff", "accent": "eaffff"}
 }

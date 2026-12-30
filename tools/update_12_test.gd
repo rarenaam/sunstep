@@ -385,7 +385,7 @@ func _test_many() -> void:
 func _test_magic() -> void:
 	await _begin(2, 77)
 	_magic.restore({"rift_open": true, "arrived": true, "met": true, "awakened": true, "explained": true, "level": 5, "xp": 0, "unlocked": ["fireball"]})
-	_check(_caster._field() == _missions, "magic aims at the Hollow of the mission")
+	_check(_caster.field() == _missions, "magic aims at the Hollow of the mission")
 	var xp := _magic.xp
 	_missions.scorch({"crystal": 0}, HollowField.CRYSTAL_TOUGHNESS)
 	_check(_missions.crystals_left() == _missions.plan.crystals.size() - 1 and _magic.xp > xp, "fire breaks its crystals and teaches magic")

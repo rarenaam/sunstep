@@ -52,6 +52,8 @@ var _step := 0
 var _talking := false
 ## He has said what he came for.
 var _offered := false
+## Somebody only wants to see a part of it again. Nothing is told or saved.
+var showing := false
 
 func setup(runner: SunskipRunner, camera: FollowCamera, progress: ParkourProgress, hud: GameHUD, journey: TutorialJourney, valley: WillowRun) -> void:
 	_runner = runner
@@ -94,6 +96,46 @@ func begin() -> void:
 	_place_guide()
 	_begin("born")
 
+## Plays one of its parts once more: "born", "rift" or "leave", which goes on
+## until the islands are in sight.
+func show_again(which: String) -> void:
+	let_go()
+	showing = true
+	_room.reset()
+	_journey.tracker.set_island(PLACE)
+	_valley.mood.arrive(PLACE, 0.0)
+	_place_guide()
+	for target: InteractionTarget in _room.targets.values():
+		target.enabled = false
+	match which:
+		"born":
+			_runner.place_at(HomeLayout.at(HomeLayout.START, 0.03), 0.0)
+			_camera.face(Vector3(0.18, 0.0, -1.0).normalized())
+			_camera.settle(_runner.global_position)
+			_hud.narrator.tell(BEFORE)
+			_begin("born")
+		"rift":
+			_crack()
+		"leave":
+			_runner.place_at(HomeLayout.at(HomeLayout.WITNESS, 0.03), _yaw(HomeLayout.WITNESS, HomeLayout.RIFT))
+			_room.stop_time()
+			_room.open_rift(0.0)
+			guide.position = HomeLayout.at(HomeLayout.STRANGER, 0.02)
+			guide.rotation.y = _yaw(HomeLayout.STRANGER, HomeLayout.WITNESS)
+			guide.fade(true, 0.0)
+			_go_with_him()
+
+## Ends whatever goes on here on the spot, because the runner is about to be
+## elsewhere. Nothing of it counts.
+func let_go() -> void:
+	if active():
+		showing = true
+		_hud.narrator.open(true)
+		_hud.narrator.hush()
+		_hud.title_card("", "")
+		_finish(false)
+	showing = false
+
 func _place_guide() -> void:
 	if guide == null:
 		guide = GUIDE.instantiate() as TrailNPC
@@ -122,6 +164,9 @@ func _end_scene(next: String) -> void:
 	staged.emit(false)
 
 func _enter_room() -> void:
+	if showing:
+		_finish(false)
+		return
 	_end_scene("room")
 	_wait = -1.0
 
@@ -161,6 +206,9 @@ func _finish(heard_it := true) -> void:
 		guide.queue_free()
 		guide = null
 	_room.reset()
+	if showing:
+		showing = false
+		return
 	_progress.chronicle.tell("home")
 	if heard_it:
 		_progress.chronicle.tell("chosen")
@@ -301,6 +349,10 @@ func _film_rift(t: float) -> void:
 # --- The offer ---
 
 func _meet() -> void:
+	if showing:
+		_hud.narrator.hush()
+		_finish(false)
+		return
 	guide.position = HomeLayout.at(HomeLayout.STRANGER, 0.02)
 	guide.set_rest(_yaw(HomeLayout.STRANGER, HomeLayout.WITNESS))
 	guide.rotation.y = _yaw(HomeLayout.STRANGER, HomeLayout.WITNESS)
@@ -359,6 +411,9 @@ func _follow_talk(delta: float) -> void:
 func _leave() -> void:
 	_talking = false
 	_hud.close_dialogue()
+	_go_with_him()
+
+func _go_with_him() -> void:
 	guide.set_process(false)
 	guide.target.enabled = false
 	guide.get_node("Body").process_mode = Node.PROCESS_MODE_DISABLED

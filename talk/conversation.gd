@@ -21,6 +21,8 @@ const VOICES := {
 ## The topic that is about somebody, for who asks them about themselves.
 const OWN := {"Finn": "finn", "Marcus": "marcus", "Owen": "owen", "Tharser": "tharser", "The wizard": "wizard", "Nell": "nell", "Tobias": "tobias", "Ada": "ada", "Jory": "kids", "Pim": "kids"}
 const BACK := "Where were we?"
+## In front of a subject that no story is about. See OddSubjects.
+const ODD := "odd:"
 
 var ear := TopicEar.new()
 ## Whether something has happened, per word that voices use. See _known.
@@ -36,9 +38,14 @@ var _voices := {}
 ## Takes a question out of somebody's hands: who and which topic. Says whether
 ## it did.
 var instead := func(_who: String, _topic: String) -> bool: return false
+## Somebody may be asked to do something instead of to tell something: who, and
+## the words as they were typed. Says whether that is what happens now.
+var errand := func(_who: String, _words: String) -> bool: return false
 ## Who the story leads to now. They need not send anybody to themselves.
 var awaited := func() -> String: return ""
 var _last := ""
+## The word that gave an odd subject away, as it was typed.
+var _word := ""
 var _speaker := ""
 var _asked := {}
 ## What the last question may have been about, when nobody was sure.
@@ -69,6 +76,8 @@ func ask(target: InteractionTarget, words: String) -> void:
 	if who != _speaker:
 		_speaker = who
 		_last = ""
+	if errand.call(who, words):
+		return
 	_reply(target, understand(who, words), words)
 
 ## The topic of a question for this person, or "" when nobody could tell.
@@ -83,6 +92,10 @@ func understand(who: String, words: String) -> String:
 		return ""
 	var heard := ear.hear(plain)
 	var topic: String = heard[0][0]
+	var odd := OddSubjects.find(words)
+	if not odd.is_empty() and OddSubjects.matters(topic, heard[0][1]):
+		_word = odd[1]
+		return ODD + str(odd[0])
 	if heard[0][1] < TopicEar.SURE or topic == "none":
 		for guess: Array in heard.slice(0, 3):
 			if guess[1] > 0.1:
@@ -93,6 +106,10 @@ func understand(who: String, words: String) -> String:
 ## What somebody says about it, now.
 func words_for(who: String, topic: String) -> String:
 	var voice: GDScript = VOICES[who]
+	if topic.begins_with(ODD):
+		_last = ""
+		var line := _next(who, topic, voice.ODD[topic.trim_prefix(ODD)])
+		return line.replace("{word}", _word.capitalize()).replace("{sum}", _word)
 	if topic == "why" and voice.ANSWERS.has("why:" + _last):
 		topic = "why:" + _last
 	elif topic == "next" and awaited.call() == who and voice.ANSWERS.has("next:me"):
@@ -142,7 +159,8 @@ func _known(fact: String) -> bool:
 func follow_ups(who: String, topic: String, most := 2) -> Array[String]:
 	var voice: GDScript = VOICES[who]
 	var found: Array[String] = []
-	for id: String in _guesses + (Topics.near(topic) if Topics.ALL.has(topic) else []) + voice.LIKES:
+	var close: Array = OddSubjects.NEAR[topic.trim_prefix(ODD)] if topic.begins_with(ODD) else Topics.near(topic) if Topics.ALL.has(topic) else []
+	for id: String in _guesses + close + voice.LIKES:
 		if found.size() >= most:
 			break
 		if id in found or id == topic or id == OWN[who] or Topics.question(id).is_empty() or _asked.has(who + ":" + id) and not id in _guesses:

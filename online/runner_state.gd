@@ -2,7 +2,7 @@ class_name RunnerState
 extends RefCounted
 ## One moment of a runner, small enough to send many times per second.
 
-const SIZE := 33
+const SIZE := 34
 const FAR := 4000.0
 const FAST := 90.0
 
@@ -21,6 +21,11 @@ var relocations := 0
 ## The mark in the neck: its phase, and how much Essence it holds.
 var phase := 1
 var essence := 0.0
+## The weapon in Armory, whether it is in their hands, and whether they are
+## down at The Center.
+var weapon := 0
+var drawn := false
+var down := false
 
 func encode() -> PackedByteArray:
 	var bytes := PackedByteArray()
@@ -38,6 +43,7 @@ func encode() -> PackedByteArray:
 	bytes.encode_u8(30, clampi(roundi(impact * 8.0), 0, 255))
 	bytes.encode_u8(31, relocations & 0xff)
 	bytes.encode_u8(32, (phase & 7) << 5 | roundi(clampf(essence, 0.0, 1.0) * 31.0))
+	bytes.encode_u8(33, weapon & 15 | int(drawn) << 4 | int(down) << 5)
 	return bytes
 
 ## Returns null for anything a real runner could not have sent.
@@ -64,4 +70,7 @@ static func decode(bytes: PackedByteArray) -> RunnerState:
 	state.relocations = bytes.decode_u8(31)
 	state.phase = maxi(1, bytes.decode_u8(32) >> 5)
 	state.essence = (bytes.decode_u8(32) & 31) / 31.0
+	state.weapon = bytes.decode_u8(33) & 15
+	state.drawn = bytes.decode_u8(33) >> 4 & 1 == 1
+	state.down = bytes.decode_u8(33) >> 5 & 1 == 1
 	return state

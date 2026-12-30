@@ -6,8 +6,26 @@ extends RefCounted
 const GOODBYE := "Goodbye, Owen"
 const LIKES := ["shop", "suns", "work", "past", "like", "food"]
 const POINT := ["I sell apples. For answers you want %s.", "%s might know. I would ask, but then they start talking.", "That is not on my shelf. Try %s."]
-const LOST := ["I heard the words. I did not see the question.", "Is that something I sell? No? Then I do not have it.", "Say it once more. I was counting."]
+const LOST := ["I do not know anything about that. I am not going to pretend, that is bad for business.", "I heard the words, but I do not know what you want to know. Say it differently, or ask me about something on this side of the counter."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Not here. Cookies are at Nell's, in the mill, and she does not charge for them. I have told her what I think of that. Mine are apples. They are also sweet, and they are good for you."],
+	"drink": ["Apple juice, if you wait until I drop a crate."],
+	"animals": ["There is something small that lives under my crates. We have an agreement. It gets the ones that fell, and I do not go looking for it."],
+	"machine": ["“{word}”? I do not sell that. I do not know what it is either, and I am quite sure that nobody here does."],
+	"faraway": ["“{word}”? I do not know it. That is somewhere in your world. If they eat apples there, tell them where I am."],
+	"sport": ["I stand still for a living."],
+	"homework": ["I do sums for my own till. Yours are yours."],
+	"money": ["There is money, and there is who still owes you some. I keep a list. You are not on it yet. That is a compliment."],
+	"clock": ["Too late for the good apples, too early to close."],
+	"color": ["Red sells better than green. So: red."],
+	"sick": ["You look a bit pale. Take an apple. Take two, one for later. No, put your purse away."],
+	"sums": ["{sum}. That one was free. For the next one I start counting."]
+}
 const ANSWERS := {
+	"center": ["The place that everybody wants to have. I have been in business for thirty years. If everybody wants it and nobody has it, the price is wrong. Stay away from it. Or do not, you have that look."],
+	"war": ["I had enough of that for one lifetime when I was eight. Come back in one piece. You still have to eat your apple."],
+	"blades": ["I have a knife for apples. If you want a big one, your red friend keeps a whole rack of them."],
 	"hello": [["free", "Good day! Look at that, I said it as if I meant it."], "Good day. Apples on the left, opinions nowhere."],
 	"bye": ["Good day. Mind the crate."],
 	"thanks": [["free", "No. That is my line."], "It is just an apple. Or it is just an answer. Both are priced to sell."],

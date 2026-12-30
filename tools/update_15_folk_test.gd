@@ -297,7 +297,10 @@ func _test_talk() -> void:
 	nell.stroll.stand_at({"spot": &"plaza_west", "rest": Vector2(5, 6)})
 	nell.stroll.walk_to(&"store")
 	await _step(MoveCommand.new(), 30)
-	await _place(nell.global_position + Basis(Vector3.UP, nell.rotation.y) * Vector3(0.9, 0.1, 0.2))
+	await _place(nell.global_position + Basis(Vector3.UP, nell.rotation.y) * Vector3(0.0, 0.1, -1.1))
+	# Looking at her, because somebody else may stand close by as well.
+	_runner.rotation.y = atan2(_runner.global_position.x - nell.global_position.x, _runner.global_position.z - nell.global_position.z)
+	_game.camera.face((nell.global_position - _runner.global_position) * Vector3(1, 0, 1))
 	await _step(MoveCommand.new(), 10)
 	_check(_runner.interactions.current == nell.target, "somebody who walks can be spoken to")
 	_key(KEY_E)

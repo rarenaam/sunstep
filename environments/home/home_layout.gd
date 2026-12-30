@@ -27,7 +27,7 @@ static func land() -> SkyIsle:
 	return _land
 
 static func holds(point: Vector2) -> bool:
-	return point.x > 700.0 and point.y > -200.0 and point.y < 700.0
+	return point.x > 700.0 and point.x < 1500.0 and point.y > -200.0 and point.y < 700.0
 
 static func spot() -> IslandAtlas.Spot:
 	var found := IslandAtlas.Spot.new()

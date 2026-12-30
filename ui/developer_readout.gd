@@ -20,14 +20,14 @@ func setup(hud: GameHUD, player: SunskipRunner) -> void:
 	offset_top = -30
 	var stack := _hud.make_stack(3)
 	add_child(stack)
-	stack.add_child(_hud.make_text("DEVELOPER MODE   ·   PROGRESS PAUSED", 12, GameTheme.SKY, true))
+	stack.add_child(_hud.make_text("DEVELOPER MODE", 12, GameTheme.SKY, true))
 	_lines = _hud.make_text("", 15, GameTheme.IVORY)
 	_lines.custom_minimum_size.x = 270.0
 	stack.add_child(_lines)
 	hide()
 
 func _process(delta: float) -> void:
-	visible = _hud.progress.developer_unlock and (_hud.page.is_empty() or _hud.page == "development")
+	visible = _hud.progress.developer_unlock and _hud.page.is_empty() and not _hud.developer.scenes.playing()
 	_wait -= delta
 	if not visible or _wait > 0.0:
 		return
@@ -35,6 +35,14 @@ func _process(delta: float) -> void:
 	var at := runner.global_position
 	var pace := runner.velocity
 	var island := IslandAtlas.island_at(at)
-	_lines.text = "Position    %.1f   %.1f   %.1f\nVelocity    %.1f   %.1f   %.1f\nSpeed    %.1f m/s   ·   %s\nIsland    %s\nFrames    %d per second" % [
+	var tools := _hud.developer
+	var state := ["O   Tools", "L   Last scene"]
+	if tools.frozen:
+		state.append("K   Frozen")
+	if not is_equal_approx(tools.speed, 1.0):
+		state.append("Speed %d%%" % roundi(tools.speed * 100.0))
+	if _hud.progress.rehearsing:
+		state.append("Story to try out")
+	_lines.text = "   ·   ".join(state) + "\nPosition    %.1f   %.1f   %.1f\nVelocity    %.1f   %.1f   %.1f\nSpeed    %.1f m/s   ·   %s\nIsland    %s\nFrames    %d per second" % [
 		at.x, at.y, at.z, pace.x, pace.y, pace.z, pace.length(), "Flying" if runner.flying else str(RunnerMotor.Mode.keys()[runner.mode]).capitalize(),
 		"%s (%s)" % [IslandAtlas.title(island), island] if not island.is_empty() else "None, open air", roundi(Engine.get_frames_per_second())]

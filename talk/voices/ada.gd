@@ -4,8 +4,24 @@ extends RefCounted
 const GOODBYE := "On the path, yes"
 const LIKES := ["flowers", "suns", "kids", "work", "like", "water", "house"]
 const POINT := ["That does not grow in my garden. Ask %s.", "I talk to roses. For the rest there is %s.", "%s knows that. I know what to do with the dirt on your shoes."]
-const LOST := ["That one did not take root. Plant it again?", "I was listening to the beans. What did you want to know?", "I hear a question, but I do not recognize the leaves."]
+const LOST := ["I do not know anything about that. If it had roots, I would.", "I do not understand what you mean. Ask me again, but simpler. I talk to beans all day."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Nell uses my mint for the green ones. The children pick it off and give it to the snails. So the snails are doing very well."],
+	"drink": ["Mint tea. You pour the water, you wait, and in the meantime you do not step on the mint."],
+	"animals": ["Snails. We are at war, politely. I carry them to the other side of the brook, and in the morning they are back."],
+	"machine": ["“{word}”? I do not know what that is. Does it need water? No? Then I cannot help you with it."],
+	"faraway": ["“{word}”? That does not mean anything to me. It must be in your world. What grows there?"],
+	"sport": ["Not in the garden. Whatever it is, not in the garden."],
+	"homework": ["Plant a bean, and write down every day how long it is. There, homework. You will thank me for it."],
+	"money": ["Seeds are better. Put a coin in the ground and see what happens."],
+	"clock": ["The roses have only just opened. So it is not as late as you think."],
+	"color": ["Green, and there are eleven of them in this bed alone. Look again."],
+	"sick": ["Chew on this. No, it is not nice. That is how you know that it works."],
+	"sums": ["{sum}. I plant in rows. You get good at that."]
+}
 const ANSWERS := {
+	"center": ["Something that kept everything together, he said. Like a root. If that is so, then you do not pull at it from ten sides. But nobody asks a gardener."],
 	"hello": ["Hello! Stop. Look down. One step to the left. Hello.", "Good day. On the path, please."],
 	"bye": ["Go around the bed, not through it!"],
 	"thanks": ["Thank me by lifting your feet."],

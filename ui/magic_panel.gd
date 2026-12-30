@@ -20,6 +20,8 @@ var _gain: Label
 var _gained := 0
 var _gain_time := 0.0
 var _shown_share := 0.0
+## Something else stands right above it, this high.
+var lift := 0.0
 var _shake := 0.0
 var _hit := 0.0
 var _picture: Texture2D
@@ -129,7 +131,7 @@ func _process(delta: float) -> void:
 	if _gain_time > 0.0:
 		_gain_time -= delta
 		_gain.modulate.a = clampf(_gain_time * 2.2, 0.0, 1.0)
-		_gain.offset_top = -142.0 - 10.0 * (1.9 - _gain_time)
+		_gain.offset_top = -142.0 - lift - 10.0 * (1.9 - _gain_time)
 		_gain.offset_bottom = _gain.offset_top + 28.0
 		_gain.visible = _gain_time > 0.0
 	_icon.queue_redraw()
@@ -171,6 +173,10 @@ func _draw_form() -> void:
 	_form_icon.draw_circle(seat, 10.5, Color("#120b26"))
 	_form_icon.draw_arc(seat, 10.5, 0.0, TAU, 24, tone, 1.4, true)
 	_form_icon.draw_string(GameTheme.strong_font(), seat + Vector2(-12.0, 5.0), _form.rules().controls, HORIZONTAL_ALIGNMENT_CENTER, 24.0, 14, Color("#efe6ff"))
+
+## Whether it takes up the middle.
+func shows() -> bool:
+	return _box != null and _caster.able()
 
 func _say(label: Label, words: String) -> void:
 	if label.text != words:

@@ -41,6 +41,12 @@ var flying := false
 ## The runner is made of light and flies: see AstralForm. Null without it.
 var form: MagicForm
 var hops := 0
+## How much a swing slows down, from 0 to 1.
+var burden := 1.0
+## How much faster everything goes for a while.
+var fleet := 1.0
+## Abilities that a place lends, without teaching them.
+var lent: Array[String] = []
 
 var _ledge := TRAVERSAL.new()
 var _jump_buffer := 0.0
@@ -166,7 +172,7 @@ func _soar(command: MoveCommand, delta: float) -> void:
 	if command.dash and dash_cooldown_left <= 0.0:
 		_dash_direction = way.normalized() if way.length() > 0.1 else Vector3.FORWARD.rotated(Vector3.UP, atan2(-travel_heading.x, -travel_heading.z))
 		_dash_left = tuning.dash_seconds
-		dash_cooldown_left = tuning.dash_cooldown
+		dash_cooldown_left = tuning.dash_cooldown / (fleet * fleet)
 		traversal_started.emit("dash")
 	if _dash_left > 0.0:
 		_dash_left -= delta
@@ -462,7 +468,7 @@ func _begin_dash(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 		_dash_direction = planar.normalized() if planar.length_squared() > 0.2 else travel_heading
 	_dash_air = not grounded
 	_air_dash_used = _air_dash_used or _dash_air
-	dash_cooldown_left = tuning.dash_cooldown
+	dash_cooldown_left = tuning.dash_cooldown / (fleet * fleet)
 	_dash_left = tuning.dash_seconds
 	_jump_buffer = 0.0
 	mode = Mode.DASH
@@ -539,7 +545,7 @@ func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delt
 		pace = tuning.crouch_speed
 	elif sprinting:
 		pace = tuning.sprint_speed
-	pace *= _factor("speed")
+	pace *= _factor("speed") * burden
 	var input := command.direction.limit_length()
 	var alignment := planar.normalized().dot(input.normalized())
 	if not grounded:
@@ -634,7 +640,7 @@ func _update_mode(grounded: bool) -> void:
 		mode = Mode.GROUND
 
 func _skill(id: String) -> bool:
-	return is_instance_valid(progression) and progression.has_skill(id)
+	return lent.has(id) or is_instance_valid(progression) and progression.has_skill(id)
 
 func _factor(id: String) -> float:
-	return progression.factor(id) if is_instance_valid(progression) else 1.0
+	return (progression.factor(id) if is_instance_valid(progression) else 1.0) * (fleet if id == "speed" else 1.0)

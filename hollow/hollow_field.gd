@@ -22,9 +22,9 @@ const Mood := HollowCreature.Mood
 const WAYS := ["dash", "slide", "stomp"]
 ## How much magic it takes to do the work of one hit with the body, per kind.
 ## The body stays the stronger weapon, magic has the longer arm.
-const TOUGHNESS := [20.0, 40.0, 60.0]
+const TOUGHNESS := [20.0, 40.0, 60.0, 60.0, 30.0, 200.0, 5.0]
 const CRYSTAL_TOUGHNESS := 60.0
-const REASONS := ["leech", "gazer", "herald"]
+const REASONS := ["leech", "gazer", "herald", "", "", "", ""]
 ## The host believes a bolt from this far away.
 const BOLT_REACH := 70.0
 const REACH := 6.5
@@ -73,6 +73,9 @@ class Foe:
 	func middle() -> Vector3:
 		return place + Vector3.UP * HollowCreature.MIDDLE[kind]
 
+## Nobody gets hurt by the Hollow, for the Developer Tools.
+static var tame := false
+
 ## Every crystal there can be. They only show while they stand.
 var crystals: Array[NullCrystal] = []
 ## One bit for every stone with a crystal on it.
@@ -83,6 +86,8 @@ var leading := true
 var level := 1
 ## How many runners the attack is meant for.
 var crowd := 1
+## It is a weapon that hits right now, so none of it counts as magic.
+var by_blade := false
 ## Gives the places of all other runners.
 var others := func() -> Array: return []
 ## Goes in front of the name of every event, so two places never share one.
@@ -155,8 +160,11 @@ func herald() -> Foe:
 			return foe
 	return null
 
+func _new_foe() -> Foe:
+	return Foe.new()
+
 func add(kind: Kind, at: Vector3) -> Foe:
-	var foe := Foe.new()
+	var foe := _new_foe()
 	foe.id = _next_id
 	_next_id = _next_id % 60000 + 1
 	foe.kind = kind
@@ -238,6 +246,8 @@ func _break_crystal(index: int) -> void:
 	asked.emit(PackedByteArray([Ask.SHATTER, index]))
 
 func _hurt(foe: Foe) -> void:
+	if tame:
+		return
 	_safe = 1.15
 	var away := (_runner.global_position - foe.middle()) * Vector3(1, 0, 1)
 	if away.length() < 0.05:
@@ -310,6 +320,12 @@ func scorch(found: Dictionary, damage: float) -> void:
 		if standing >> found.crystal & 1 == 1 and not _broken.has(found.crystal):
 			_scorch_crystal(found.crystal, damage)
 
+## A weapon of this runner hit something. `push` is how hard and which way.
+func cut(found: Dictionary, damage: float, _push := Vector3.ZERO) -> void:
+	by_blade = true
+	scorch(found, damage)
+	by_blade = false
+
 func _scorch_foe(foe: Foe, damage: float) -> void:
 	foe.scorch += damage
 	_runner.mark.flare(0.4)
@@ -328,7 +344,9 @@ func _scorch_foe(foe: Foe, damage: float) -> void:
 			if last and foe.kind != Kind.HERALD:
 				foe.doomed = 0.9
 				_burst(foe)
-	if felled:
+	if felled and by_blade:
+		foe_fell.emit(foe.kind, "blade")
+	elif felled:
 		scorched.emit(event, REASONS[foe.kind] if last else "herald_hit")
 
 func _scorch_crystal(index: int, damage: float) -> void:
@@ -347,7 +365,8 @@ func _scorch_crystal(index: int, damage: float) -> void:
 	if gone:
 		_crystal_scorch.erase(index)
 		crystal_fell.emit(true)
-		scorched.emit(tag + "crystal %d" % _birthdays.get(index, 0), "crystal")
+		if not by_blade:
+			scorched.emit(tag + "crystal %d" % _birthdays.get(index, 0), "crystal")
 
 func _ask_bolt(crystal_hit: bool, id: int, damage: float) -> void:
 	var request := PackedByteArray([Ask.BOLT, int(crystal_hit), 0, 0, clampi(roundi(damage), 0, 255)])
@@ -383,7 +402,7 @@ func _pack_foes(bytes: PackedByteArray, header: int, origin: Vector3, grain: flo
 		bytes.encode_u8(at + 2, foe.kind << 4 | foe.mood)
 		for axis in 3:
 			bytes.encode_s16(at + 3 + axis * 2, clampi(roundi((foe.place[axis] - origin[axis]) * grain), -32768, 32767))
-		bytes.encode_u8(at + 9, (roundi(wrapf(foe.yaw, 0.0, TAU) / TAU * 31.0) & 31) << 3 | mini(foe.hits, 7))
+		bytes.encode_u8(at + 9, (roundi(wrapf(foe.yaw, 0.0, TAU) / TAU * 31.0) & 31) << 3 | _state_of(foe) & 7)
 		at += ENTRY
 
 func _unpack_foes(bytes: PackedByteArray, header: int, origin: Vector3, grain: float) -> void:
@@ -399,7 +418,7 @@ func _unpack_foes(bytes: PackedByteArray, header: int, origin: Vector3, grain: f
 		var place := origin + Vector3(bytes.decode_s16(at + 3), bytes.decode_s16(at + 5), bytes.decode_s16(at + 7)) / grain
 		var foe: Foe = foes.get(id)
 		if foe == null:
-			foe = Foe.new()
+			foe = _new_foe()
 			foe.id = id
 			foe.kind = kind as Kind
 			foe.place = place
@@ -409,13 +428,19 @@ func _unpack_foes(bytes: PackedByteArray, header: int, origin: Vector3, grain: f
 		foe.pace = foe.place.distance_to(place) / BETWEEN_REPORTS
 		foe.mood = mood as Mood
 		foe.yaw = (bytes[at + 9] >> 3) / 31.0 * TAU
-		var hits := bytes[at + 9] & 7
-		if hits < foe.hits and foe.kind == Kind.HERALD:
-			_mark_hit(foe)
-		foe.hits = hits
+		_take_state(foe, bytes[at + 9] & 7)
 	for foe: Foe in foes.values():
 		if not foe.mentioned:
 			_remove(foe, true)
+
+## How one of them is doing, in three bits.
+func _state_of(foe: Foe) -> int:
+	return mini(foe.hits, 7)
+
+func _take_state(foe: Foe, hits: int) -> void:
+	if hits < foe.hits and foe.kind == Kind.HERALD:
+		_mark_hit(foe)
+	foe.hits = hits
 
 # --- What shows ---
 

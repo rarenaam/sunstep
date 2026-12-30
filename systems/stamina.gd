@@ -9,6 +9,8 @@ var value := 0.0
 var exhausted := false
 var recovery_left := 0.0
 var capacity := 100.0
+## Never runs out, for the Developer Tools.
+var endless := false
 var _recovery_rate := 0.0
 var _sprint_rate := 0.0
 
@@ -39,6 +41,8 @@ func refill() -> void:
 
 ## Loses a part of the full reserve at once.
 func spend(fraction: float) -> void:
+	if endless:
+		return
 	value = maxf(0.0, value - capacity * fraction)
 	recovery_left = tuning.recovery_delay
 	exhausted = exhausted or value <= 0.0
@@ -51,6 +55,10 @@ func can_sprint() -> bool:
 	return not exhausted and value > 0.0
 
 func tick(delta: float, spending: bool, sprint_held: bool, wall_running := false) -> void:
+	if endless:
+		if value < capacity or exhausted:
+			refill()
+		return
 	var previous := value
 	var was_exhausted := exhausted
 	if spending or wall_running:

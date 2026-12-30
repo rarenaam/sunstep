@@ -22,6 +22,13 @@ func _run() -> void:
 	var sam := _guest()
 	sam.join("Sam", HERE)
 	_check(await _until(func() -> bool: return sam.players.size() == 2 and _host.players.size() == 2, 6.0), "two of them")
+	var lantern := _game.truth._on_hip.find_children("*", "MeshInstance3D", true, false)
+	var before := lantern.map(func(part: MeshInstance3D) -> Mesh: return part.mesh)
+	var hoodie := (_game.player.visual.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	RunnerColors.dress(_game.player.visual, 3)
+	_check(not lantern.is_empty() and not before.has(null) and lantern.map(func(part: MeshInstance3D) -> Mesh: return part.mesh) == before
+		and (_game.player.visual.model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh != hoodie, "another color for the hoodie leaves the lantern as it is")
+	RunnerColors.dress(_game.player.visual, 0)
 	await _test_questions()
 	await _test_evening(sam)
 	print("SUNSKIP 1.5 ONLINE QA: %d passed, %d failed (%d checks)" % [_count - _failed, _failed, _count])

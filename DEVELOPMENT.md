@@ -171,3 +171,27 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 6. The Echoes page is a list with one echo open, because there are eighteen now.
 7. Fixed: friends could be seen in a place where the runner should be alone.
 8. Added `tools/update_15_test.gd`, `update_15_folk_test.gd`, `update_15_talk_test.gd` and `update_15_online_test.gd`.
+
+## 1.5.1
+
+1. Developer Tools with control over everything (`DeveloperMode`, `DeveloperPage`): six pages with scenes, world, runner, story, fights and places.
+2. `ScenePlayer` and `SceneActs`: 74 scenes, moments, effects and moves that can be played again, in a row and in a loop. The journeys play their own scenes with `show_again()`, so there is only one version of each. Nothing in them counts.
+3. The save cannot change while the mode is on. `ParkourProgress` keeps the own save apart and counts on a copy (`rehearse`). `StoryProfile` makes up a save for every step of the story.
+4. A free camera that also flies in a frozen world (`FollowCamera.let_loose`), slow motion, and a clock that stands still.
+5. Missions of a chosen land and goal (`MissionPlan.search`). The same numbers still give the same mission.
+6. A trip through a rift can be interrupted, also on the way to a mission.
+7. Which games can play together is apart from the version now (`NetSession.COMMON_VERSION`). 1.5.0 and 1.5.1 can.
+8. Fixed: a friend who joined could not see the lantern on their own hip.
+9. Added `tools/update_151_test.gd`.
+
+## 1.6
+
+1. The Center (`environments/center`, `center`): a second way to play, from the title screen or through Tharser's rift. `CenterWar` runs the waves on top of `HollowField`, `WarPlan` holds the numbers per wave, `WarMind` what every kind does, `WarBoosts` the thirteen boosts, `CenterDesk` everything that is said or chosen.
+2. The Ashborn (`hollow/ash_forge.gd`), a second side next to the Hollow: brutes, slingers and a warlord. The two sides fight each other as well. The name is a working name.
+3. Weapons (`blades`): eight models of the Sunstep weapon library and swings of its Dawn animations, moved over to the skeleton of the runner with `tools/bake_strikes.gd`. A new weapon is one entry in `Armory`.
+4. What the story does not say yet, nobody in the game says either: why the crystal became unstable, what the UPPER have to do with it, and whether it can be conquered. Tharser says that he does not know.
+5. Ordinary subjects such as cookies, pets, phones and sums (`OddSubjects`). A list of words finds the subject, and every voice has an answer in `ODD`. Whoever does not understand a question says so. Three new topics for `TopicEar`: the crystal, the war and weapons.
+6. Whoever asks Tharser in their own words to go somewhere gets a rift (`TutorialJourney.asked_to_travel`).
+7. Friends: the leader of the game leads the waves, everybody keeps their own health and boosts. `RunnerState` has the weapon in it, so only 1.6 plays with 1.6.
+8. Developer Tools: any wave, boosts and Ashborn on demand, the crystal and every weapon as a scene.
+9. Added `tools/update_16_test.gd` and `tools/build_center_audio.py`.

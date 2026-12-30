@@ -94,14 +94,35 @@ static func make(at_level: int, from_seed: int, with_kit := Kit.BASIC, in_bay :=
 	plan._think()
 	return plan
 
+## The number of a mission in this land and with this goal, for the Developer
+## Tools. "" and -1 stand for whatever comes, and so does something that this
+## level does not have.
+static func search(at_level: int, in_land := "", with_goal := -1) -> int:
+	var number := randi()
+	for i in 300:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([at_level, number])
+		var choices := _first_choices(dice, at_level)
+		if in_land in ["", choices[0]] and with_goal in [-1, choices[1]]:
+			break
+		number = randi()
+	return number
+
+## The land and the goal, which come before everything else.
+static func _first_choices(dice: RandomNumberGenerator, at_level: int) -> Array:
+	var choices := [LANDS[dice.randi() % LANDS.size()], Goal.CROSSING]
+	if at_level % RULES.herald_every == 0:
+		choices[1] = Goal.HERALD
+	elif at_level >= RULES.hollow_from and (at_level == RULES.hollow_from or dice.randf() < 0.55):
+		choices[1] = Goal.CLEANSING
+	return choices
+
 func _think() -> void:
 	_random.seed = hash([level, seed_value])
 	hardness = RULES.hardness(level)
-	land = LANDS[_random.randi() % LANDS.size()]
-	if level % RULES.herald_every == 0:
-		goal = Goal.HERALD
-	elif level >= RULES.hollow_from and (level == RULES.hollow_from or _random.randf() < 0.55):
-		goal = Goal.CLEANSING
+	var choices := _first_choices(_random, level)
+	land = choices[0]
+	goal = choices[1]
 	var count := RULES.isles(level)
 	var heading := -PI * 0.5 + _random.randf_range(-0.2, 0.2)
 	var place := Drift.BAYS[bay] as Vector2

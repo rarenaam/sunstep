@@ -5,8 +5,26 @@ extends RefCounted
 const GOODBYE := "Goodbye"
 const LIKES := ["magic", "beyond", "form", "mark", "who", "like", "sky"]
 const POINT := ["That is a question with dry feet. Take it to %s.", "The rain knows it, but the rain takes its time. %s is quicker.", "Ask %s. I like to leave something for others."]
-const LOST := ["The rain fell between two of your words. Which ones were they?", "That is a door without a wall. Try another one.", "You throw a stone, and I do not hear water. Throw it again."]
+const LOST := ["That is something I do not know. You look surprised. It happens to me every day.", "I heard you, but I do not understand what you are asking. Ask it with fewer words."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["I had a cookie here once. It rained. After that I had soup."],
+	"drink": ["Open your mouth and look up."],
+	"animals": ["A snail came by, long ago. It was the best conversation I had in a hundred years. It left in a hurry."],
+	"machine": ["“{word}”. I do not know that word. It has never rained on one."],
+	"faraway": ["“{word}”. That place is not here, and I have only ever been here. You will have to be the one who tells me about it."],
+	"sport": ["I sit. There is nobody to win from."],
+	"homework": ["Somebody gave you that so that you would find something. If I tell you, I have found it, and you have nothing."],
+	"money": ["A man once gave me a coin for an answer. I still have the coin. He did not keep the answer."],
+	"clock": ["It is raining. That is as exactly as I can say it."],
+	"color": ["The one just before violet. You do not have a word for it, and I have forgotten ours."],
+	"sick": ["Then go home, get dry, and sleep. Not every question needs an old man."],
+	"sums": ["{sum}. You already knew that. You wanted to know whether I did."]
+}
 const ANSWERS := {
+	"center": ["It is the only thing that I have ever seen that was there before me. I do not go there. We looked at each other once, and that was enough for both of us."],
+	"war": ["I hear them, when the rain stops for a moment. So I am glad that it hardly ever stops."],
+	"blades": ["A sharp thing is a question with only one answer. I prefer the other kind."],
 	"hello": ["You were already here. You only just noticed.", "Sit down. Or stand. The rain falls on both."],
 	"bye": ["Everybody who leaves here takes a drop along. I count them."],
 	"thanks": ["Give it back when I need it."],

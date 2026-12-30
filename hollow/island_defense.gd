@@ -36,6 +36,8 @@ var wave := 0
 ## The island has all of its color and nobody is after it.
 var healed := false
 var life := RESTING
+## Somebody only wants to see a part of it again. Nobody gets anything for it.
+var showing := false
 var mind := HollowMind.new(self)
 
 var _isle: Wellspring
@@ -84,6 +86,7 @@ func rehearse(view: Node3D) -> void:
 ## What this runner's own story says about the island. As long as the mark is
 ## asleep, nobody has come for the well yet.
 func remember(saved_before: int, awakened := true) -> void:
+	showing = false
 	level = saved_before + 1
 	healed = saved_before > 0 or not awakened
 	life = 1.0 if healed else RESTING
@@ -147,6 +150,65 @@ func lead(mine: bool, saved_before: int, awakened := true) -> void:
 	_clock = 0.0
 	for i in crystals.size():
 		_due[i] = 3.0
+
+# --- For the Developer Tools ---
+
+## Plays "waking", "herald", "saved" or "lost" once more. remember() ends it.
+func show_again(which: String) -> void:
+	remember(0, true)
+	showing = true
+	match which:
+		"waking":
+			_wake()
+		"herald":
+			call_wave(WAVES.size() + 1)
+		"saved":
+			life = 0.14
+			healed = true
+			_clear_foes()
+			_change_stage(Stage.SAVED)
+		"lost":
+			life = 0.10
+			_change_stage(Stage.LOST)
+
+## Goes to this wave at once. After the last one comes the Herald.
+func call_wave(number: int) -> void:
+	_clear_foes(true)
+	_set_crystals(0)
+	healed = false
+	life = maxf(life, AWAKE)
+	stage = Stage.QUIET
+	if number <= WAVES.size():
+		_begin_wave(maxi(1, number))
+		return
+	wave = WAVES.size()
+	_change_stage(Stage.WAVE)
+	_call_herald()
+
+## The next part of the attack, whatever is still standing.
+func hurry_on() -> void:
+	call_wave(wave + 1 if stage in [Stage.WAVE, Stage.BREATHER] else 1)
+
+## One more of them, out of the stone that is closest to the runner.
+func call_one(kind: Kind) -> void:
+	var best := 0
+	for i in crystals.size():
+		if perch(i).distance_to(_runner.global_position) < perch(best).distance_to(_runner.global_position):
+			best = i
+	mind.emerge(kind, best)
+
+func decide(won: bool) -> void:
+	_clear_foes(true)
+	_set_crystals(0)
+	if not fighting():
+		stage = Stage.WAVE
+	if won:
+		level += 1
+		healed = true
+	else:
+		healed = false
+		life = 0.0
+	_change_stage(Stage.SAVED if won else Stage.LOST)
 
 # --- Leading ---
 
@@ -372,7 +434,7 @@ func _change_stage(next: Stage) -> void:
 			_isle.surge(1.6)
 			ArcaneShow.play("well_held", Vector3(Wellspring.WELL.x, Wellspring.floor_at(Wellspring.WELL) + 0.05, Wellspring.WELL.y), 2.6)
 			_say("saved", well_light(), 6.0)
-			if on_island(_runner.global_position):
+			if not showing and on_island(_runner.global_position):
 				held.emit(maxi(1, level - 1))
 		Stage.LOST:
 			_say("dry", well_light(), 6.0)

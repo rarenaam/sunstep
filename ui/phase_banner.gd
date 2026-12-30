@@ -21,6 +21,11 @@ func setup(hud: GameHUD) -> void:
 func is_busy() -> bool:
 	return visible
 
+func clear() -> void:
+	if _motion and _motion.is_valid():
+		_motion.kill()
+	hide()
+
 func announce(phase: int, gifts: Array[String]) -> void:
 	for child in _card.get_children():
 		child.queue_free()

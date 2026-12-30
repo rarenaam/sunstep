@@ -45,6 +45,8 @@ var targets := {}
 var falls := 0
 ## Number of the last place in NightLayout.CHECKPOINTS.
 var checkpoint := 0
+## Somebody only wants to see a scene again. Nobody has to run.
+var showing := false
 
 var _runner: SunskipRunner
 var _camera: FollowCamera
@@ -123,6 +125,20 @@ func enter() -> void:
 func begin() -> void:
 	_begin("intro")
 
+## The end of it once more: somebody at the gate hears a boy call, and turns
+## around. The runner stands there already.
+func show_turn() -> void:
+	enter()
+	showing = true
+	world.restore(NightLayout.STOP + 26.0)
+	world.lit = 1.0
+	world.gate_light.set_shader_parameter("watch", 1.0)
+	world.settle()
+	world.frozen = true
+	boy.stand(NightLayout.STOP - 2.6)
+	boy.frozen = true
+	_begin("turn")
+
 func _begin(name: String) -> void:
 	scene = name
 	clock = 0.0
@@ -143,6 +159,7 @@ func leave() -> void:
 	if staging():
 		_end_scene("")
 	scene = ""
+	showing = false
 	_camera.shot_share = 0.0
 	for target: InteractionTarget in targets.values():
 		target.enabled = false
@@ -273,6 +290,9 @@ func _show_intro(delta: float) -> void:
 		_run()
 
 func _run() -> void:
+	if showing:
+		over.emit()
+		return
 	_camera.face(Vector3.FORWARD)
 	_camera.settle(_runner.global_position)
 	_end_scene("run")

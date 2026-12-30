@@ -28,6 +28,8 @@ const MOTTO := "Where the laws of reality cease to exist."
 ## The scene that plays now: "", "arrival" or "ritual".
 var scene := ""
 var clock := 0.0
+## Somebody only wants to see a scene again. Nothing is told, saved or explained.
+var showing := false
 var outer := VioletRift.new()
 var inner := VioletRift.new()
 var ambience := BeyondAmbience.new()
@@ -115,6 +117,55 @@ func is_wizard(target: InteractionTarget) -> bool:
 func wizard_target() -> InteractionTarget:
 	return _wizard.target
 
+# --- Seen again ---
+
+## Plays "arrival" or "ritual" once more, for a runner who is in The Beyond
+## already. Where they stand now is where the ritual walks away from.
+func show_again(which: String) -> void:
+	let_go()
+	showing = true
+	_refresh()
+	if which == "ritual":
+		_from = _runner.global_position
+		_runner.carried = true
+		_runner.reset_motion()
+		_wizard.talk()
+	_begin(which)
+
+## The rift beside Owen tears open as if nobody had ever seen it.
+func show_opening() -> void:
+	let_go()
+	showing = true
+	outer.close()
+	outer.process_mode = Node.PROCESS_MODE_INHERIT
+	outer.unfold()
+	_hud.on_violet_rift()
+
+## Through that rift, and on to the first sight of the island.
+func show_crossing() -> void:
+	let_go()
+	showing = true
+	outer.close()
+	outer.show_open()
+	_refresh()
+	cross(IslandAtlas.spot(PLACE), outer)
+
+## Whether something of it is still going on.
+func busy() -> bool:
+	return staging() or _crossing
+
+## Ends whatever goes on here, without anything that comes after it.
+func let_go() -> void:
+	_crossing = false
+	_hud.rift_veil.dust = false
+	_talking = false
+	_after = Callable()
+	if staging():
+		showing = true
+		_finish()
+	showing = false
+	_refresh()
+
 func cross(spot: IslandAtlas.Spot, door: VioletRift) -> void:
 	if not door.opened or staging():
 		return
@@ -130,7 +181,7 @@ func cross(spot: IslandAtlas.Spot, door: VioletRift) -> void:
 
 ## The doors, the light of the runes and the sound follow the save.
 func _refresh() -> void:
-	var open_now := _magic.rift_open or _magic.practice
+	var open_now := _magic.rift_open or _magic.practice or showing and outer.opened
 	if open_now and not outer.opened:
 		outer.show_open()
 	elif not open_now and outer.opened:
@@ -143,7 +194,7 @@ func _refresh() -> void:
 	inner.process_mode = Node.PROCESS_MODE_INHERIT if inner.visible else Node.PROCESS_MODE_DISABLED
 	ambience.here = here()
 	if scene != "ritual":
-		_beyond.awake = 1.0 if _magic.awakened else 0.0
+		_beyond.awake = 1.0 if _magic.awakened and not showing else 0.0
 		_beyond.wave = -1.0
 
 func _watch_the_lessons(delta: float) -> void:
@@ -168,7 +219,7 @@ func _on_crossed() -> void:
 	_hud.rift_veil.dust = false
 	if not here():
 		return
-	if _magic.arrived:
+	if _magic.arrived and not showing:
 		_hud.title_card(TITLE, MOTTO)
 	else:
 		_begin("arrival")
@@ -185,7 +236,9 @@ func _begin(name: String) -> void:
 
 func _finish() -> void:
 	var ended := scene
+	var shown := showing
 	scene = ""
+	showing = false
 	_camera.shot_share = 0.0
 	_hud.set_scene(false)
 	ambience.hush = 0.0
@@ -200,7 +253,10 @@ func _finish() -> void:
 	_runner.visual.offering = 0.0
 	_runner.carried = false
 	staged.emit(false)
-	if ended == "arrival":
+	if shown:
+		_hud.title_card("", "")
+		_wizard.rest()
+	elif ended == "arrival":
 		_magic.arrive()
 	else:
 		_wizard.talk()
@@ -315,9 +371,10 @@ func _film_ritual(t: float) -> void:
 
 func _awaken() -> void:
 	_burst = true
-	_magic.awaken()
-	_progress.chronicle.note("magic")
-	_progress.save_now()
+	if not showing:
+		_magic.awaken()
+		_progress.chronicle.note("magic")
+		_progress.save_now()
 	_hud.on_awakening()
 	_hud.flash(Color(0.62, 0.86, 1.0, 0.75))
 	_play(BURST_SOUND, -1.0)

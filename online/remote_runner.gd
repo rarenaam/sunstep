@@ -28,6 +28,7 @@ var slot := 0:
 var visual := RunnerAnimator.new()
 var mark: AstralMark
 var astral: AstralBody
+var blade: HeldBlade
 var badge := Label3D.new()
 var delay := 120.0
 ## You are in a place of your own, where nobody else shows up.
@@ -58,6 +59,7 @@ func _ready() -> void:
 	add_child(badge)
 	mark = AstralMark.wear(visual)
 	astral = AstralBody.wear(visual)
+	blade = HeldBlade.wear(visual)
 	RunnerColors.dress(visual, slot)
 	hide()
 
@@ -66,6 +68,14 @@ func cast(way: Vector3) -> void:
 	visual.twist = clampf(angle_difference(visual.rotation.y, atan2(-way.x, -way.z)), -1.25, 1.25)
 	visual.cast(asin(clampf(way.normalized().y, -1.0, 1.0)))
 	mark.flare(0.7)
+
+## Swings whatever they hold.
+func swing(move: int, pace: float, from: float, stop: float) -> void:
+	if move < Armory.moves().size():
+		visual.swing(Armory.clip(Armory.moves()[move]), pace, from, stop)
+
+func is_down() -> bool:
+	return _shown != null and _shown.down
 
 ## Takes a report that arrived at the given time on this computer's clock.
 func receive(state: RunnerState, now: float) -> void:
@@ -147,6 +157,9 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 		# Nothing heard for a while: stand still instead of running on the spot.
 		clip = RunnerAnimator.Clip.IDLE
 		speed = 0.0
+	blade.take(Armory.at(state.weapon))
+	blade.draw(state.drawn)
+	visual.wielding = 1.0 if state.drawn else 0.0
 	# Nobody else can fly, so the pose says enough.
 	astral.turn(clip == RunnerAnimator.Clip.SOAR)
 	var turn := 0.0

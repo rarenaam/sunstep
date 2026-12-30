@@ -9,15 +9,14 @@ signal settings_closed
 signal save_pressed
 signal retry_pressed
 signal practice_changed(enabled: bool)
-signal flight_changed(enabled: bool)
-signal teleport_chosen(spot: IslandAtlas.Spot)
 signal reset_confirmed
 signal mission_left
 signal mission_restarted
 signal opening_wanted
 signal opening_left
 signal memory_left
-signal chapter_tried
+## The other way to play: straight into the war at The Center.
+signal center_wanted
 
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
@@ -44,6 +43,15 @@ var settings: SunskipPreferences
 var progress: ParkourProgress
 var trials: ChallengeSession
 var developer_tools := false
+## What the Developer Tools can do. SunskipGame sets it.
+var developer: DeveloperMode
+## Only the picture, without meters, words and bars. A page still shows up.
+var bare := false:
+	set(value):
+		bare = value
+		for part: CanvasItem in _fixtures + [_telemetry, _corner, _prompt, frames, readout]:
+			part.visibility_layer = 0 if bare else 1
+		_cinema.bare = bare
 var online: OnlineMenu
 var page := ""
 var _stamina: StaminaMeter
@@ -75,6 +83,8 @@ var rift_veil := RiftVeil.new()
 var _banner := PhaseBanner.new()
 var attack := DefensePanel.new()
 var mission := MissionPanel.new()
+var war_panel := CenterPanel.new()
+var center: CenterDesk
 var missions: MissionRun
 var frames := FrameCounter.new()
 var hint := HintCard.new()
@@ -181,6 +191,8 @@ func show_pause() -> void:
 		add_button("Wake up from this evening", _body, memory_left.emit)
 	if missions != null and missions.inside:
 		add_button("Leave the mission", _body, show_leave)
+	if center != null and center.war.taking_part():
+		add_button("Stop fighting", _body, center.show_leave)
 	add_button("Field guide", _body, show_journal)
 	if online != null:
 		add_button("Play together", _body, online.show_together)
@@ -197,7 +209,7 @@ func show_pause() -> void:
 	keys.add_theme_constant_override("v_separation", 6)
 	_body.add_child(keys)
 	for pair: Array in KEYS:
-		keys.add_child(_key_line(pair[0], pair[1]))
+		keys.add_child(add_key_line(pair[0], pair[1]))
 
 func show_journal(trainer: InteractionTarget = null, advice := "", on_magic := false) -> void:
 	var spoken_to := is_instance_valid(trainer)
@@ -242,45 +254,18 @@ func show_trial_result(result: Dictionary) -> void:
 	add_button("Run again", _body, retry_pressed.emit).grab_focus()
 	add_button("Back to the trail", _body, resume_pressed.emit)
 
+## The Developer Tools have a page of their own, see DeveloperPage.
 func show_development() -> void:
-	open_page("development", "SUNSKIP", "Developer Tools", page.is_empty(), 760.0)
-	var on := progress.developer_unlock
-	var practice := _toggle("Developer mode", on, func(enabled: bool) -> void:
-		practice_changed.emit(enabled)
-		show_development.call_deferred())
-	practice.name = "DeveloperMode"
-	_note("Every ability is open. Your save stands still: no XP, suns, lessons or records until you turn this off. You then go back to where you were.")
-	_body.add_child(OrnateRule.new())
-	var flight := _toggle("Free flight", readout.runner.flying, flight_changed.emit)
-	flight.name = "FreeFlight"
-	flight.disabled = not on
-	var tuning := readout.runner.tuning
-	_slider("Flight speed", 4.0, 60.0, tuning.fly_speed, func(value: float) -> void: tuning.fly_speed = value, "%.0f m/s").name = "FlightSpeed"
-	var keys := make_row(18)
-	_body.add_child(keys)
-	for pair: Array in [["F", "Flight on or off"], ["SPACE", "Up"], ["CTRL", "Down"], ["SHIFT", "Faster"]]:
-		keys.add_child(_key_line(pair[0], pair[1]))
-	_body.add_child(OrnateRule.new())
-	_body.add_child(make_text("Go to", 16, GameTheme.HONEY, true))
-	var grid := GridContainer.new()
-	grid.name = "Teleports"
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	_body.add_child(grid)
-	for id: String in IslandAtlas.ISLANDS:
-		for number in IslandAtlas.count(id):
-			var title := IslandAtlas.title(id) + (" %d" % (number + 1) if IslandAtlas.count(id) > 1 else "")
-			var button := add_button(title, grid, func() -> void: teleport_chosen.emit(IslandAtlas.spot(id, number)))
-			button.custom_minimum_size.y = 40.0
-			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			button.disabled = not on
-	var chapter := add_button("Try chapter VI, Fractured Truths", _body, chapter_tried.emit)
-	chapter.name = "TryChapter"
-	chapter.disabled = not on
+	open_page("development", "SUNSKIP", "Developer Tools", page.is_empty(), 1190.0)
+	var tools := DeveloperPage.new()
+	tools.name = "DeveloperPage"
+	_body.add_child(tools)
+	tools.setup(self, developer)
+	var last := make_row(10)
+	_body.add_child(last)
 	if developer_tools:
-		add_button("Reset saved progress…", _body, show_reset)
-	add_button("Back", _body, show_pause)
+		add_button("Reset saved progress…", last, show_reset).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_button("Back", last, show_pause).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func show_reset(failed := false) -> void:
 	open_page("reset", "DEVELOPER TOOLS", "Reset progress?", false, 616.0)
@@ -316,19 +301,38 @@ func connect_magic(caster: MagicCaster, form: AstralForm) -> void:
 	form.refused.connect(func(reason: String) -> void: _telemetry.notify(reason, CinemaBars.VIOLET, 2))
 	var mastery := caster.mastery
 	mastery.experienced.connect(func(amount: int, _reason: String) -> void: magic.show_gain(amount))
-	mastery.level_reached.connect(func(level: int) -> void:
-		var grown := mastery.rules.growth_at(level)
-		if grown != null:
-			arcane.announce("MAGIC MASTERY %d — %s" % [level, grown.area_title.to_upper()], grown.area_words, grown.emblem, 4.6)
-		else:
-			arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
-		_play_reward(LEVEL_SOUND))
-	mastery.ability_unlocked.connect(func(ability: MagicAbility) -> void:
-		# The first one belongs to the awakening.
-		if not ability.from_awakening:
-			arcane.announce("ABILITY UNLOCKED — %s" % ability.title.to_upper(),
-				"Press %s to use it." % ability.controls if ability.usable() else "It is yours. How to use it will show itself in a later chapter.", ability.emblem, 6.0)
-			_play_reward(UNLOCK_SOUND))
+	mastery.level_reached.connect(on_magic_level)
+	mastery.ability_unlocked.connect(on_magic_ability)
+
+func on_magic_level(level: int) -> void:
+	var grown := progress.magic.rules.growth_at(level)
+	if grown != null:
+		arcane.announce("MAGIC MASTERY %d — %s" % [level, grown.area_title.to_upper()], grown.area_words, grown.emblem, 4.6)
+	else:
+		arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
+	_play_reward(LEVEL_SOUND)
+
+func on_magic_ability(ability: MagicAbility) -> void:
+	# The first one belongs to the awakening.
+	if ability.from_awakening:
+		return
+	arcane.announce("ABILITY UNLOCKED — %s" % ability.title.to_upper(),
+		"Press %s to use it." % ability.controls if ability.usable() else "It is yours. How to use it will show itself in a later chapter.", ability.emblem, 6.0)
+	_play_reward(UNLOCK_SOUND)
+
+## What stands in the dark bar below a scene: its name and the keys that work.
+func explain_scene(words := "", keys := [["E", "Skip"]]) -> void:
+	_cinema.explain(words, keys)
+
+## Takes everything off the screen that was being announced.
+func clear_news() -> void:
+	arcane.clear()
+	_banner.clear()
+	attack.clear()
+	narrator.open(true)
+	narrator.hush()
+	title_card("", "")
+	_telemetry.forget_notice()
 
 ## During a scene there are only dark bars and the picture.
 func set_scene(on: bool) -> void:
@@ -341,6 +345,10 @@ func set_scene(on: bool) -> void:
 	_fixture_motion = create_tween().set_parallel(true)
 	for part in _fixtures + [_telemetry, _corner]:
 		_fixture_motion.tween_property(part, "modulate:a", 0.0 if on else 1.0, 0.45)
+
+## Some news comes in from above, where the upper bar would hide it.
+func leave_room(on: bool) -> void:
+	_cinema.open_above = on
 
 func title_card(title: String, line: String, tone := CinemaBars.VIOLET) -> void:
 	_cinema.show_title(title, line, tone)
@@ -373,12 +381,24 @@ func connect_missions(runner: SunskipRunner, run: MissionRun) -> void:
 	_telemetry.add_child(mission)
 	mission.setup(self, runner, run)
 
+func connect_center(runner: SunskipRunner, desk: CenterDesk) -> void:
+	center = desk
+	_telemetry.add_child(war_panel)
+	war_panel.setup(self, runner, desk.war, desk.blade)
+
+## Makes room for something right below the prompt.
+func lift_prompt(height: float) -> void:
+	var align := _prompt.get_parent() as Control
+	align.offset_top = -190.0 - height
+	align.offset_bottom = -111.0 - height
+	_telemetry.crowded = height > 0.0
+
 ## The chapter and the next step, below the suns.
 func connect_story(runner: SunskipRunner, guide: StoryGuide) -> void:
 	_telemetry.add_child(story)
 	_telemetry.move_child(story, 0)
 	story.setup(self, runner, settings, guide)
-	story.quiet = func() -> bool: return _lessons.visible or trials.active != null or missions != null and missions.inside or attack.is_open()
+	story.quiet = func() -> bool: return _lessons.visible or trials.active != null or missions != null and missions.inside or attack.is_open() or center != null and center.war.here()
 
 func notify(words: String, tint := GameTheme.MINT, priority := 1) -> void:
 	_telemetry.notify(words, tint, priority)
@@ -461,18 +481,18 @@ func show_settings() -> void:
 	_volume("MusicVolume", "Music", &"music", left)
 	_volume("EffectsVolume", "Sound effects", &"effects", left)
 	_volume("AmbienceVolume", "Wind, water and birds", &"ambience", left)
-	_slider("Mouse sensitivity", 0.25, 2.50, settings.sensitivity,
+	add_slider("Mouse sensitivity", 0.25, 2.50, settings.sensitivity,
 		func(value: float) -> void:
 			settings.sensitivity = value
 			settings_changed.emit(), "", left).name = "Sensitivity"
-	_toggle("Tutorial hints", settings.hints, func(enabled: bool) -> void:
+	add_toggle("Tutorial hints", settings.hints, func(enabled: bool) -> void:
 		settings.hints = enabled
 		settings_changed.emit(), right).name = "Hints"
 	_choice("Story in sight", func() -> String: return StoryCard.NAMES[settings.guidance],
 		func() -> void: settings.guidance = (settings.guidance + 1) % StoryCard.NAMES.size(), right)
 	_choice("Motion blur", func() -> String: return MotionBlur.NAMES[settings.blur],
 		func() -> void: settings.blur = (settings.blur + 1) % MotionBlur.NAMES.size(), right)
-	_toggle("Camera and speed effects", settings.motion, func(enabled: bool) -> void:
+	add_toggle("Camera and speed effects", settings.motion, func(enabled: bool) -> void:
 		settings.motion = enabled
 		settings_changed.emit(), right).name = "Motion"
 	_picture_settings(right)
@@ -487,12 +507,12 @@ func _settings_column(parent: Control, title: String) -> VBoxContainer:
 	return column
 
 func _volume(id: String, label: String, setting: StringName, parent: Control) -> void:
-	_slider(label, 0.0, 1.0, settings.get(setting),
+	add_slider(label, 0.0, 1.0, settings.get(setting),
 		func(value: float) -> void:
 			settings.set(setting, value)
 			settings_changed.emit(), "", parent).name = id
 
-func _toggle(label: String, on: bool, callback: Callable, parent: Control = _body) -> CheckButton:
+func add_toggle(label: String, on: bool, callback: Callable, parent: Control = _body) -> CheckButton:
 	var toggle := CheckButton.new()
 	toggle.text = label
 	toggle.button_pressed = on
@@ -820,8 +840,8 @@ func _create_controls() -> void:
 	_corner.position -= Vector2(30, 27)
 	var keys := make_row(16)
 	_corner.add_child(keys)
-	keys.add_child(_key_line("P", "Field guide"))
-	keys.add_child(_key_line("ESC", "Menu"))
+	keys.add_child(add_key_line("P", "Field guide"))
+	keys.add_child(add_key_line("ESC", "Menu"))
 
 func _create_arrival() -> void:
 	_arrival = make_text("", 58, GameTheme.IVORY, true)
@@ -917,7 +937,7 @@ func _rest(shift: float) -> void:
 	_modal_center.offset_bottom = shift
 
 ## Shows a percentage, or the value itself when a unit is given.
-func _slider(label: String, minimum: float, maximum: float, value: float, callback: Callable, unit := "", parent: Control = _body) -> VBoxContainer:
+func add_slider(label: String, minimum: float, maximum: float, value: float, callback: Callable, unit := "", parent: Control = _body) -> VBoxContainer:
 	var column := make_stack(0)
 	parent.add_child(column)
 	var line := make_row(9)
@@ -952,7 +972,7 @@ func add_button(label: String, parent: Control, callback: Callable) -> Button:
 	parent.add_child(button)
 	return button
 
-func _key_line(key: String, words: String) -> HBoxContainer:
+func add_key_line(key: String, words: String) -> HBoxContainer:
 	var line := make_row(7)
 	line.alignment = BoxContainer.ALIGNMENT_BEGIN
 	line.add_child(make_key(key, GameTheme.KEY, GameTheme.IVORY))

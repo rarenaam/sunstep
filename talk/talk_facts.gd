@@ -23,6 +23,8 @@ static func known(progress: ParkourProgress, truth: TruthJourney, life: VillageL
 		"herald": func() -> bool: return progress.chronicle.has("herald"),
 		"sent": func() -> bool: return progress.chronicle.has("sent") or magic.rift_open or magic.awakened,
 		"pieces": func() -> bool: return progress.chronicle.has("pieces"),
+		"crystal": func() -> bool: return progress.war_runs > 0 or progress.hints.has("center_told"),
+		"war": func() -> bool: return progress.best_wave() > 0,
 		"magic": func() -> bool: return magic.awakened,
 		"form": func() -> bool: return magic.owns(AstralForm.ID),
 		"dash": progress.has_skill.bind("ground_dash"),
@@ -39,6 +41,7 @@ static func blanks(progress: ParkourProgress, guide: StoryGuide) -> Dictionary:
 		"tip": func() -> String: return guide.tip if not guide.tip.is_empty() else "You will know it when you see it",
 		"suns": func() -> int: return progress.collected.size(),
 		"missions": func() -> int: return progress.missions_done,
+		"wave": progress.best_wave,
 		"phase": func() -> int: return progress.phase
 	}
 

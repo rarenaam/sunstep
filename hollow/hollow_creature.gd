@@ -4,12 +4,16 @@ extends Node3D
 ## and what it wants is decided in IslandDefense.
 
 ## A slime that hops, an eye that floats, and the one they answer to.
-enum Kind { LEECH, GAZER, HERALD }
+## The last four fight on the other side, at The Center: a stone that charges,
+## one that throws, their warlord, and the fire that is thrown.
+enum Kind { LEECH, GAZER, HERALD, BRUTE, SLINGER, WARLORD, EMBER }
 enum Mood { COMING, DRINKING, COILING, LEAPING, FLEEING, CALLING }
 
-const RADIUS := [0.50, 0.50, 1.00]
+const RADIUS := [0.50, 0.50, 1.00, 0.72, 0.48, 1.25, 0.26]
 ## From the point that moves to the middle of the body.
-const MIDDLE := [0.36, 0.0, 0.0]
+const MIDDLE := [0.36, 0.0, 0.0, 0.95, 1.05, 1.75, 0.0]
+const FIRE := Color("#ff7a2a")
+const FIRE_CORE := Color("#ffe2a8")
 
 static var _shapes := {}
 
@@ -29,6 +33,8 @@ var _last := Vector3.INF
 var _fall := 0.0
 var _lean := Vector2.ZERO
 var _birth := 0.0
+var _stride := randf() * 6.0
+var _raised := 0.0
 var _drinking := 0.0
 
 static func make(which: Kind) -> HollowCreature:
@@ -39,12 +45,18 @@ static func make(which: Kind) -> HollowCreature:
 ## Builds the shapes once, for everybody.
 static func prepare() -> void:
 	if _shapes.is_empty():
-		_shapes = {Kind.LEECH: _forge_leech(), Kind.GAZER: _forge_gazer(), Kind.HERALD: _forge_herald(), "arm": _forge_arm()}
+		_shapes = {Kind.LEECH: _forge_leech(), Kind.GAZER: _forge_gazer(), Kind.HERALD: _forge_herald(), "arm": _forge_arm(),
+			Kind.BRUTE: AshForge.brute(), Kind.SLINGER: AshForge.slinger(), Kind.WARLORD: AshForge.warlord(), Kind.EMBER: AshForge.ember(),
+			"fist": AshForge.arm(), "great fist": AshForge.arm(1.75)}
 
 func _ready() -> void:
 	prepare()
 	_finish = HollowForge.finish(1.0, 0.9 if kind == Kind.LEECH else 0.45)
-	_finish.set_shader_parameter("sway", 0.0 if kind == Kind.LEECH else 1.0)
+	_finish.set_shader_parameter("sway", 1.0 if kind in [Kind.GAZER, Kind.HERALD] else 0.0)
+	if is_ash(kind):
+		_finish.set_shader_parameter("null_light", FIRE)
+		_finish.set_shader_parameter("null_core", FIRE_CORE)
+		_finish.set_shader_parameter("gloss", 0.0)
 	_body.mesh = _shapes[kind]
 	_body.material_override = _finish
 	add_child(_body)
@@ -54,6 +66,15 @@ func _ready() -> void:
 			arm.mesh = _shapes["arm"]
 			arm.material_override = _finish
 			arm.position = Vector3(side * 0.40, 0.42, 0.02)
+			arm.scale.x = side
+			_body.add_child(arm)
+			_arms.append(arm)
+	elif kind in [Kind.BRUTE, Kind.WARLORD]:
+		for side: int in [-1, 1]:
+			var arm := MeshInstance3D.new()
+			arm.mesh = _shapes["fist" if kind == Kind.BRUTE else "great fist"]
+			arm.material_override = _finish
+			arm.position = Vector3(side * 0.66, 1.34, -0.02) if kind == Kind.BRUTE else Vector3(side * 1.18, 2.32, -0.02)
 			arm.scale.x = side
 			_body.add_child(arm)
 			_arms.append(arm)
@@ -69,6 +90,10 @@ func _ready() -> void:
 	_thread.hide()
 	add_child(_thread)
 	_body.scale = Vector3.ONE * 0.01
+
+## Whether it belongs to the Ashborn. All others are Hollow.
+static func is_ash(which: Kind) -> bool:
+	return which >= Kind.BRUTE
 
 func radius() -> float:
 	return RADIUS[kind]
@@ -96,7 +121,7 @@ func advance(delta: float, heading: float, well: Vector3) -> void:
 	var wanted_heat: float = {Mood.DRINKING: 1.15, Mood.COILING: 2.3, Mood.LEAPING: 2.0, Mood.CALLING: 1.6}.get(mood, 0.65)
 	_heat = lerpf(_heat, wanted_heat, 1.0 - exp(-10.0 * delta))
 	_finish.set_shader_parameter("heat", _heat)
-	_finish.set_shader_parameter("flash", _flash)
+	_finish.set_shader_parameter("flash", _flash * 0.6)
 	match kind:
 		Kind.LEECH:
 			_pose_leech(delta, travel)
@@ -105,6 +130,11 @@ func advance(delta: float, heading: float, well: Vector3) -> void:
 		Kind.HERALD:
 			_pose_afloat(delta, travel, 0.16, 0.16)
 			_pose_arms(delta)
+		Kind.BRUTE, Kind.WARLORD, Kind.SLINGER:
+			_pose_walker(delta, travel)
+		Kind.EMBER:
+			_body.scale = Vector3.ONE * ease(_birth, 0.4)
+			_body.rotation += Vector3(7.0, 3.0, 0.0) * delta
 	_draw_thread(delta, well)
 
 func _pose_leech(delta: float, travel: Vector3) -> void:
@@ -140,6 +170,25 @@ func _pose_arms(_delta: float) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var swing := sin(_clock * 1.7 + i * 1.4) * 0.16
 		_arms[i].rotation = Vector3(swing - raised * 1.5, 0.0, side * (0.22 + raised * 0.75 + sin(_clock * 1.1 + i) * 0.06))
+
+## Heavy steps, from one leg onto the other. Fists go up before a blow.
+func _pose_walker(delta: float, travel: Vector3) -> void:
+	var heavy := kind == Kind.WARLORD
+	var pace := Vector2(travel.x, travel.z).length()
+	_stride += delta * pace * (1.5 if heavy else 2.9)
+	var step := clampf(pace * 0.5, 0.0, 1.0)
+	_squash_speed += (-_squash * 150.0 - _squash_speed * 10.0) * delta
+	_squash = clampf(_squash + _squash_speed * delta, -0.25, 0.25)
+	_raised = move_toward(_raised, 1.0 if mood in [Mood.COILING, Mood.LEAPING] else 0.0, delta * (5.0 if mood == Mood.COILING else 9.0))
+	var charge := 1.0 if mood == Mood.LEAPING else 0.0
+	_lean.x = lerpf(_lean.x, -0.42 * charge + 0.16 * _raised * (1.0 - charge), 1.0 - exp(-9.0 * delta))
+	_body.rotation = Vector3(_lean.x, sin(_stride) * 0.10 * step, sin(_stride) * 0.085 * step)
+	_body.position.y = absf(cos(_stride)) * 0.07 * step + sin(_clock * 1.8) * 0.012
+	_body.scale = Vector3(1.0 - _squash * 0.4, 1.0 + _squash, 1.0 - _squash * 0.4) * ease(_birth, 0.4)
+	for i in _arms.size():
+		var side := -1.0 if i == 0 else 1.0
+		var swing := sin(_stride + i * PI) * 0.45 * step
+		_arms[i].rotation = Vector3(lerpf(swing, 2.5 - charge * 1.3, _raised), 0.0, side * (0.10 + 0.05 * sin(_clock + i)))
 
 func _draw_thread(delta: float, well: Vector3) -> void:
 	_drinking = move_toward(_drinking, 1.0 if mood == Mood.DRINKING else 0.0, delta * 3.0)

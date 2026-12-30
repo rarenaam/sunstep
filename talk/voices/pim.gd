@@ -5,8 +5,26 @@ extends RefCounted
 const GOODBYE := "See you, Pim"
 const LIKES := ["like", "kids", "secret", "tharser", "fear", "love", "sky"]
 const POINT := ["I asked %s that as well. It took very long.", "%s knows. But you have to ask it three times.", "I do not know that one yet! Shall we ask %s?"]
-const LOST := ["What is that?", "That is a funny question. Do you have another one?", "I do not know that word. Is it a nice word?"]
+const LOST := ["I do not know that. I am six. Nobody told me yet.", "I do not understand. Can you say it again, but for somebody who is six?"]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["I like cookies! The ones with ginger bite you back a little. Do you have one with you? Can I look in your pockets?"],
+	"drink": ["Milk. And once I drank from the brook, and there was a tiny fish in it. Do you think that it still lives in me?"],
+	"animals": ["I have a snail. He is called Tharser. He is also slow when he does not want something."],
+	"machine": ["What is “{word}”? Is it alive? Does it bite? Can you bring one?"],
+	"faraway": ["Where is “{word}”? Is it bigger than the island? Do they have children there?"],
+	"sport": ["I can hop on one leg until twelve. Is that a sport? What do you get when you win?"],
+	"homework": ["What is homework? Is that work that you do for your house?"],
+	"money": ["I have three stones and a button. How much is that?"],
+	"clock": ["It is after bread and before soup. When is your birthday? Mine is when the pink tree is pink."],
+	"color": ["Yellow. And blue. And the color of your neck. Can I have more than one?"],
+	"sick": ["Do you have a tummy ache? I had that once from peas. Shall I hold your hand?"],
+	"sums": ["Wait, I need my fingers. Um. {sum}! Is that good? Did I win?"]
+}
 const ANSWERS := {
+	"center": ["It broke, right? Did somebody say sorry to it?"],
+	"war": ["Why do they fight? Can they not take turns?"],
+	"blades": ["Are you allowed to have a sword? I am not even allowed to have the bread knife."],
 	"hello": ["Hi! Why are you here? How long are you staying? Did you bring your fire?", "Hi. I already saw you. I was behind the crate."],
 	"bye": ["Why? Where are you going? Can I come?"],
 	"thanks": ["For what? What did I do? Can I do it again?"],

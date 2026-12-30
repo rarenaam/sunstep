@@ -121,6 +121,14 @@ func raise() -> void:
 		body.collision_layer = 1
 	raised.emit(self)
 
+## Whoever stands on the last stone sees what it saw.
+func see() -> void:
+	if is_taken:
+		return
+	is_taken = true
+	_splinter.visible = false
+	taken.emit(self)
+
 ## The stones go back to being remembered by nobody.
 func lower() -> void:
 	is_raised = false
@@ -183,9 +191,7 @@ func _process(delta: float) -> void:
 	_splinter.rotation.y += delta * 1.3
 	_splinter.position.y = top().y + 1.05 + sin(_clock * 1.9) * 0.06
 	if not is_taken and not showing and _runner.global_position.distance_to(top()) < spec.stones[-1].w * 0.5 + 0.35:
-		is_taken = true
-		_splinter.visible = false
-		taken.emit(self)
+		see()
 	elif left <= 0.0:
 		lower()
 		lapsed.emit(self)

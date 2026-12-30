@@ -20,6 +20,9 @@ var journey := TutorialJourney.new()
 var defense := IslandDefense.new()
 var missions := MissionRun.new()
 var desk := MissionDesk.new()
+var war := CenterWar.new()
+var center := CenterDesk.new()
+var blade := BladeFighter.new()
 var village := VillageTalk.new()
 var talk := Conversation.new()
 var session := NetSession.new()
@@ -101,8 +104,6 @@ func _ready() -> void:
 	hud.save_pressed.connect(func() -> void: hud.save_feedback(progress.save_now()))
 	hud.practice_changed.connect(_practice)
 	hud.reset_confirmed.connect(_reset_progress)
-	hud.flight_changed.connect(developer.fly)
-	hud.teleport_chosen.connect(_teleport)
 	player.stamina.changed.connect(hud.set_stamina)
 	hud.set_stamina(player.stamina.ratio(), player.stamina.exhausted)
 	player.interactions.target_changed.connect(hud.set_target)
@@ -165,8 +166,9 @@ func _ready() -> void:
 	add_child(magic)
 	magic.setup(player, camera, defense, progress.magic)
 	magic.missions = missions
-	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or opening.active() or truth.staging() or truth.night.active() or player.flying
+	magic.blocked = func() -> bool: return _held or journey.travelling or beyond.staging() or opening.active() or truth.staging() or truth.night.active() or player.flying or not player.local_input.enabled
 	defense.scorched.connect(progress.magic.award)
+	_open_center()
 	astral.name = "AstralForm"
 	astral.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(astral)
@@ -185,7 +187,7 @@ func _ready() -> void:
 	beyond.setup(player, camera, progress, hud, journey, valley)
 	beyond.staged.connect(func(on: bool) -> void:
 		_hold()
-		if not on and progress.magic.awakened and not progress.magic.explained:
+		if not on and progress.magic.awakened and not progress.magic.explained and not developer.scenes.playing():
 			magic.turn(true))
 	beyond.speaking.connect(_speak)
 	opening.name = "OpeningJourney"
@@ -204,7 +206,7 @@ func _ready() -> void:
 	guide.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(guide)
 	guide.setup(player, progress, journey, valley, beyond, hud)
-	guide.held_up = func() -> bool: return progress.can_ascend() or _east_is_news() or truth.busy()
+	guide.held_up = func() -> bool: return progress.can_ascend() or _east_is_news() or truth.busy() or developer.scenes.playing()
 	hud.connect_story(player, guide)
 	truth.name = "TruthJourney"
 	truth.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -217,16 +219,13 @@ func _ready() -> void:
 	hud.memory_left.connect(func() -> void:
 		resume()
 		truth.leave_night())
-	hud.chapter_tried.connect(_try_chapter)
 	astral.began.connect(func() -> void: progress.chronicle.tell("flew"))
 	blur.setup(camera, player, preferences)
 	hud.screen.add_child(blur)
 	hud.screen.move_child(blur, 0)
 	hud.show_island(journey.place)
 	_set_mood()
-	developer.name = "DeveloperMode"
-	add_child(developer)
-	developer.setup(player, camera, progress, journey)
+	_set_up_tools()
 	hints.name = "FieldHints"
 	hints.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hints)
@@ -254,11 +253,19 @@ func _ready() -> void:
 	session.share(defense)
 	session.share_missions(missions)
 	session.share_magic(magic)
+	session.share_center(war, blade)
 	session.changed.connect(_hold)
-	session.changed.connect(func() -> void: valley.mood.together = session.is_online())
+	session.changed.connect(func() -> void:
+		valley.mood.together = session.is_online()
+		if session.is_online():
+			# What everybody shares goes at its own pace again.
+			developer.speed = 1.0
+			developer.frozen = false
+			valley.mood.stopped = false)
 	session.changed.connect(func() -> void:
 		defense.lead(session.state != NetSession.State.PLAYING, progress.defended, progress.phase >= 2)
-		missions.lead(session.state not in [NetSession.State.PLAYING, NetSession.State.RECONNECTING]))
+		missions.lead(session.state not in [NetSession.State.PLAYING, NetSession.State.RECONNECTING])
+		war.lead(session.state not in [NetSession.State.PLAYING, NetSession.State.RECONNECTING]))
 	session.entered.connect(_enter_together)
 	hud.connect_online(session)
 	if show_title:
@@ -266,6 +273,56 @@ func _ready() -> void:
 		hud.online.show_title()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## The war at The Center, and the weapon to fight it with.
+func _open_center() -> void:
+	war.name = "CenterWar"
+	war.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(war)
+	war.setup(player, valley.center)
+	war.runner_hurt.connect(hud.on_hurt)
+	war.scorched.connect(progress.magic.award)
+	war.went_down.connect(func() -> void:
+		journey.passage.catch_fall(CenterLayout.spot().arrival_point(), 0.0))
+	player.fell.connect(war.fell_off)
+	magic.war = war
+	blade.name = "BladeFighter"
+	blade.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(blade)
+	blade.setup(player, camera, magic)
+	blade.war = war
+	blade.field = magic.field
+	blade.blocked = magic.blocked
+	center.name = "CenterDesk"
+	add_child(center)
+	center.setup(war, blade, player, camera, progress, hud, journey)
+	center.opened.connect(_freeze)
+	center.busy = func() -> bool: return _held or developer.scenes.playing()
+	center.story_waits = opening.wanted
+	hud.connect_center(player, center)
+	hud.center_wanted.connect(func() -> void:
+		center.start_here()
+		resume())
+	if not progress.weapon.is_empty():
+		blade.take(progress.weapon)
+
+## Whoever makes this game can see and change everything.
+func _set_up_tools() -> void:
+	developer.name = "DeveloperMode"
+	add_child(developer)
+	developer.setup(player, camera, progress, journey, {"guide": guide, "truth": truth, "opening": opening, "beyond": beyond,
+		"defense": defense, "missions": missions, "war": war, "blade": blade, "magic": magic, "astral": astral, "valley": valley, "hud": hud, "preferences": preferences,
+		"together": session.is_online})
+	hud.developer = developer
+	developer.changed.connect(func(_on: bool) -> void: _hold())
+	developer.going_on.connect(resume)
+	developer.retold.connect(_show_save)
+	developer.scenes.staged.connect(func(on: bool) -> void:
+		if on:
+			challenges.clear()
+		session.alone = on or journey.place in [HomeLayout.ID, NightLayout.ID]
+		_hold())
+	developer.scenes.over.connect(_open_tools)
 
 ## Everybody with something to say can be asked something else as well.
 func _start_talking() -> void:
@@ -275,6 +332,7 @@ func _start_talking() -> void:
 	talk.introduce(journey.guide.target, "Tharser", opening.active, hud.play_voice.bind(GameHUD.REPLY))
 	talk.introduce(beyond.wizard_target(), "The wizard", beyond.staging, hud.play_voice.bind(GameHUD.REPLY, 0.62))
 	talk.instead = village.keeps_quiet
+	talk.errand = func(who: String, words: String) -> bool: return who == "Tharser" and journey.asked_to_travel(words)
 	talk.awaited = TalkFacts.awaited.bind(guide)
 
 func _process(delta: float) -> void:
@@ -285,7 +343,7 @@ func _process(delta: float) -> void:
 	if _held and not opening.active() or journey.travelling:
 		return
 	player.mark.resonance = maxf(opening.resonance(), maxf(journey.resonance(), valley.old_route.nearness()))
-	if not opening.active() and not truth.busy() and hud.page.is_empty() and challenges.active == null and not hud.announcing() and not _in_battle():
+	if not opening.active() and not truth.busy() and not developer.scenes.playing() and hud.page.is_empty() and challenges.active == null and not hud.announcing() and not _in_battle():
 		if progress.can_ascend():
 			_ascend()
 		elif progress.phase >= 2:
@@ -293,6 +351,8 @@ func _process(delta: float) -> void:
 
 ## A trial is a run on foot, and a scene belongs to whoever is telling it.
 func _why_no_flight() -> String:
+	if developer.scenes.playing():
+		return "" if developer.scenes.act.id == "astral" else "."
 	if _held or journey.travelling or beyond.staging() or opening.active() or truth.staging():
 		return "."
 	if truth.night.active():
@@ -300,6 +360,8 @@ func _why_no_flight() -> String:
 	return "Trials are run on foot   ·   X ends this one" if challenges.active != null else ""
 
 func _gloom() -> float:
+	if developer.gloom >= 0.0:
+		return developer.gloom
 	if journey.place == Drift.ID:
 		return missions.gloom()
 	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
@@ -325,7 +387,7 @@ func _east_is_news() -> bool:
 	return _omen_wait > 0.0 and progress.phase >= 2 and progress.defended == 0 and journey.place != TutorialJourney.WELL
 
 func _in_battle() -> bool:
-	return missions.inside or defense.fighting() and defense.on_island(player.global_position)
+	return missions.inside or war.here() and war.stage != CenterWar.Stage.IDLE or defense.fighting() and defense.on_island(player.global_position)
 
 ## The mark takes its next shape, and with it come new abilities.
 func _ascend() -> void:
@@ -340,8 +402,65 @@ func _ascend() -> void:
 func _celebrate(colors: String) -> void:
 	ArcaneShow.play("growth", player.global_position + Vector3.UP * 0.03, 1.0, Vector3.RIGHT, colors)
 
+## The keys of the Developer Tools. They also work halfway through a scene, and
+## then no other key does. Returns true when the event has been dealt with.
+func _take_tool_key(event: InputEvent) -> bool:
+	if not developer.on or not hud.page.is_empty() or not (event is InputEventKey and event.pressed):
+		return false
+	var scenes := developer.scenes
+	if scenes.playing():
+		if event.is_action_pressed("pause_game"):
+			_thaw()
+			scenes.stop()
+			return true
+		if event.is_action_pressed("interact"):
+			_thaw()
+			scenes.next()
+			return true
+		if event.is_action_pressed("restart_trial"):
+			_thaw()
+			scenes.again()
+			return true
+	match (event as InputEventKey).physical_keycode:
+		KEY_K:
+			developer.frozen = not developer.frozen and not session.is_online()
+		KEY_V:
+			camera.let_loose(not camera.loose)
+		KEY_H:
+			hud.bare = not hud.bare
+		KEY_L:
+			if scenes.playing():
+				scenes.looped = not scenes.looped
+			else:
+				_thaw()
+				scenes.play(scenes.last if not scenes.last.is_empty() else ["beyond_ritual"], DeveloperPage.repeats)
+		KEY_O:
+			_thaw()
+			if scenes.playing():
+				scenes.stop()
+			else:
+				_open_tools()
+		_:
+			return scenes.playing()
+	_hold()
+	return true
+
+func _thaw() -> void:
+	developer.frozen = false
+	_hold()
+
+func _open_tools() -> void:
+	_freeze()
+	hud.play_page()
+	hud.show_development()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_echo() or journey.travelling:
+	if event.is_echo():
+		return
+	if _take_tool_key(event):
+		get_viewport().set_input_as_handled()
+		return
+	if journey.travelling:
 		return
 	if beyond.staging():
 		if event.is_action_pressed("pause_game") or event.is_action_pressed("interact"):
@@ -387,6 +506,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_freeze()
 			hud.play_page()
 			hud.show_leave()
+		elif war.taking_part():
+			_freeze()
+			hud.play_page()
+			center.show_leave()
 		elif truth.night.active():
 			truth.leave_night()
 		else:
@@ -428,8 +551,9 @@ func _freeze() -> void:
 
 ## A page stops the world, but not while friends are running around in it.
 func _hold() -> void:
-	get_tree().paused = _held and not _living and not session.is_online()
-	player.local_input.enabled = not _held and not beyond.staging() and not opening.staging() and not truth.staging()
+	get_tree().paused = (_held and not _living or developer.frozen) and not session.is_online()
+	camera.waiting = _held
+	player.local_input.enabled = not _held and not beyond.staging() and not opening.staging() and not truth.staging() and not developer.scenes.playing() and not camera.loose
 
 ## Nothing in The Beyond is in a hurry, so talking there stops nobody.
 func _speak() -> void:
@@ -457,7 +581,7 @@ func _back_or_pause() -> void:
 			pass
 		"together", "join", "host", "lobby":
 			hud.online.back()
-		"":
+		"", "boost":
 			pause()
 		_:
 			resume()
@@ -469,6 +593,8 @@ func _open_interaction(target: InteractionTarget) -> void:
 	if target.has_meta(&"anchor"):
 		if missions.inside and desk.touch_anchor():
 			_freeze()
+		return
+	if center.open(target):
 		return
 	if target.has_meta(&"trial"):
 		challenges.start(challenges.lookup(str(target.get_meta(&"trial"))))
@@ -503,8 +629,10 @@ func _enter_island(place: String) -> void:
 		heart = missions.plan.middle
 	elif place == NightLayout.ID:
 		heart = NightLayout.heart()
+	elif place == CenterLayout.ID:
+		heart = CenterLayout.CENTER
 	valley.show_world(place, heart)
-	soundtrack.away = place in [BeyondLayout.ID, HomeLayout.ID, NightLayout.ID]
+	soundtrack.away = place in [BeyondLayout.ID, CenterLayout.ID, HomeLayout.ID, NightLayout.ID]
 	# A room and a memory belong to one person.
 	session.alone = place in [HomeLayout.ID, NightLayout.ID]
 	ambience.away = soundtrack.away
@@ -527,6 +655,8 @@ func _on_quality(level: int) -> void:
 	hud.on_quality(PictureQuality.NAMES[level])
 
 func _follow_attack(stage: IslandDefense.Stage) -> void:
+	if defense.showing:
+		return
 	var here := defense.on_island(player.global_position)
 	if stage == IslandDefense.Stage.LOST and here:
 		progress.chronicle.note("well_lost")
@@ -570,37 +700,31 @@ func _place_suns() -> void:
 
 func _practice(enabled: bool) -> void:
 	challenges.clear()
-	if not enabled:
-		truth.try_out(false)
+	_thaw()
 	developer.turn(enabled)
 
-func _teleport(spot: IslandAtlas.Spot) -> void:
+## Another save counts from now on. Everything shows what stands in it.
+func _show_save() -> void:
 	challenges.clear()
-	truth.let_go()
-	developer.go(spot)
-	resume()
-
-## Developers can play a chapter without playing everything before it.
-func _try_chapter() -> void:
-	challenges.clear()
-	truth.try_out(true)
-	developer.go(IslandAtlas.spot(IslandAtlas.HOME, 2))
-	resume()
+	player.mark.grow(progress.phase, progress.essence(), false)
+	if not session.is_online():
+		# With friends around it is their fight as well.
+		defense.remember(progress.defended, progress.phase >= 2)
+	valley.homecoming.start_over()
+	truth.start_over()
+	_omen_wait = OMEN_WAIT
+	hud.show_island(journey.place)
+	for token in _suns.get_children():
+		_suns.remove_child(token)
+		token.queue_free()
+	_place_suns()
+	hud.refresh_collection()
 
 func _reset_progress() -> void:
 	if not hud.developer_tools or hud.page != "reset":
 		return
 	if progress.reset_progress():
-		challenges.clear()
-		player.mark.grow(progress.phase, progress.essence(), false)
-		defense.remember(progress.defended, false)
-		_omen_wait = OMEN_WAIT
-		hud.show_island(journey.place)
-		for token in _suns.get_children():
-			_suns.remove_child(token)
-			token.queue_free()
-		_place_suns()
-		hud.refresh_collection()
+		_show_save()
 		hud.show_development()
 	else:
 		hud.show_reset(true)

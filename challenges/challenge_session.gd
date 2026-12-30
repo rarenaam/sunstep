@@ -113,7 +113,7 @@ func _finish(rating: String) -> void:
 	var result := {
 		"title": active.title, "id": active.id, "rating": rating, "elapsed": elapsed,
 		"value": value, "style": score_mode, "record": saved.best, "xp": saved.xp,
-		"practice": _progress.developer_unlock, "checkpoints": index, "total": active.checkpoints.size(),
+		"practice": _progress.frozen, "checkpoints": index, "total": active.checkpoints.size(),
 		"target": active.score_targets.x
 	}
 	active = null

@@ -66,6 +66,11 @@ func announce(title: String, line: String, tint: Color, seconds := SECONDS) -> v
 	_motion.tween_property(_banner, "modulate:a", 0.0, 0.5)
 	_motion.tween_callback(_banner.hide)
 
+func clear() -> void:
+	if _motion and _motion.is_valid():
+		_motion.kill()
+	_banner.hide()
+
 func _on_stage(stage: Stage) -> void:
 	if not _here():
 		return

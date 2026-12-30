@@ -5,8 +5,25 @@ extends RefCounted
 const GOODBYE := "Good night, Tobias"
 const LIKES := ["lamps", "sky", "past", "work", "lost", "like", "owen"]
 const POINT := ["That is not for old ears. Try %s.", "%s would know. I only know what it looks like in the dark.", "I would have to sit down for that one. Ask %s."]
-const LOST := ["My ears, runner. They go out before the lamps do. Once more?", "I did not catch that. Say it toward this side, that is the good one.", "Hm. You talk as fast as you run."]
+const LOST := ["I cannot help you with that, runner. I know lamps, and I know this village in the dark.", "I heard you well enough, but I do not know what you mean. Try it in other words."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Nell saves me the broken cookies. They taste the same, and I do not have to bite so hard."],
+	"drink": ["Warm milk, before the round. Do not tell the others. They think that it is something stronger."],
+	"animals": ["Moths. They come to every lamp I light. I have given up on naming them."],
+	"machine": ["“{word}”? I do not know that, runner. A pole, a wick and some oil. That is about as complicated as it gets with me."],
+	"faraway": ["“{word}”? I have never heard of it. It must be a place of yours. Is it well lit?"],
+	"sport": ["At my age, stairs are a sport."],
+	"homework": ["I left school when the lamps needed somebody. I am afraid that you know more about it than I do."],
+	"money": ["Oil costs money, light does not. I have always found that a good arrangement."],
+	"clock": ["Almost time to light them, or almost time to put them out. It is never anything else."],
+	"color": ["The yellow of a wick that has just caught. It only lasts for a second. You have to be there."],
+	"sick": ["Take it slowly, then. I leave the lamp by the bench on tonight, so that you can sit there."],
+	"sums": ["{sum}. Give me a moment and I will check. Yes. {sum}."]
+}
 const ANSWERS := {
+	"center": ["On a clear night there is a white star, low, that does not twinkle. Tharser says that it is not a star. I have lit my lamps a little more carefully since then."],
+	"war": ["I see flashes, some nights, far off. I count them. It is an old habit."],
 	"hello": [["dark", "Good evening. Mind the light, it has only just been lit."], "Good day. Early, for me. I am an evening person by trade."],
 	"bye": ["Go carefully. I will leave the lamp on."],
 	"thanks": ["You thanked me. The lamps never do that."],

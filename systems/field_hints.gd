@@ -91,6 +91,10 @@ func _write_hints() -> void:
 	_add("guide", ["E"], "Talk to Tharser, beside the blue rift", _known.bind("sprint"), func() -> bool: return _progress.met_guide)
 	for id: String in ABILITIES:
 		_add(id, _keys_of(id), _words_of(id), _own.bind(ABILITIES[id]), _has.bind(id))
+	_add("crystal", ["E"], "Put your hand on the crystal. Your mark lights up, and they come for it", func() -> bool: return _at_center(),
+		func() -> bool: return _progress.war_runs > 0 or _journey.center.war.fighting())
+	_add("rack", ["E"], "Another weapon has opened up on the rack beside Tharser's rift", func() -> bool: return _at_center() and _progress.best_wave() >= 3,
+		func() -> bool: return _progress.weapon != CenterDesk.FIRST and not _progress.weapon.is_empty())
 	_add("trial", ["R"], "Start the trial again.   X stops it. A good time earns a medal.", func() -> bool: return _trials.active != null)
 	_add("suns", [], "Golden suns feed your mark. Run through one.", _sun_nearby, func() -> bool: return not _progress.collected.is_empty())
 	_add("slide", ["SHIFT", "CTRL"], "Slide while you sprint", func() -> bool: return _known("sprint") and not _in_lessons(), _has.bind("slide"))
@@ -119,6 +123,9 @@ func _write_hints() -> void:
 	_add("guidebook", ["P"], "See your training, trials and the mark in the Field guide",
 		func() -> bool: return not _progress.collected.is_empty() or _progress.attribute("mastery").level > 1, func() -> bool: return _hud.page in ["journal", "training"])
 
+func _at_center() -> bool:
+	return _journey.place == CenterLayout.ID and not _journey.travelling and _journey.center.war.stage in [CenterWar.Stage.IDLE, CenterWar.Stage.OVER]
+
 func _add(id: String, keys: Array, words: String, useful: Callable, done := Callable()) -> void:
 	var hint := Hint.new()
 	hint.id = id
@@ -144,7 +151,7 @@ func _words_of(id: String) -> String:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if not is_instance_valid(_runner) or _progress.developer_unlock or not _settings.hints:
+	if not is_instance_valid(_runner) or _progress.frozen or not _settings.hints:
 		if current != null:
 			_put_away()
 		return

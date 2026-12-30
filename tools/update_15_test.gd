@@ -318,13 +318,13 @@ func _test_reload() -> void:
 
 func _test_trying_out() -> void:
 	_game._practice(true)
-	_game._try_chapter()
+	_game.developer.play_from("lantern")
 	await _step(MoveCommand.new(), 30)
-	_check(_truth.trying and _game.guide.chapter.number == 6 and _game.guide.step.id == "lantern" and not _truth.has("vi_told"), "developers can start chapter VI from its first page")
+	_check(_progress.rehearsing and _game.guide.chapter.number == 6 and _game.guide.step.id == "lantern" and not _truth.has("vi_told"), "developers can start chapter VI from its first page")
 	await _look_away()
 	await _until_true(func() -> bool: return _truth.post == "arch", 600)
 	_truth._go_on(_owen.target, "!lantern")
 	_check(_truth.carries() and _truth.count() == 0, "with everything in it")
 	_game._practice(false)
 	await _step(MoveCommand.new(), 20)
-	_check(not _truth.trying and _truth.has("vi_told") and _truth.is_over(), "and the save has not changed")
+	_check(not _progress.rehearsing and _truth.has("vi_told") and _truth.is_over(), "and the save has not changed")

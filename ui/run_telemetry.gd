@@ -31,6 +31,8 @@ var _speed_trace := 0.0
 var _shown_score := 0.0
 var _visible_clock := ""
 var _visible_progress := ""
+## Somebody else needs the space of the combo.
+var crowded := false
 
 func setup(runner: SunskipRunner, progress: ParkourProgress, trials: ChallengeSession,
 		preferences: SunskipPreferences, total: int) -> void:
@@ -112,6 +114,10 @@ func notify(message: String, tint := GameTheme.MINT, priority := 1) -> void:
 		_notice_motion = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_notice_motion.tween_property(_notice,"scale",Vector2.ONE,0.26)
 
+func forget_notice() -> void:
+	_notice_time = 0.0
+	_notice.hide()
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(_runner) or not visible:
 		return
@@ -144,7 +150,7 @@ func _draw() -> void:
 			draw_line(origin,origin + direction * length,tint,1.35,true)
 
 func _update_combo(delta: float) -> void:
-	_combo.visible = _progress.combo_remaining > 0.0
+	_combo.visible = _progress.combo_remaining > 0.0 and not crowded
 	if not _combo.visible:
 		_shown_score = 0.0
 		return
