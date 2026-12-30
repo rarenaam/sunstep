@@ -36,6 +36,11 @@ extends Node3D
 @export var rift_fov_boost := 26.0
 @export var dive_degrees := 34.0
 
+@export_group("Free camera")
+@export var loose_speed := 8.0
+@export var loose_boost := 5.0
+@export var loose_response := 7.0
+
 @onready var view: Camera3D = $View
 
 var target: SunskipRunner
@@ -51,6 +56,18 @@ var pull := 0.0
 var dive := 0.0
 ## A picture that somebody else composes: from 0, the runner's own camera, to 1.
 var shot_share := 0.0
+## Flies around by itself and leaves the runner where they are, also while the
+## world stands still. For the Developer Tools.
+var loose := false
+## A page is open, so the loose camera stays where it is.
+var waiting := false
+## The runner is not in the picture.
+var alone := false
+var _loose_at := Vector3.ZERO
+var _loose_turn := Vector2.ZERO
+var _loose_wanted := Vector2.ZERO
+var _loose_motion := Vector3.ZERO
+var _loose_fov := 58.0
 var _shot := Transform3D.IDENTITY
 var _shot_fov := 50.0
 var _dive := 0.0
@@ -111,17 +128,60 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func orbit(mouse_delta: Vector2) -> void:
 	var scale_factor := sensitivity * angular_scale
+	if loose:
+		_loose_wanted.x -= mouse_delta.x * scale_factor
+		_loose_wanted.y = clampf(_loose_wanted.y - mouse_delta.y * scale_factor, -1.5, 1.5)
+		return
 	_wanted_yaw = wrapf(_wanted_yaw - mouse_delta.x * scale_factor, -PI, PI)
 	_wanted_pitch = clampf(_wanted_pitch - mouse_delta.y * scale_factor, deg_to_rad(min_pitch), deg_to_rad(max_pitch))
 
 func _process(delta: float) -> void:
 	# Follow the interpolated runner every drawn frame. Mouse look then runs at
 	# the screen's refresh rate instead of the 60 Hz physics rate.
-	if is_instance_valid(target):
+	if not is_instance_valid(target):
+		return
+	if not get_tree().paused:
 		_step(delta, false)
+	if loose:
+		_drift(delta / maxf(Engine.time_scale, 0.01))
+	if alone:
+		target.visual.visible = false
+
+# --- The free camera ---
+
+## Lets go of the runner, from exactly what is on the screen now.
+func let_loose(on: bool) -> void:
+	if on == loose:
+		return
+	loose = on
+	process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_PAUSABLE
+	_loose_motion = Vector3.ZERO
+	if on:
+		var seen := view.global_basis.get_euler()
+		_loose_at = view.global_position
+		_loose_turn = Vector2(seen.y, seen.x)
+		_loose_wanted = _loose_turn
+		_loose_fov = view.fov
+	elif target != null:
+		_step(0.0, false)
+
+func _drift(delta: float) -> void:
+	_loose_turn = _loose_turn.lerp(_loose_wanted, 1.0 - exp(-orbit_response * delta))
+	var turn := Basis.from_euler(Vector3(_loose_turn.y, _loose_turn.x, 0.0))
+	var way := Vector3.ZERO
+	if not waiting:
+		var flat := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		way = turn * Vector3(flat.x, 0.0, flat.y) + Vector3.UP * (Input.get_action_strength("jump") - Input.get_action_strength("slide"))
+	var speed := loose_speed * (loose_boost if Input.is_action_pressed("sprint") else 1.0)
+	_loose_motion = _loose_motion.lerp(way.limit_length() * speed, 1.0 - exp(-loose_response * delta))
+	_loose_at += _loose_motion * delta
+	view.global_transform = Transform3D(turn, _loose_at)
+	view.fov = _loose_fov
+	target.visual.visible = _loose_at.distance_to(target.global_position + Vector3.UP) > 0.6
 
 func _step(delta: float, snap: bool) -> void:
-	var orbital_blend := 1.0 - exp(-orbit_response * delta)
+	# The mouse is as quick in slow motion as it always is.
+	var orbital_blend := 1.0 - exp(-orbit_response * delta / maxf(Engine.time_scale, 0.01))
 	yaw = lerp_angle(yaw, _wanted_yaw, orbital_blend)
 	pitch = lerpf(pitch, _wanted_pitch, orbital_blend)
 	target.local_input.camera_yaw = yaw

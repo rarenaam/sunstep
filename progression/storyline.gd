@@ -52,8 +52,6 @@ var chapters: Array[Chapter] = []
 var truth := func(id: String) -> bool: return _story.has(id)
 ## How many of the four places have shown what they remember.
 var shards := func() -> int: return 0
-## A chapter that somebody only wants to try out, whatever the save says, or 0.
-var trying := 0
 var _progress: ParkourProgress
 var _story: Chronicle
 var _last: Chapter
@@ -67,13 +65,11 @@ func chapter(number: int) -> Chapter:
 	return chapters[clampi(number, 1, chapters.size()) - 1]
 
 func is_open(which: Chapter) -> bool:
-	return which.number == trying or not which.later and which.after.all(func(number: int) -> bool: return chapter(number).is_done())
+	return not which.later and which.after.all(func(number: int) -> bool: return chapter(number).is_done())
 
 ## The chapter that leads now: the one somebody chose to follow, or else the
 ## first that is not over. What goes on by itself comes last.
 func current() -> Chapter:
-	if trying > 0:
-		return chapter(trying)
 	var chosen := _story.following
 	if chosen > 0 and chosen <= chapters.size() and is_open(chapter(chosen)) and not chapter(chosen).is_done():
 		return chapter(chosen)
@@ -94,7 +90,7 @@ func done_count() -> int:
 func _write() -> void:
 	var magic := _progress.magic
 	_begin(1, "The Awakening", "An evening in your own room, a crack in time, and a stranger with the same blue mark.")
-	_step("home", "Live through the evening it began", "Play alone, on the title screen", "",
+	_step("home", "Live through the evening it began", "Adventure, on the title screen", "",
 		func() -> bool: return not _progress.is_fresh())
 	_step("meet", "Talk to Tharser", "He stands beside the blue rift", "guide",
 		func() -> bool: return _progress.met_guide or _progress.tutorial_done())

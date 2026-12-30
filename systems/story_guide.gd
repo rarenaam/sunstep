@@ -60,6 +60,18 @@ func refresh() -> void:
 	_wait = 0.0
 	_look()
 
+## Another save counts from now on. Its chapter introduces itself, unless it
+## has done that before.
+func start_over() -> void:
+	chapter = null
+	step = null
+	_news = null
+	refresh()
+
+## The island and the place where a step happens, or nothing.
+func place_of(which: Storyline.Step) -> Array:
+	return [] if which.place.is_empty() else _where(which.place)
+
 func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0:
@@ -89,7 +101,7 @@ func _look() -> void:
 				_progress.chronicle.tell("chapter_%d" % which.number)
 		return
 	if chapter != from:
-		if _progress.chronicle.tell("chapter_%d" % chapter.number) and not _progress.developer_unlock:
+		if _progress.chronicle.tell("chapter_%d" % chapter.number) and not _progress.frozen:
 			_news = chapter
 	if step != before:
 		moved_on.emit()

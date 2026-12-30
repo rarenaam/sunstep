@@ -22,13 +22,16 @@ var awakened := false
 var explained := false
 var level := 1
 var xp := 0
-## Developer mode: everything that works can be used, and nothing is earned.
+## Developer mode: nothing is earned.
 var practice := false
+## The Mastery level that the Developer Tools lend, with every ability that
+## works, or 0 when a runner has to do with their own.
+var lent := 0
 var _unlocked := {}
 var _paid := {}
 
 func has(id: String) -> bool:
-	if practice:
+	if lent > 0:
 		var ability := rules.find(id)
 		return ability != null and ability.usable()
 	return _unlocked.has(id)
@@ -36,9 +39,12 @@ func has(id: String) -> bool:
 func owns(id: String) -> bool:
 	return _unlocked.has(id)
 
-## The level that counts for how strong magic is. Practice shows all of it.
+func top() -> int:
+	return rules.top_level
+
+## The level that counts for how strong magic is.
 func reach() -> int:
-	return rules.top_level if practice else level
+	return lent if lent > 0 else level
 
 func needed() -> int:
 	return rules.needed(level) if level < rules.top_level else 0

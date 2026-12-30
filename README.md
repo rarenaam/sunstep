@@ -1,13 +1,13 @@
-# Sunskip 1.5
+# Sunskip 1.6
 
 ## Download
 
 - 🎮 **[Play the game (Windows)](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Windows.zip)**: unpack the zip and start `Sunskip.exe`.
 - 🛠️ **[Godot project](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Godot-project.zip)**: unpack the zip and open `project.godot` in Godot 4.7.
 
-These downloads are still version 1.4. The downloads of 1.5 will follow soon.
+These downloads are still version 1.4. The downloads of 1.6 will follow soon.
 
-Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play alone or together with friends.
+Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play the story, or fight wave after wave for the crystal at The Center. Alone or together with friends.
 
 ## Play
 
@@ -50,11 +50,13 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | E | Interact or start a nearby trial |
 | T | In a conversation: type a question of your own |
 | 1 | Magic on or off, once it is awake |
-| Left mouse button | Cast the chosen ability while magic is on. Hold it to keep casting |
+| Left mouse button | Cast the chosen ability while magic is on, or swing your weapon while you hold one. Hold it to go on |
+| Right mouse button | A heavy blow with your weapon. It costs some stamina |
+| 3 | Draw your weapon or put it away |
 | 2 | Begin or end the Astral Form, from Magic Mastery 10. In flight: W, A, S and D fly where you look, Space climbs, Ctrl sinks, Shift is faster, Q dashes |
 | P | Field guide with the story, training, trial records, the mark, echoes, missions and Magic Mastery |
 | R | Restart the current trial |
-| X | End a trial, bank a Freestyle medal or leave a mission |
+| X | End a trial, stop a run at The Center, bank a Freestyle medal or leave a mission |
 | J | Go to the mission your friends are in |
 | Escape | Pause or go back |
 
@@ -108,6 +110,22 @@ Once your magic is awake, ask Tharser: **Do you have a mission for me?** His rif
 - You never drop a level. Leave a mission before the end and Tharser sends you back to exactly the same one, also after you closed the game. Press **X** in a mission to start it over right away. With friends in it that button is not there.
 - With friends everybody gets the same mission. **J** takes you to the one they are in. The ways suit whoever has the least training, and a bigger group meets more of the Hollow.
 
+### The Center
+
+Pick **Waves** on the title screen, or ask **Tharser** in the story to take you to The Center. Far out, where all rifts come together, hangs the crystal that once held the energy of every world. Everybody wants to have it, and the war around it never stops.
+
+- Put your hand on the crystal, and they come for the light of your mark. The waves have no end, and every fifth brings a leader. Stopping one never means that the crystal is yours.
+- Two sides fight there: **the Hollow** and **the Ashborn**, warriors of stone with fire inside. When both come at once, they also fight each other.
+- You have health there, and only there. After every wave you choose one of three boosts, which last until the run is over.
+- **Left mouse button** for a combo, **right** for a heavy blow, and an attack in the air comes down on top of them. Dashing, sliding, stomping and magic work as well. Your mark lends you the dash and the double jump.
+- When something swings at you, a ring on the ground shows where. Get out of it, or jump.
+- The rack beside Tharser's rift holds eight weapons. More of them open up with your best wave.
+- With friends you fight the same waves, and there are more of them. Whoever goes down gets up again with the next wave, as long as somebody is still standing.
+
+Your best wave, your weapon and the XP stay. The story waits where you left it.
+
+Tharser's rift goes wherever you have been. You can also type it: “take me to Dawn Isle”.
+
 ### Magic
 
 Finish the five lessons and tell Tharser about it: then a violet rift tears open next to **Owen**. It leads to **The Beyond**, an island in eternal night rain, where a wizard meditates in a circle of signs. He wakes the magic that has slept behind your mark, once, and shows you how it works. **E** skips the scenes and the explanation.
@@ -135,13 +153,27 @@ The settings have separate volumes for the music, for sound effects, and for win
 
 ### Developer Tools
 
-**Developer Tools** on the pause screen are for looking around and for testing. Turn on **Developer mode** first: every ability is open, and a readout shows the position, velocity, frames per second and the island. You can fly with an adjustable speed and jump to any landing spot. Meanwhile your save stands still. Turn it off, and you are back where you were. **Try chapter VI** starts that chapter from its first page, whatever your save says.
+**Developer Tools** on the pause screen give full control over the game. Turn on **Developer mode** first. Your save stands still for as long as it is on. Turn it off, and everything is back the way it was, with you where you were.
 
-| Input in developer mode | Action |
+- **Scenes** plays everything again, as often as you like: the scenes of The Beyond, the beginning, the rifts, Wellspring and chapter VI, the great crystal and every weapon, every phase of the mark, every effect and every move. One at a time or a whole group in a row, once or over and over.
+- **World** sets the time of day, the light, the shadow of the Null and the speed of the game, and takes the meters or the runner out of the picture.
+- **Runner** has free flight, every ability, protection, endless stamina and magic, and how fast and strong you are.
+- **Story** starts at any step of any chapter, on a save that is made up for it, or goes on with a copy of your own.
+- **Fights** starts an attack on Wellspring, a mission of any level, land and goal, or any wave at The Center, and ends it the way you want.
+- **Places** brings you to every island, everybody in the village and the trials.
+
+The clock, the speed, the story and the fights belong to everybody in a game with friends, so those wait until you play alone.
+
+| Key in developer mode | Action |
 | --- | --- |
+| O | Open the tools |
+| L | The last scene again. During a scene: repeat it, or not |
+| E, R, Esc | During a scene: the next one, again, stop |
+| K | Freeze the world, or let it go on |
+| V | A free camera, also in a frozen world or during a scene |
+| H | Only the picture |
 | F | Free flight on or off |
-| Space, Left Ctrl | Up, down |
-| Left Shift | Faster |
+| Space, Left Ctrl, Left Shift | Flying up, down, faster |
 
 ## Saves and testing
 
@@ -151,7 +183,7 @@ To add **Reset saved progress** to the Developer Tools, run `godot --path . -- -
 
 The effects of magic come from the Sunstep Arcane VFX Library 2.0, which is in `Arcana/` as it was delivered. The game never edits it. `effects/arcane_show.gd` lists which effect is used for what, with its size, colors and the parts that are left out, and any script can show one with `ArcaneShow.play("fire_hit", place)`. After putting a newer library in `Arcana/`, run `godot --headless --path . --script res://tools/arcane_daylight.gd` once.
 
-After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`, the suite for the effects of the Arcane library with `godot --headless --path . --script res://tools/update_13_test.gd`, and the suite for the story with `godot --headless --path . --script res://tools/update_14_test.gd`. Version 1.5 has three: `update_15_test.gd` plays chapter VI, `update_15_folk_test.gd` follows the villagers and the thread of the story, and `update_15_talk_test.gd` asks questions. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
+After a clean import, run the regression suite with `godot --headless --path . --script res://tools/smoke_test.gd`. Run the Update 0.2 suite with `godot --headless --path . --script res://tools/update_02_test.gd -- /absolute/writable/disposable-test-profile.json`. Run the island and tutorial suite with `godot --headless --path . --script res://tools/islands_test.gd`, the suite for the mark, the conversations and the old route with `godot --headless --path . --script res://tools/lore_test.gd`, the suite for Wellspring and the Hollow with `godot --headless --path . --script res://tools/hollow_test.gd`, the suite for the look and the picture settings with `godot --headless --path . --script res://tools/look_test.gd`, the suite for everything new in 0.8 with `godot --headless --path . --script res://tools/update_08_test.gd`, the suite for The Beyond and magic with `godot --headless --path . --script res://tools/update_10_test.gd`, the suite for the wide blast and the Astral Form with `godot --headless --path . --script res://tools/update_11_test.gd`, the suite for missions with `godot --headless --path . --script res://tools/update_12_test.gd`, the suite for the effects of the Arcane library with `godot --headless --path . --script res://tools/update_13_test.gd`, and the suite for the story with `godot --headless --path . --script res://tools/update_14_test.gd`. Version 1.5 has three: `update_15_test.gd` plays chapter VI, `update_15_folk_test.gd` follows the villagers and the thread of the story, and `update_15_talk_test.gd` asks questions. `update_151_test.gd` tests the Developer Tools and plays every scene; its first lines say how to run it in parts. `update_16_test.gd` is for The Center, the weapons and what the villagers say about ordinary things. Use a disposable profile for these tests. Adding `--fixed-fps 60` finishes each of these in a few seconds; the missions take about a minute, because a test runner plays them from beginning to end.
 
 Run the online suite in real time, without `--fixed-fps`, with `godot --headless --path . --script res://tools/online_test.gd`. It plays host and nine guests on one computer and uses a stand-in for cloudflared, so it needs no internet. It takes about half a minute and port 47624 has to be free. `update_15_online_test.gd` does the same for what is new in 1.5.
 
@@ -162,7 +194,8 @@ Run the online suite in real time, without `--fixed-fps`, with `godot --headless
 - `resources/day_cycle.tres` sets how long a day takes, how much of it is night, which mood belongs to which hour and how the sun and the moon travel.
 - `systems/rift_passage.gd` carries the runner through a rift, for falls and for travel. Timing and sizes are at the top. `environments/rift_gate.gd` is the opening and `ui/rift_veil.gd` the effect over the picture.
 - `systems/field_hints.gd` holds the tips, in order, with when each is of use and when it is done.
-- `systems/developer_mode.gd` and `ui/developer_readout.gd` are the Developer Tools. Nothing else depends on them.
+- `systems/developer_mode.gd`, `ui/developer_page.gd` and `ui/developer_readout.gd` are the Developer Tools. `systems/scene_acts.gd` lists every scene that can be played again, and `systems/scene_player.gd` plays them: a new scene needs one entry there. `progression/story_profile.gd` makes up the save for a step of the story, so a new step needs a line there.
+- `online/net_session.gd` has `COMMON_VERSION`. Games with the same one can play together. Raise it when something changes in what friends send each other or in the lands they share.
 - `ui/game_theme.gd` holds the colors, fonts, buttons and keys of every menu and the HUD.
 - `systems/soundtrack.gd` mixes the music out of three layers. `tools/build_music.mjs` composes them; it needs Node.js and ffmpeg.
 - Open `scenes/main.tscn` for composition. World builders in `environments/` generate scenery and collision at load. `expansion_layout.gd` holds collection coordinates.

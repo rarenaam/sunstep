@@ -27,7 +27,7 @@ func setup(missions: MissionRun, journey: TutorialJourney, progress: ParkourProg
 ## Tharser only sends somebody out who has learned how to move, and who has
 ## something to end the Hollow with. Following friends is always possible.
 func is_open() -> bool:
-	return _progress.developer_unlock or _progress.tutorial_done() and (_progress.can_fight() or _missions.can_follow())
+	return _progress.frozen or _progress.tutorial_done() and (_progress.can_fight() or _missions.can_follow())
 
 func ask() -> void:
 	if _missions.can_follow():

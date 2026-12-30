@@ -5,8 +5,25 @@ extends RefCounted
 const GOODBYE := "Watch the flour"
 const LIKES := ["mill", "food", "kids", "work", "past", "like", "tharser"]
 const POINT := ["I only know about bread. Go and ask %s.", "Goodness. That is one for %s.", "My hands are full of dough. %s will know."]
-const LOST := ["The wheel was too loud. What did you say?", "I got half of that, and it was not the half with the question in it.", "Say it again, dear? I was listening to the oven."]
+const LOST := ["I do not know, dear, and that is the honest answer. I know bread, and I know who lives where.", "I do not think that I understand you. Say it another way?"]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Now you are talking! Ginger cookies, on market days. Jory eats them before they are cold and then complains about his tongue. There is a plate on the windowsill. You did not hear that from me."],
+	"drink": ["Warm milk, with a spoon of honey in it. That is for the children. And for Tobias, but he does not want people to know."],
+	"animals": ["No animals in the mill! There was a cat, once. She was a better baker than I am, going by where she was always sitting."],
+	"machine": ["“{word}”? We do not have that here, dear. The mill is the only machine that I know, and she is quite enough work."],
+	"faraway": ["“{word}”? I do not know it. Is that where you come from? Do they have bread there?"],
+	"sport": ["Carry two sacks of flour up those stairs, and then ask me again about sports."],
+	"homework": ["Do it at my table, if you like. It is warm there, and it smells good. But I am not doing it for you."],
+	"money": ["I trade. A loaf for a candle, a loaf for an apple. Nobody ever went to bed hungry because they were short of coins."],
+	"clock": ["I go by the oven. One batch ago it was morning."],
+	"color": ["Brown. The brown of a crust that comes out right. You have to see it to understand."],
+	"sick": ["Oh dear. Soup, and then to bed. No jumping on roofs. I mean it."],
+	"sums": ["{sum}. I halve recipes in my head, and I double them again when you people come by."]
+}
 const ANSWERS := {
+	"center": ["Tharser stood in my kitchen and told me about it, very seriously, with flour on his nose. I did not want to interrupt him. Ask him, he explains it better than I can."],
+	"war": ["Do not tell me too much about it. Just tell me when you leave, so that I know how many loaves to bake."],
 	"hello": ["Good day! Wipe your shoes. No, on the mat.", "There you are. Have you eaten?"],
 	"bye": ["Take a roll with you. No, take two."],
 	"thanks": ["Do not mention it. Bring the basket back."],

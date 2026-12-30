@@ -26,6 +26,13 @@ func announce(title: String, line: String, picture: Texture2D, seconds: float, d
 	if not visible:
 		_next()
 
+## Nothing more to tell.
+func clear() -> void:
+	_queue.clear()
+	if _motion and _motion.is_valid():
+		_motion.kill()
+	hide()
+
 func _next() -> void:
 	if _queue.is_empty():
 		hide()

@@ -18,6 +18,9 @@ const LOST_BELOW := 7.5
 const FALL_MEMORY := 9.0
 
 var automatic_simulation := true
+## Something else decides how the body moves, such as the Developer Tools that
+## show one move over and over: gets the seconds since the last picture.
+var posing := Callable()
 var mark: AstralMark
 var astral: AstralBody
 var spawn := Vector3.ZERO
@@ -49,6 +52,9 @@ func _physics_process(delta: float) -> void:
 	_face_travel(delta)
 
 func _process(delta: float) -> void:
+	if posing.is_valid():
+		posing.call(delta)
+		return
 	visual.animate(animation_clip(), ground_speed, _acceleration, _turn, delta, traversal_fraction(), pose_side())
 	mark.drawing = mode == Mode.WALL_RUN or floating or carried or form != null
 

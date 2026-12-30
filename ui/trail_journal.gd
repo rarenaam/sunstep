@@ -49,9 +49,9 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHU
 	_trials_tab = _tab("Trials",tabs,_trials)
 	_mark_tab = _tab("The mark",tabs,_mark)
 	_echoes_tab = _tab("Echoes",tabs,_echoes)
-	if progress.tutorial_done() and progress.can_fight() or progress.missions_done > 0 or progress.developer_unlock:
+	if progress.tutorial_done() and progress.can_fight() or progress.missions_done > 0 or progress.frozen:
 		_missions_tab = _tab("Missions",tabs,_missions)
-	if _hud != null and (progress.magic.met or progress.magic.practice):
+	if _hud != null and (progress.magic.met or progress.magic.lent > 0):
 		_mastery_tab = _tab("Mastery",tabs,show_mastery)
 		_mastery_tab.add_theme_color_override("font_color",MasteryPage.VIOLET.lightened(0.35))
 	_section = VBoxContainer.new()
@@ -142,12 +142,12 @@ func _skill(parent: HBoxContainer, id: String) -> void:
 	button.add_theme_font_override("font",GameTheme.strong_font())
 	button.add_theme_font_size_override("font_size",16)
 	var state := "UNLOCKED" if skill.unlocked else _asked(skill).to_upper()
-	if _progress.developer_unlock and not skill.unlocked:
+	if _progress.lends(id):
 		state = "PRACTICE"
 	button.text = "%s\n%s" % [skill.name,state]
 	if skill.unlocked:
 		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#2f4a5e"),Color("#86c9bd"),7,6,6))
-	if not skill.unlocked and not _progress.developer_unlock:
+	if not skill.unlocked and not _progress.lends(id):
 		button.add_theme_stylebox_override("normal",GameTheme.card(Color("#15223a"),Color("#33486a"),7,6,6))
 	button.pressed.connect(_show_skill.bind(id))
 	parent.add_child(button)

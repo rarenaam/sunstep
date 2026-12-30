@@ -5,8 +5,26 @@ extends RefCounted
 const GOODBYE := "Thanks, coach"
 const LIKES := ["run", "jump", "wall", "slide", "trial", "school", "fall", "music"]
 const POINT := ["I teach feet, not history. %s knows more about that.", "Beyond my league! Try %s.", "You should hear that from %s. I would only wave my arms."]
-const LOST := ["You lost me in the run-up. Once more, a bit slower?", "I did not land that one. Ask me about running, jumping, falling. I am very good at falling.", "Hm? Say it like you jump: short, and then commit."]
+const LOST := ["I have no idea, and I am not going to make something up. Running, jumping, falling: that is what I know.", "You lost me in the run-up. Say it once more, a bit shorter?"]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["One cookie before you run, fine. Four, and you find out on the first jump. Ask me how I know. Nell bakes them, over in Willow Run."],
+	"drink": ["Water! Before you are thirsty, and not all of it at once."],
+	"animals": ["There was a goat in Willow Run when I was little. Everything that I know about ledges, I learned from that goat."],
+	"machine": ["“{word}”? Never heard of it. Can you jump over it? Then I am interested."],
+	"faraway": ["“{word}”? That is from your side of the rift, I guess. I have never been any further than this island and the next one."],
+	"sport": ["I do not know that one. Here it is feet, air and ground, and nobody keeps you from moving your hands. If there is running in it, I would be good at it."],
+	"homework": ["Nice try. The only homework I give is: go outside, and fall over something."],
+	"money": ["Nobody pays for falling lessons. They bring me soup. I am a rich man in soup."],
+	"clock": ["Early enough for one more round. It always is."],
+	"color": ["Orange. You can see somebody in orange from very far away when he is hanging from the wrong ledge."],
+	"sick": ["Then no jumping today, and I mean that. Rest is training as well. It is only the boring kind."],
+	"sums": ["{sum}. I count steps all day long. Do not tell anybody that a coach can do that."]
+}
 const ANSWERS := {
+	"center": ["Tharser told me about it once. I asked whether there was a railing. He did not laugh."],
+	"war": [["war", "Wave {wave}, I hear? Listen. When they slam the ground, do not back off. Jump, and come down on top of them. You already know how."], "I train people to get away from things. Going at them is Tharser's subject."],
+	"blades": ["With something heavy in your hands you jump later than you think. Leave earlier. That is all I know about swords."],
 	"hello": ["There you are! Warm already? You look warm.", "Hey! Shake those legs loose and tell me what you need."],
 	"bye": ["Go get it. And bend your knees!"],
 	"thanks": ["Thank me with a clean landing."],

@@ -23,6 +23,8 @@ const WARNING := 1.3
 var active := false
 ## What is left of the reserve, from 0 to 1.
 var essence := 1.0
+## The reserve never runs out, for the Developer Tools.
+var endless := false
 ## Says why the form has to wait, "" when it does not. A dot alone is a no
 ## without words.
 var blocked := func() -> String: return ""
@@ -102,8 +104,10 @@ func leave() -> void:
 func _physics_process(delta: float) -> void:
 	if _runner == null:
 		return
+	if endless:
+		essence = 1.0
 	if active:
-		essence = maxf(0.0, essence - delta / rules().seconds)
+		essence = maxf(0.0, essence - (0.0 if endless else delta / rules().seconds))
 		_runner.astral.steady = clampf(seconds_left() / WARNING, 0.0, 1.0)
 		if essence <= 0.0 or not able() or _runner.carried or not str(blocked.call()).is_empty():
 			leave()

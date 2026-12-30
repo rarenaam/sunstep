@@ -18,6 +18,9 @@ static func dress(visual: RunnerAnimator, slot: int) -> void:
 		return
 	for node in visual.model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
+		if not part.has_meta(&"original") and not _is_blue(part.mesh as ArrayMesh):
+			# Something that the runner carries, like Owen's lantern.
+			continue
 		if not part.has_meta(&"original"):
 			part.set_meta(&"original", part.mesh)
 		var original := part.get_meta(&"original") as ArrayMesh
@@ -29,6 +32,21 @@ static func dress(visual: RunnerAnimator, slot: int) -> void:
 			_meshes[key] = _dye(original, HUES[slot])
 		part.mesh = _meshes[key]
 
+## Whether anything on it has the blue of the hoodie.
+static func _is_blue(mesh: ArrayMesh) -> bool:
+	if mesh == null:
+		return false
+	var found := false
+	for surface in mesh.get_surface_count():
+		if mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_COLOR == 0:
+			return false
+		var colors: PackedColorArray = mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]
+		found = found or Array(colors).any(func(color: Color) -> bool: return SHADES.any(_close.bind(color)))
+	return found
+
+static func _close(shade: Color, color: Color) -> bool:
+	return absf(color.r - shade.r) + absf(color.g - shade.g) + absf(color.b - shade.b) < 0.03
+
 static func _dye(original: ArrayMesh, hue: float) -> ArrayMesh:
 	var dyed := ArrayMesh.new()
 	for surface in original.get_surface_count():
@@ -36,7 +54,7 @@ static func _dye(original: ArrayMesh, hue: float) -> ArrayMesh:
 		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 		for i in colors.size():
 			for shade: Color in SHADES:
-				if absf(colors[i].r - shade.r) + absf(colors[i].g - shade.g) + absf(colors[i].b - shade.b) < 0.03:
+				if _close(shade, colors[i]):
 					colors[i] = Color.from_hsv(hue, shade.s * 0.92, shade.v)
 					break
 		arrays[Mesh.ARRAY_COLOR] = colors

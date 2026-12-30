@@ -577,6 +577,10 @@ func _follow_the_line(delta: float) -> void:
 		one.position = one.position.lerp(at, 1.0 - exp(-3.0 * delta))
 		one.advance(delta, sin(_clock * 0.5 + i) * 0.4, one.global_position)
 
+## The Hollow are where the line is, without having to come there.
+func settle() -> void:
+	_follow_the_line(4.0)
+
 ## The memory cannot hold itself up any longer.
 func shatter() -> void:
 	frozen = false

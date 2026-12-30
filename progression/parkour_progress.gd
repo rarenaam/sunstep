@@ -42,7 +42,32 @@ var combo_duration: float:
 	get: return rules.combo_seconds
 var last_action := ""
 var best_combo := 0
+## The Developer Tools are on. From here on nothing is written, and turning
+## them off brings the save back exactly as it was.
 var developer_unlock := false
+## On while the Developer Tools play the story on another save. Things are
+## earned in it, but nobody ever writes it down.
+var rehearsing := false
+## A scene is only being shown again. Whatever happens in it does not count.
+var still := false:
+	set(value):
+		still = value
+		_follow_mode()
+## Nothing is earned and nothing is remembered.
+var frozen: bool:
+	get: return developer_unlock and (still or not rehearsing)
+## Lends every ability, for as long as the Developer Tools are on.
+var open_skills := true:
+	set(value):
+		open_skills = value
+		_follow_mode()
+## How strong lent magic is: a level of Magic Mastery, or 0 for the highest.
+var lent_level := 0:
+	set(value):
+		lent_level = value
+		_follow_mode()
+## What the Developer Tools add to an attribute: a factor for each.
+var boosts := {}
 var collected: Dictionary = {}
 ## Finished Dawn Isle lessons, and whether Tharser has introduced himself.
 var lessons: Dictionary = {}
@@ -60,6 +85,12 @@ var mission_stars := 0
 ## Missions that were left before the end: level to [seed, kit], so Tharser can
 ## send the runner back to exactly the same one.
 var unfinished: Dictionary = {}
+## The Center: the last wave cleared in the best run, how many runs there were,
+## how many fell to this runner, and the weapon they carry.
+var war_best := 0
+var war_runs := 0
+var war_kills := 0
+var weapon := ""
 ## Islands the runner has stood on.
 var visited: Dictionary = {}
 ## Tips the runner no longer needs. FieldHints lists them.
@@ -86,6 +117,8 @@ var _variety: Dictionary = {}
 var _recent_cells: Dictionary = {}
 var _last_event: Dictionary = {}
 var _last_rewarded_trial: Dictionary = {}
+## The save as it was when the Developer Tools came on.
+var _own := {}
 
 func configure(player: SunskipRunner, save_file := DEFAULT_SAVE) -> void:
 	_player = player
@@ -119,7 +152,7 @@ func factor(id: String) -> float:
 	if definition.is_empty():
 		return 1.0
 	var level: int = _stats[id].level if _stats.has(id) else 1
-	return float(definition.base) * (1.0 + (level - 1) * float(definition.modifier))
+	return float(definition.base) * (1.0 + (level - 1) * float(definition.modifier)) * float(boosts.get(id, 1.0))
 
 func skill_ids() -> Array[String]:
 	var result: Array[String] = []
@@ -134,17 +167,76 @@ func skill_info(id: String) -> Dictionary:
 	return result
 
 func has_skill(id: String) -> bool:
-	return _unlocked.has(id) or (developer_unlock and rules.skills.has(id))
+	return _unlocked.has(id) or lends(id)
+
+## An ability that only the Developer Tools give.
+func lends(id: String) -> bool:
+	return developer_unlock and (open_skills or still) and rules.skills.has(id) and not _unlocked.has(id)
+
+# --- The Developer Tools ---
 
 func set_developer_mode(enabled: bool) -> void:
-	developer_unlock = enabled
-	magic.practice = enabled
-	chronicle.practice = enabled
+	if enabled == developer_unlock:
+		return
+	if enabled:
+		save_now()
+		_own = _snapshot()
+		developer_unlock = true
+	else:
+		boosts.clear()
+		_put_back()
+		developer_unlock = false
+		_own = {}
+	open_skills = true
+	_forget_moves()
+
+## Goes on with another save, in the form that own_save() gives.
+func rehearse(state: Dictionary) -> void:
+	if not developer_unlock:
+		return
+	rehearsing = true
+	open_skills = false
+	_apply_state(state)
+	_forget_moves()
+
+func end_rehearsal() -> void:
+	if not rehearsing:
+		return
+	_put_back()
+	open_skills = true
+	_forget_moves()
+
+## A copy of what is really saved, also halfway through a rehearsal.
+func own_save() -> Dictionary:
+	return _own.duplicate(true) if developer_unlock else _snapshot()
+
+## A copy of what counts right now.
+func present() -> Dictionary:
+	return _snapshot()
+
+func _put_back() -> void:
+	rehearsing = false
+	if _snapshot() != _own:
+		_apply_state(_own)
+
+func _follow_mode() -> void:
+	magic.practice = frozen
+	magic.lent = 0
+	if developer_unlock and (open_skills or still):
+		magic.lent = lent_level if lent_level > 0 else magic.top()
+	chronicle.practice = frozen
+
+func _forget_moves() -> void:
 	clear_combo()
 	_on_reposition()
+	_recent_cells.clear()
+	_last_event.clear()
+	_last_rewarded_trial.clear()
+
+# --- What the runner earns ---
 
 func collect(id: String, xp := 8) -> bool:
-	if developer_unlock or id.is_empty() or collected.has(id):
+	if frozen or id.is_empty() or collected.has(id):
 		return false
 	collected[id] = true
 	_award("mastery", clampi(xp, 0, 100))
@@ -153,7 +245,7 @@ func collect(id: String, xp := 8) -> bool:
 	return true
 
 func learn(id: String) -> bool:
-	if developer_unlock or id.is_empty() or lessons.has(id):
+	if frozen or id.is_empty() or lessons.has(id):
 		return false
 	lessons[id] = true
 	_schedule_save()
@@ -164,19 +256,19 @@ func tutorial_done() -> bool:
 	return lessons.size() >= LESSON_COUNT
 
 func meet_guide() -> void:
-	if developer_unlock:
+	if frozen:
 		return
 	met_guide = true
 	_schedule_save()
 
 func visit(island: String) -> void:
-	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island in [Drift.ID, HomeLayout.ID, NightLayout.ID]:
+	if frozen or visited.has(island) or not IslandAtlas.has(island) or island in [Drift.ID, HomeLayout.ID, NightLayout.ID]:
 		return
 	visited[island] = true
 	_schedule_save()
 
 func know(hint: String) -> void:
-	if not developer_unlock and not hints.has(hint):
+	if not frozen and not hints.has(hint):
 		hints[hint] = true
 		_schedule_save()
 
@@ -185,7 +277,7 @@ func reward(xp: int) -> void:
 
 ## Notes something about the past. Returns true the first time.
 func remember(id: String) -> bool:
-	if developer_unlock or story.has(id) or not Echoes.LIST.has(id):
+	if frozen or story.has(id) or not Echoes.LIST.has(id):
 		return false
 	story[id] = true
 	_schedule_save()
@@ -198,7 +290,7 @@ func strike() -> void:
 
 ## Wellspring lives, and this runner was there. Returns the Mastery XP.
 func defend(level: int) -> int:
-	if developer_unlock:
+	if frozen:
 		return 0
 	var xp := 80 if defended == 0 else mini(25 + level * 10, 70)
 	defended = mini(defended + 1, 9999)
@@ -225,7 +317,7 @@ func complete_mission(level: int, stars: int, xp: int) -> int:
 	if level >= mission_level:
 		# One step at a time, also for whoever follows a friend far ahead.
 		mission_level = mini(mission_level + 1, 9999)
-	if developer_unlock:
+	if frozen:
 		return 0
 	missions_done = mini(missions_done + 1, 999999)
 	mission_stars = mini(mission_stars + stars, 9999999)
@@ -234,6 +326,25 @@ func complete_mission(level: int, stars: int, xp: int) -> int:
 	_award("agility", xp / 2)
 	_schedule_save()
 	return xp
+
+## A run at The Center is over.
+func record_war(cleared: int, kills: int) -> void:
+	if frozen:
+		return
+	war_best = maxi(war_best, mini(cleared, 9999))
+	war_runs = mini(war_runs + 1, 999999)
+	war_kills = mini(war_kills + kills, 9999999)
+	_schedule_save()
+	grown.emit()
+
+func best_wave() -> int:
+	return war_best
+
+func choose_weapon(id: String) -> void:
+	if frozen or weapon == id or not Armory.has(id):
+		return
+	weapon = id
+	_schedule_save()
 
 func medals() -> int:
 	return _records.size()
@@ -245,7 +356,7 @@ func essence() -> float:
 	return 0.65 * minf(1.0, collected.size() / float(SUN_COUNT)) + 0.35 * (mastery - 1.0) / (top - 1.0)
 
 func can_ascend() -> bool:
-	return not developer_unlock and AstralPath.ready(phase + 1, self)
+	return not frozen and AstralPath.ready(phase + 1, self)
 
 ## Enters the next phase. The abilities that belong to it come right away.
 func ascend() -> Array[String]:
@@ -263,7 +374,7 @@ func record(id: String) -> Dictionary:
 	return _records.get(id, {}).duplicate()
 
 func finish_challenge(id: String, value: float, rating: String, higher_is_better := false) -> Dictionary:
-	if developer_unlock or not MEDALS.has(rating) or rating.is_empty() or not is_finite(value) or value <= 0.0:
+	if frozen or not MEDALS.has(rating) or rating.is_empty() or not is_finite(value) or value <= 0.0:
 		return {"best": false, "xp": 0}
 	var previous := record(id)
 	var first := previous.is_empty()
@@ -302,20 +413,18 @@ func clear_combo() -> void:
 	_variety.clear()
 
 func save_now() -> bool:
-	if _path.is_empty() or (_dirty_since < 0.0 and FileAccess.file_exists(_path)):
+	if developer_unlock or _path.is_empty() or (_dirty_since < 0.0 and FileAccess.file_exists(_path)):
 		return true
 	return _write_state()
 
 func reset_progress() -> bool:
+	end_rehearsal()
 	var previous := _snapshot()
 	var previous_dirty := _dirty_since
 	_apply_state({})
-	clear_combo()
-	_on_reposition()
-	_recent_cells.clear()
-	_last_event.clear()
-	_last_rewarded_trial.clear()
+	_forget_moves()
 	if _write_state():
+		_own = _snapshot() if developer_unlock else {}
 		return true
 	_apply_state(previous)
 	_dirty_since = previous_dirty
@@ -341,12 +450,12 @@ func _physics_process(delta: float) -> void:
 		combo_remaining = maxf(0.0, combo_remaining - delta)
 		if combo_remaining <= 0.0:
 			_finish_combo()
-	if _dirty_since >= 0.0 and _clock - _dirty_since >= 1.4:
+	if not developer_unlock and _dirty_since >= 0.0 and _clock - _dirty_since >= 1.4:
 		if not save_now():
 			_dirty_since = _clock + 8.0
 
 func _update_training(delta: float, step: float, at: Vector3) -> void:
-	if developer_unlock or not _player.is_on_floor():
+	if frozen or not _player.is_on_floor():
 		_streak = maxf(0.0, _streak - delta * 2.0)
 		return
 	if step / maxf(delta, 0.001) < rules.running_speed:
@@ -465,8 +574,8 @@ func _finish_combo() -> void:
 	clear_combo()
 	if score <= 0 or variety < 2:
 		return
-	var xp := 0 if developer_unlock else roundi(score * rules.mastery_per_point) + variety * 2
-	if not developer_unlock:
+	var xp := 0 if frozen else roundi(score * rules.mastery_per_point) + variety * 2
+	if not frozen:
 		if score > best_combo:
 			best_combo = score
 			_schedule_save()
@@ -477,7 +586,7 @@ func _needed(definition: Dictionary, level: int) -> int:
 	return maxi(1, int(definition.xp) + int(definition.step) * (level - 1))
 
 func _award(id: String, amount: int) -> void:
-	if developer_unlock or amount <= 0 or not rules.stats.has(id):
+	if frozen or amount <= 0 or not rules.stats.has(id):
 		return
 	var definition: Dictionary = rules.stats[id]
 	var current: Dictionary = _stats[id]
@@ -527,6 +636,7 @@ func _snapshot() -> Dictionary:
 		"lessons": lessons.keys(), "met_guide": met_guide, "story": story.keys(), "phase": phase,
 		"missions": {"level": mission_level, "done": missions_done, "stars": mission_stars,
 			"unfinished": unfinished.keys().map(func(level: int) -> Array: return [level] + unfinished[level])},
+		"center": {"best": war_best, "runs": war_runs, "kills": war_kills, "weapon": weapon},
 		"defended": defended, "visited": visited.keys(), "hints": hints.keys(),
 		"magic": magic.snapshot(), "chronicle": chronicle.snapshot()
 	}
@@ -589,6 +699,11 @@ func _apply_state(state: Dictionary) -> void:
 		for entry: Variant in left.slice(0, UNFINISHED):
 			if entry is Array and entry.size() == 3:
 				unfinished[_safe_int(entry[0], 1, mission_level)] = [_safe_int(entry[1], 0, 0xffffffff), _safe_int(entry[2], 0, MissionPlan.Kit.size() - 1)]
+	var war := _dictionary(state.get("center"))
+	war_best = _safe_int(war.get("best"), 0, 9999)
+	war_runs = _safe_int(war.get("runs"), 0, 999999)
+	war_kills = _safe_int(war.get("kills"), 0, 9999999)
+	weapon = str(war.get("weapon", "")) if Armory.has(str(war.get("weapon", ""))) else ""
 	story.clear()
 	var saved_story: Variant = state.get("story")
 	if saved_story is Array:
@@ -637,14 +752,15 @@ func _apply_state(state: Dictionary) -> void:
 
 ## Nothing has happened yet: the story still has to begin.
 func is_fresh() -> bool:
-	return not developer_unlock and not chronicle.has("home") and not _has_history()
+	return not frozen and not chronicle.has("home") and not _has_history()
 
 ## Whoever has awakened magic can face the Hollow. So can whoever already did.
 func can_fight() -> bool:
-	return developer_unlock or magic.awakened or defended > 0 or missions_done > 0 or mission_level > 1 or not unfinished.is_empty()
+	return frozen or magic.awakened or defended > 0 or missions_done > 0 or mission_level > 1 or not unfinished.is_empty()
 
 func _has_history() -> bool:
-	return met_guide or not collected.is_empty() or not lessons.is_empty() or _stats.mastery.level > 1 or _stats.speed.level > 1
+	# Whoever only fought at The Center has not begun the story yet.
+	return met_guide or not collected.is_empty() or not lessons.is_empty() or war_runs == 0 and weapon.is_empty() and (_stats.mastery.level > 1 or _stats.speed.level > 1)
 
 ## Saves from before the tips belong to somebody who can already run.
 func _skip_basics() -> void:

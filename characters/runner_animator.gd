@@ -54,6 +54,17 @@ var carries_left := false
 var carries_right := false
 ## Bent over a flower bed, from 0 to 1.
 var tending := 0.0
+## A weapon in the hands: how much the arms carry it, from 0 to 1.
+var wielding := 0.0
+var _wielding := 0.0
+var _strike: StrikeClip
+var _strike_time := 0.0
+var _strike_pace := 1.0
+var _strike_share := 0.0
+## A swing out of a jump waits here until there is ground.
+var _strike_stop := INF
+var _swing: Array[Quaternion] = []
+var _shares := PackedFloat32Array()
 var _tending := 0.0
 
 func _ready() -> void:
@@ -69,6 +80,8 @@ func _ready() -> void:
 	for bone_name in BONES:
 		_bones.append(skeleton.find_bone(bone_name))
 		_angles.append(Vector3.ZERO)
+		_swing.append(Quaternion.IDENTITY)
+		_shares.append(0.0)
 
 func _show_vertex_colors() -> void:
 	# The outfits store their colors per vertex. Godot 4.7 imports them with
@@ -99,6 +112,72 @@ func cast(pitch: float) -> void:
 	_cast_left = CAST_SECONDS
 	_cast_pitch = clampf(pitch, -0.9, 0.9)
 
+## Starts a swing. It follows on whatever swing was still busy.
+func swing(clip: StrikeClip, pace := 1.0, from := 0.0, stop := INF) -> void:
+	_strike = clip
+	_strike_time = from
+	_strike_pace = pace
+	_strike_stop = stop
+
+## Lets a swing that waits in the air go on.
+func swing_on() -> void:
+	_strike_stop = INF
+
+func swinging() -> bool:
+	return _strike != null
+
+func drop_swing() -> void:
+	_strike = null
+
+## The part of a swing that can hurt somebody, for the light behind it.
+func cutting() -> bool:
+	return _strike != null and _strike_share > 0.3 and absf(_strike_time - _strike.accent + 0.03) < 0.16
+
+## What the weapon wants from every bone, and how much of it. The legs keep
+## running below a swing; somebody who stands still puts all of it in.
+func _weapon_pose(speed: float, delta: float) -> void:
+	_shares.fill(0.0)
+	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN, Clip.SOAR, Clip.SLIDE]
+	_wielding = move_toward(_wielding, 0.0 if climbing or offering > 0.0 else wielding, delta * 5.0)
+	if _strike != null:
+		_strike_time = minf(_strike_time + delta * _strike_pace, _strike_stop)
+		if _strike_time >= _strike.seconds():
+			_strike = null
+	_strike_share = move_toward(_strike_share, 1.0 if _strike != null else 0.0, delta * (12.0 if _strike != null else 6.0))
+	if _wielding <= 0.0 and _strike_share <= 0.0:
+		return
+	var grounded := active_clip in [Clip.IDLE, Clip.WALK, Clip.RUN, Clip.SPRINT, Clip.LAND, Clip.LAND_HARD]
+	var still := (1.0 - smoothstep(0.5, 2.4, speed)) if grounded else 0.0
+	if _strike != null:
+		_read_swing(_strike, _strike_time, still, _strike_share)
+	elif _wielding > 0.0:
+		var calm := grounded and speed < 0.3
+		var stance := Armory.clip("sword_idle" if calm else "combat_run")
+		var time := fposmod(_time, stance.seconds()) if calm else _stride * stance.seconds()
+		var share := _wielding * maxf(1.0 - _strike_share, 0.35)
+		_read_swing(stance, time, 1.0 if calm else 0.0, share)
+		if not calm:
+			# Only the arms: the body leans as it always does.
+			for i: int in [0, 1, 2, 3]:
+				_shares[i] = 0.0
+			if not grounded:
+				for i: int in [4, 5, 6]:
+					_shares[i] *= 0.35
+
+func _read_swing(clip: StrikeClip, time: float, still: float, share: float) -> void:
+	for i in _swing.size():
+		_swing[i] = clip.rotation(i, time)
+		_shares[i] = share
+	# A body on running legs still turns from the hips up.
+	_swing[1] = (Quaternion.IDENTITY.slerp(_swing[0], 1.0 - still) * _swing[1]).normalized()
+	_shares[0] = share * still
+	for i: int in [10, 11, 12, 13, 14, 15]:
+		_shares[i] = share * still
+	if absf(_twist) > 0.001:
+		_swing[1] = Quaternion(Vector3.UP, _twist) * _swing[1]
+	if still > 0.0:
+		_root_offset = _root_offset.lerp(clip.lean(time), share * still)
+
 ## The bone in the skeleton that belongs to a place in BONES, or -1.
 func bone(index: int) -> int:
 	return _bones[index] if index < _bones.size() else -1
@@ -112,7 +191,7 @@ func _magic_arm(delta: float) -> float:
 	_cast_left = maxf(0.0, _cast_left - delta)
 	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN]
 	_armed = move_toward(_armed, 0.0 if climbing else armed, delta * 5.0)
-	_twist = lerpf(_twist, twist if _cast_left > 0.0 else 0.0, 1.0 - exp(-16.0 * delta))
+	_twist = lerpf(_twist, twist if _cast_left > 0.0 or _strike != null else 0.0, 1.0 - exp(-16.0 * delta))
 	_angles[1].y += _twist * 0.45
 	_angles[2].y += _twist * 0.55
 	if offering > 0.0:
@@ -211,6 +290,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 		_angles[4] = Vector3(0.16 + 0.05 * sin(_stride * TAU), 0.0, -0.14)
 		_angles[5] = Vector3(1.16, 0.0, 0.0)
 
+	_weapon_pose(speed, delta)
+
 	# Ease into a new pose, then follow the stride closely. A constant slow blend
 	# shortens every step and makes the feet skate.
 	if active_clip != _last_clip:
@@ -225,12 +306,14 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 	if active_clip in [Clip.SLIDE, Clip.LAND, Clip.LAND_HARD, Clip.JUMP, Clip.VAULT,
 			Clip.MANTLE, Clip.WALL_JUMP, Clip.DOUBLE_JUMP, Clip.DASH]:
 		blend = 1.0 - exp(-maxf(pose_response, 23.0) * delta)
-	_blended_root = _blended_root.lerp(_root_offset, blend)
+	_blended_root = _blended_root.lerp(_root_offset, blend if _strike == null else maxf(blend, 1.0 - exp(-24.0 * delta)))
 	for index in _bones.size():
 		var bone := _bones[index]
 		if bone >= 0:
 			var rotation := Quaternion.from_euler(_angles[index])
-			var pace := maxf(blend, 1.0 - exp(-45.0 * delta)) if push > 0.0 and index in [7, 8, 9] else blend
+			if _shares[index] > 0.0:
+				rotation = rotation.slerp(_swing[index], _shares[index])
+			var pace := maxf(blend, 1.0 - exp(-45.0 * delta)) if push > 0.0 and index in [7, 8, 9] or _strike != null and _shares[index] > 0.0 else blend
 			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(rotation, pace))
 	var pelvis := _bones[0]
 	if pelvis >= 0:

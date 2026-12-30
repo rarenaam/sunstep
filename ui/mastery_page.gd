@@ -179,7 +179,7 @@ func _pick(id: String) -> void:
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail.add_child(space)
-	if _magic.awakened or _magic.practice:
+	if _magic.awakened or _magic.lent > 0:
 		_hud.add_button("Explain magic again", _detail, func() -> void: _hud.show_primer()).custom_minimum_size.y = 38.0
 
 func _paragraph(words: String, tone: Color) -> void:

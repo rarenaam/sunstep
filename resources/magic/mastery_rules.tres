@@ -11,6 +11,8 @@ top_level = 10
 first_step = 60
 step_growth = 45
 rewards = {
+"center": 3,
+"center_boss": 40,
 "crystal": 22,
 "gazer": 16,
 "herald": 60,

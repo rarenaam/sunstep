@@ -13,6 +13,20 @@ var _line: Label
 var _rule := OrnateRule.new()
 var _words := VBoxContainer.new()
 var _skip: HBoxContainer
+var _name: Label
+var _keys := []
+## Only the names of places are left, without bars and keys.
+var bare := false:
+	set(value):
+		bare = value
+		for part: CanvasItem in [_skip, _name]:
+			part.visibility_layer = 0 if bare else 1
+		queue_redraw()
+## Without the upper bar, for a scene with words up there.
+var open_above := false:
+	set(value):
+		open_above = value
+		queue_redraw()
 var _motion: Tween
 
 func _init() -> void:
@@ -45,14 +59,37 @@ func _ready() -> void:
 	_skip = HBoxContainer.new()
 	_skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skip.add_theme_constant_override("separation", 8)
-	_skip.add_child(GameTheme.key("E"))
-	_skip.add_child(GameTheme.text("Skip", 16, GameTheme.MUTED))
 	add_child(_skip)
 	_skip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_skip.position -= Vector2(34, 24)
 	_skip.modulate.a = 0.0
+	_name = GameTheme.text("", 18, GameTheme.IVORY, true)
+	add_child(_name)
+	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_name.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_name.position += Vector2(34, -28)
+	_name.modulate.a = 0.0
+	explain()
+
+## What stands in the lower bar: a name on the left and the keys that work now
+## on the right. Without anything it only says how to skip.
+func explain(name := "", keys := [["E", "Skip"]]) -> void:
+	_name.text = name
+	if keys == _keys:
+		return
+	_keys = keys
+	for child in _skip.get_children():
+		_skip.remove_child(child)
+		child.queue_free()
+	for pair: Array in keys:
+		if _skip.get_child_count() > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 10.0
+			_skip.add_child(gap)
+		_skip.add_child(GameTheme.key(pair[0]))
+		_skip.add_child(GameTheme.text(pair[1], 16, GameTheme.MUTED))
 
 func turn(on: bool) -> void:
 	_wanted = 1.0 if on else 0.0
@@ -84,11 +121,13 @@ func _process(delta: float) -> void:
 		return
 	_share = move_toward(_share, _wanted, delta * 1.8)
 	_skip.modulate.a = _share * 0.8
+	_name.modulate.a = _share * 0.8
 	queue_redraw()
 
 func _draw() -> void:
-	if _share <= 0.0:
+	if _share <= 0.0 or bare:
 		return
 	var tall := size.y * TALL * smoothstep(0.0, 1.0, _share)
-	draw_rect(Rect2(0, 0, size.x, tall), Color(0.008, 0.004, 0.02))
+	if not open_above:
+		draw_rect(Rect2(0, 0, size.x, tall), Color(0.008, 0.004, 0.02))
 	draw_rect(Rect2(0, size.y - tall, size.x, tall), Color(0.008, 0.004, 0.02))

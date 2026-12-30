@@ -182,8 +182,8 @@ func _test_falling() -> void:
 # --- Islands and Tharser ---
 
 func _test_islands() -> void:
-	_check(ValleyGround.isles().filter(func(isle: SkyIsle) -> bool: return IslandAtlas.has(isle.id)).size() == IslandAtlas.ISLANDS.size(),
-		"every entry of the atlas is an island in the world")
+	_check(ValleyGround.isles().filter(func(isle: SkyIsle) -> bool: return IslandAtlas.has(isle.id)).size() == IslandAtlas.ISLANDS.size() - 1 and IslandAtlas.has(CenterLayout.ID),
+		"every entry of the atlas is an island in the world, or The Center")
 	var space := _game.get_world_3d().direct_space_state
 	for id: String in IslandAtlas.ISLANDS:
 		for number in IslandAtlas.count(id):
@@ -266,9 +266,10 @@ func _test_developer_tools() -> void:
 	_game.pause()
 	_game.hud.show_development()
 	var page := _game.hud._body
-	_check((page.find_child("FreeFlight", true, false) as CheckButton).disabled, "the tools wait for developer mode")
+	_check(page.find_child("Tabs", true, false).get_children().all(func(tab: Button) -> bool: return tab.disabled), "the tools wait for developer mode")
 	(page.find_child("DeveloperMode", true, false) as CheckButton).button_pressed = true
 	await _frames(3)
+	(page.find_child("DeveloperPage", true, false) as DeveloperPage).show_tab("Runner")
 	(page.find_child("FlightSpeed", true, false).get_child(1) as HSlider).value = 30.0
 	(page.find_child("FreeFlight", true, false) as CheckButton).button_pressed = true
 	_check(_game.developer.on and _runner.flying and is_equal_approx(_runner.tuning.fly_speed, 30.0), "developer mode opens flight and its speed")
@@ -285,7 +286,7 @@ func _test_developer_tools() -> void:
 	_check(_runner.velocity.length() < 0.2 and _runner.global_position.y > home.y + 25.0, "and hangs still without a key")
 	_runner.automatic_simulation = true
 	for id: String in IslandAtlas.ISLANDS:
-		_game._teleport(IslandAtlas.spot(id))
+		_game.developer.go(IslandAtlas.spot(id))
 		await _ticks(3)
 		_check(_journey.place == id and _runner.flying, "teleport to %s" % IslandAtlas.title(id))
 	_progress.collect("qa_sun")
@@ -351,6 +352,24 @@ func _test_pages() -> void:
 		var lost := hud._body.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
 			return button.is_visible_in_tree() and not panel.encloses(button.get_global_rect()))
 		_check(lost.is_empty(), "%s keeps its buttons inside" % id)
+	_game.developer.turn(true)
+	hud.show_development()
+	var tools := hud._body.find_child("DeveloperPage", true, false) as DeveloperPage
+	var outside := []
+	for tab: String in DeveloperPage.TABS:
+		tools.show_tab(tab)
+		# Every group and every chapter, because the longest one has to fit too.
+		for part in 7 if tab == "Scenes" else (6 if tab == "Story" else 1):
+			DeveloperPage.group = _game.developer.scenes.groups()[part] if tab == "Scenes" else ""
+			DeveloperPage.chapter = part + 1
+			tools.show_tab(tab)
+			await _frames(3)
+			var frame := hud._modal_panel.get_global_rect()
+			if frame.position.y < 0.0 or frame.end.y > LIMITS.y or hud._body.find_children("*", "Button", true, false).any(func(button: Button) -> bool:
+					return button.is_visible_in_tree() and not frame.encloses(button.get_global_rect())):
+				outside.append("%s %d" % [tab, part])
+	_check(outside.is_empty(), "every tab of the Developer Tools fits %s" % str(outside))
+	_game.developer.turn(false)
 	_game.resume()
 	await _frames(30)
 	_check(not hud._modal_center.visible and not hud._overlay.visible and root.gui_get_focus_owner() == null, "closing a page leaves nothing behind")

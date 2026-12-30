@@ -28,6 +28,9 @@ const TRUNK := Color("#6b4b38", Surfaces.BARK)
 const GLIDE := 15.0
 const FROM := 120.0
 
+## Somebody only wants to see a piece arrive. The sky goes back to what the
+## story says afterwards.
+var showing := false
 ## Tells whether somebody could see a piece arrive right now.
 var watched := func() -> bool: return true
 var _chronicle: Chronicle
@@ -41,6 +44,11 @@ var _wait := 0.0
 func setup(chronicle: Chronicle) -> void:
 	name = "Homecoming"
 	_chronicle = chronicle
+	_settle()
+
+## Another save counts from now on.
+func start_over() -> void:
+	showing = false
 	_settle()
 
 ## Everything in its place at once.
@@ -57,11 +65,34 @@ func _settle() -> void:
 func count() -> int:
 	return _islets.size()
 
+## A piece of this land comes gliding in once more. Gives its place.
+func show_again(land: String) -> Vector4:
+	_settle()
+	showing = true
+	if _shown.size() == PLACES.size():
+		_shown[-1] = land
+		_islets[-1].free()
+		_islets[-1] = _build(_shown.size() - 1, land)
+	else:
+		_shown.append(land)
+		_islets.append(_build(_shown.size() - 1, land))
+	_coming[_shown.size() - 1] = 0.0
+	return PLACES[_shown.size() - 1]
+
+## Where the newest piece is now.
+func newest() -> Vector3:
+	return _islets[-1].global_position if not _islets.is_empty() else Vector3.ZERO
+
+func let_go() -> void:
+	if showing:
+		showing = false
+		_settle()
+
 func _process(delta: float) -> void:
 	if _chronicle == null:
 		return
 	_clock += delta
-	if _shown != _chronicle.pieces:
+	if not showing and _shown != _chronicle.pieces:
 		if _chronicle.pieces.size() < _shown.size():
 			_settle()
 		elif watched.call():

@@ -4,8 +4,26 @@ extends RefCounted
 const GOODBYE := "You are it"
 const LIKES := ["run", "kids", "like", "strong", "fear", "marcus", "hollow"]
 const POINT := ["Dunno! Ask %s.", "%s knows. Can I go now?", "That is a grown-up question. %s does those."]
-const LOST := ["What? I was running.", "Say it faster!", "Huh?"]
+const LOST := ["Dunno! Never heard of it!", "What do you mean? I do not get it. Ask something easier!"]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Cookies?! Where?! Nell hides them on the windowsill. I can take one without stopping!"],
+	"drink": ["No time! Well, milk. But fast!"],
+	"animals": ["I want a dog! One that runs! Nell says that she already has one, and then she looks at me."],
+	"machine": ["What is “{word}”? Is it fast? Can I have a go on it?"],
+	"faraway": ["“{word}”? Never heard of it! Is it far? Can you run there?"],
+	"sport": ["Is there running in it? Then I win!"],
+	"homework": ["Ha! No! I am out of here!"],
+	"money": ["I found a coin once! I threw it off the edge to see how long it took. I never heard it land."],
+	"clock": ["Not bedtime yet! Right? Right?"],
+	"color": ["Red! Red is faster!"],
+	"sick": ["Is it catching? Then you are it, and I am not coming near you!"],
+	"sums": ["{sum}! Easy! Next one!"]
+}
 const ANSWERS := {
+	"center": ["The big crystal! I want to see it! Tharser says no. He says it before I have even asked!"],
+	"war": [["war", "You got to wave {wave}?! Did you use a sword? Was it a big one? Show me!"], "You fight there?! With a sword?! Can I come?! I am fast!"],
+	"blades": ["I have a stick! It is called Lightning!"],
 	"hello": ["Hi! Race you to the bridge!", "You again! Did you bring something?"],
 	"bye": ["Bet that I am there before you!"],
 	"thanks": ["Yeah yeah. Again?"],

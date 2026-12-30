@@ -7,6 +7,8 @@ const WISPS := 60
 const FLIGHT := 1.15
 
 var well := Vector3.ZERO
+## Splinters of the Ashborn instead, with fire in them.
+var ash := false
 var _bursts: Array[CPUParticles3D] = []
 var _next := 0
 var _batch := MultiMesh.new()
@@ -19,6 +21,9 @@ func _ready() -> void:
 	var finish := HollowForge.finish(0.8, 0.3)
 	finish.set_shader_parameter("heat", 1.2)
 	finish.set_shader_parameter("scrap", true)
+	if ash:
+		finish.set_shader_parameter("null_light", HollowCreature.FIRE)
+		finish.set_shader_parameter("null_core", HollowCreature.FIRE_CORE)
 	splinter.set_material(finish)
 	var shape := splinter.commit()
 	var shrink := Curve.new()

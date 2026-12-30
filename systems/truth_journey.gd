@@ -37,8 +37,8 @@ var places := {}
 var night := NightRun.new()
 ## Where Owen stands for the story: "", "arch", "gate" or "plaza".
 var post := ""
-## The chapter from its first page, whatever the save says.
-var trying := false
+## Somebody only wants to see a scene again. Nothing is told or asked.
+var showing := false
 
 var _runner: SunskipRunner
 var _camera: FollowCamera
@@ -49,8 +49,6 @@ var _valley: WillowRun
 var _guide: StoryGuide
 var _owen: TrailNPC
 var _ring: InteractionTarget
-## Everything that happens while nothing is saved.
-var _scratch := {}
 var _place: MemoryPlace
 var _asked := 0
 var _step := 0
@@ -133,14 +131,11 @@ func _ring_place() -> Vector3:
 # --- What has happened ---
 
 func has(id: String) -> bool:
-	return _scratch.has(id) or not trying and _progress.chronicle.has(id)
+	return _progress.chronicle.has(id)
 
 func _tell(id: String) -> void:
-	if _progress.developer_unlock:
-		_scratch[id] = true
-	else:
-		_progress.chronicle.tell(id)
-		_progress.save_now()
+	_progress.chronicle.tell(id)
+	_progress.save_now()
 	_guide.refresh()
 
 ## How many of the four places have shown what they remember.
@@ -169,21 +164,25 @@ func _learn(echo: String) -> void:
 	if _progress.remember(echo):
 		_hud.on_echo(echo)
 
-## Plays the chapter from the beginning, without touching the save.
-func try_out(on: bool) -> void:
+## Another save counts from now on. Everybody goes to where it wants them.
+func start_over() -> void:
 	let_go()
-	trying = on
-	_scratch.clear()
 	_reacted.clear()
-	_guide.line.trying = 6 if on else 0
+	_council = -1.0
+	_settle_down()
+	_guide.refresh()
+
+func _settle_down() -> void:
 	_settled = false
 	_wait = 0.0
-	_council = -1.0
-	_guide.refresh()
 
 ## Ends whatever goes on here, because the runner is about to be elsewhere.
 func let_go() -> void:
 	_crossing = false
+	if showing:
+		showing = false
+		_hud.title_card("", "")
+		_settle_down()
 	if not scene.is_empty():
 		_end_scene()
 	if _place != null:
@@ -195,6 +194,28 @@ func let_go() -> void:
 		night.leave()
 	_valley.mood.memory = 0.0
 	_valley.old_route.held = 0.0
+
+# --- Seen again ---
+
+## Plays a scene of this chapter once more: one of PLACES, "ring" for the way
+## into that evening, "turn", "told" or "kept".
+func show_again(which: String) -> void:
+	let_go()
+	showing = true
+	match which:
+		"ring":
+			_begin("ring")
+		"turn":
+			night.show_turn()
+		"told", "kept":
+			_send_owen("plaza")
+			_decide(which == "told")
+		_:
+			var place: MemoryPlace = places[which]
+			place.lower()
+			place.raise()
+			place.see()
+			_valley.mood.memory = GLIMPSE
 
 # --- Where the story leads ---
 
@@ -277,6 +298,8 @@ func _process(delta: float) -> void:
 
 ## Everything stands where the story left it.
 func _arrange() -> void:
+	if showing:
+		return
 	var wanted := _wanted_post()
 	if wanted != post and (not _settled or not staging() and _hud.page.is_empty() and not _sees(_owen.global_position) and not _sees(_spot_of(wanted))):
 		_send_owen(wanted)
@@ -452,6 +475,9 @@ func _show_stone() -> void:
 		_stone_over()
 
 func _stone_over() -> void:
+	if showing:
+		let_go()
+		return
 	_place.stop_playing()
 	_end_scene()
 	if _place.id == "vi_count":
@@ -591,7 +617,7 @@ func _overhear(delta: float) -> void:
 func _show_ring() -> void:
 	var route := _valley.old_route
 	var t := clock
-	var again := has("vi_seen")
+	var again := has("vi_seen") and not showing
 	var fly := smoothstep(0.9, 3.1, t)
 	if not again:
 		var hand := _runner.global_position + Vector3.UP * 1.05
@@ -632,10 +658,14 @@ func _on_crossed() -> void:
 	_crossing = false
 	_valley.old_route.held = 0.0
 	if _journey.place == NightLayout.ID:
+		night.showing = showing
 		night.begin()
 
 func _wake_up() -> void:
-	_come_back(true)
+	if showing:
+		let_go()
+	else:
+		_come_back(true)
 
 ## Out of the evening. Nothing is lost by leaving it early.
 func leave_night() -> void:
@@ -700,6 +730,9 @@ func _show_end() -> void:
 		_finish_chapter()
 
 func _finish_chapter() -> void:
+	if showing:
+		let_go()
+		return
 	var told := scene == "told"
 	var first := not is_over()
 	_end_scene()

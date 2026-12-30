@@ -31,14 +31,15 @@ func show_title() -> void:
 	var body := _hud.page_body()
 	_field("Your name", _settings.player_name, "What friends see above your head", func(text: String) -> void:
 		_settings.player_name = text).max_length = NetSession.NAME_LENGTH
-	_hud.add_button("Play alone", body, _hud.resume_pressed.emit).grab_focus()
+	_hud.add_button("Adventure", body, _hud.resume_pressed.emit).grab_focus()
+	_hud.add_button("Waves   ·   The Center", body, _hud.center_wanted.emit)
 	_hud.add_button("Join a friend", body, show_join)
 	_hud.add_button("Host a game", body, show_host)
 	if not _hud.progress.is_fresh():
 		_hud.add_button("Relive the beginning", body, _hud.opening_wanted.emit)
 	_hud.add_button("Settings", body, _hud.show_settings)
 	_hud.add_button("Quit game", body, _hud.quit_pressed.emit)
-	var version := _hud.make_text("Version " + _session.version, 14, GameTheme.MUTED)
+	var version := _hud.make_text("Version " + str(ProjectSettings.get_setting("application/config/version")), 14, GameTheme.MUTED)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(version)
 

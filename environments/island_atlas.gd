@@ -23,7 +23,8 @@ const ISLANDS := {
 	# Tharser only finds his way here once somebody has told him about it.
 	"anchor": {"name": "Nameless Isle", "secret": "tharser_gate", "spots": [[Vector2(-11.3, -61.6), Vector2(-13.4, -66.1)]]},
 	# Only the violet rift beside Owen leads here. Tharser stays away from it.
-	BeyondLayout.ID: {"name": "The Beyond", "own_door": true, "spots": [[BeyondLayout.CENTER + BeyondLayout.RIFT, BeyondLayout.CENTER + BeyondLayout.ARRIVAL, 0.0]]}
+	BeyondLayout.ID: {"name": "The Beyond", "own_door": true, "spots": [[BeyondLayout.CENTER + BeyondLayout.RIFT, BeyondLayout.CENTER + BeyondLayout.ARRIVAL, 0.0]]},
+	CenterLayout.ID: {"name": CenterLayout.TITLE, "spots": [[CenterLayout.CENTER + CenterLayout.RIFT, CenterLayout.CENTER + CenterLayout.ARRIVAL, 0.0]]}
 }
 ## Heights above the edge of an island that count as being there.
 const CEILING := 26.0

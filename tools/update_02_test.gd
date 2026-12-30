@@ -365,7 +365,7 @@ func _test_interface() -> void:
 	_game.pause()
 	_game.hud.developer_tools = true
 	_game.hud.show_development()
-	var toggle := _game.hud._body.get_child(0) as CheckButton
+	var toggle := _game.hud._body.find_child("DeveloperMode", true, false) as CheckButton
 	toggle.button_pressed = true
 	_check(_progress.developer_unlock and _progress.has_skill("air_dash"),
 		"development menu enables temporary access to all abilities")

@@ -82,6 +82,8 @@ var _awake := {}
 var _was_ready := false
 var _idle_reports := 0
 var _going := false
+## Which attempt to get there this is. An older one gives up.
+var _trip := 0
 var _wants_in := 0
 var _old_plan: MissionPlan
 var _old_world: DriftWorld
@@ -224,14 +226,19 @@ func go() -> void:
 	if not is_open() or _going:
 		return
 	_going = true
+	_trip += 1
+	var trip := _trip
 	var there := world
 	if not there.done:
 		await there.finished
 	if there != world or not is_inside_tree():
-		_going = false
+		if trip == _trip:
+			_going = false
 		return
 	while _journey.travelling:
 		await get_tree().physics_frame
+	if trip != _trip:
+		return
 	var from := _runner.global_position + Vector3.DOWN * 20.0
 	if inside and _old_world != null and _old_world.anchor.lit:
 		from = _old_world.anchor.global_position
@@ -273,6 +280,20 @@ func _on_moved(place: String) -> void:
 		world.visible = false
 	if leading and is_open() and not _somebody_there():
 		_close()
+
+## Stays where the runner is while a rift to a mission was about to open or
+## has just been closed. Returns whether the land they stand on is gone.
+func let_go() -> bool:
+	_drop_offer()
+	if not _going:
+		return false
+	_trip += 1
+	_going = false
+	var was_inside := inside
+	inside = false
+	if leading and not _somebody_there():
+		_close()
+	return was_inside
 
 ## Back to where Tharser is waiting.
 func leave() -> void:
@@ -415,6 +436,20 @@ func _weigh() -> Result:
 	found.rose = plan.level >= own_level()
 	found.xp = _progress.complete_mission(plan.level, found.stars, RULES.xp(plan.level, found.stars, own_level()))
 	return found
+
+## Takes everything away that still keeps the anchor asleep. For the Developer
+## Tools, just like the next one.
+func clear_the_way() -> void:
+	if not leading or stage != Stage.OPEN:
+		return
+	_set_crystals(0)
+	_clear_foes(true)
+	beaten = plan.goal == MissionPlan.Goal.HERALD
+
+func light_now() -> void:
+	if leading and inside and stage == Stage.OPEN:
+		clear_the_way()
+		_finish()
 
 ## So many falls and hits still count as a clean run.
 func clean_limit() -> int:

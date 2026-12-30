@@ -8,8 +8,26 @@ const LIKES := ["places", "village", "suns", "anchor", "water", "work", "like"]
 ## When somebody else knows more. "%s" is who.
 const POINT := ["I only draw what I can walk on. Ask %s about that.", "That is not on my map. %s would know.", "If I tell you, I will tell you wrong. Better try %s."]
 ## When he does not understand the question at all.
-const LOST := ["I followed you up to the second bend, and then I lost the path. Say it another way?", "Hm. That one is not on any map of mine.", "I would have to walk around that question for a while. Ask me about a place."]
+const LOST := ["That is not on any map of mine, so I cannot tell you anything about it. Ask me about a place, and I can.", "I do not know what you mean by that. Say it another way? Or ask me something about the islands."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Nell makes ginger cookies on market days. I take six along when I go out to draw. The map of the forest has a crumb in it, and I drew a rock around it."],
+	"drink": ["Water from the brook, above the bridge and not below it. Jory washes his feet below it."],
+	"animals": ["Birds, mostly, and something that eats my pencils. I have never seen a bigger animal here. An island this size does not hide one for long."],
+	"machine": ["“{word}”? We do not have that here. It sounds like something from your world. If you ever draw me one, I will keep it."],
+	"faraway": ["“{word}”? That must be in your world. I would love to see a map of it. Is it true that yours does not have an edge?"],
+	"sport": ["We have running, and we have Marcus shouting while you do it. I do not know what more you could want."],
+	"homework": ["You have to do that yourself, I am afraid. I can only help you when the answer is a direction."],
+	"money": ["I get paid in socks. Good ones. For what I do that is better than money."],
+	"clock": ["I go by the light. When I can no longer read my own handwriting, the day is over."],
+	"color": ["Blue, for water. It is the only ink that I ever run out of."],
+	"sick": ["Sit down for a while, and drink something. Paths do not go anywhere. If it stays, ask Ada for one of her leaves."],
+	"sums": ["{sum}. I measured a whole island in footsteps. You learn to count."]
+}
 const ANSWERS := {
+	"center": ["I drew a circle in the corner of my map for it, and I wrote “do not know” inside it. It is the most honest part of the whole map. Tharser has stood there. Ask him."],
+	"war": ["I have never seen it, and I would like to keep it that way. You can hear something, on a still night. I always tell the children that it is thunder."],
+	"blades": ["I have a pencil and a good pair of shoes. Tharser has a rack of those things, at The Center."],
 	"hello": ["Morning. Or evening. It is hard to say with that sky.", "Hello again. Your shoes have seen something new since the last time."],
 	"bye": ["Mind the edges. I have drawn all of them, and I still forget one now and then."],
 	"thanks": ["Any time. Paths are free."],

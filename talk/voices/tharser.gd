@@ -5,8 +5,28 @@ extends RefCounted
 const GOODBYE := "I have to go"
 const LIKES := ["upper", "mark", "hollow", "past", "earth", "strong", "fear"]
 const POINT := ["I do not know this place well enough. Ask %s.", "That is not for a soldier. %s will know.", "Go to %s with that. They will not lie to you, and I would have to guess."]
-const LOST := ["I do not understand. Say it shorter.", "Again. With the important word first.", "You are asking something, but I do not hear what. Try once more."]
+const LOST := ["I do not know that. I would rather say so than guess.", "I do not understand the question. Say it shorter, with the important word first."]
+## What is not from here, or has nothing to do with the story. See OddSubjects.
+const ODD := {
+	"sweets": ["Nell gave me a cookie on my first day here. I did not know what it was for. I ate it. I have thought about it more often than I would like to admit."],
+	"drink": ["The mark feeds me. But I hold a cup when somebody hands me one. I am told that this is polite."],
+	"animals": ["Pim showed me a snail. She has named it after me. I have been given titles by the UPPER that meant less."],
+	"machine": ["“{word}”. That is a thing from your world. I have only seen your room, and I did not touch anything in it."],
+	"faraway": ["“{word}”. That is on your world. I know one room there, yours. It is all still standing where you left it. No time passes there while you are here."],
+	"sport": ["We threw stones, as boys. Whoever threw the furthest had to fetch them all. I fetched many stones."],
+	"homework": ["It can wait. Your world stands still. That is the best excuse anybody ever had for it."],
+	"money": ["The UPPER do not pay. For a long time I did not notice that that is strange."],
+	"clock": ["Here it is whatever the sky says. At home it is still the moment you left. Not a second more."],
+	"color": ["Not red. You would not ask either, if you looked like this."],
+	"sick": ["Then rest. That is not weakness. I have seen what happens to soldiers who thought it was."],
+	"sums": ["{sum}. We had to be able to count. Mostly each other."]
+}
 const ANSWERS := {
+	"center": [["war", "You have stood in front of it. Then you know as much as I do. It held every world together, and it does not anymore. Why, nobody has been able to tell me."], "A crystal, far out, where all the rifts come together. It is older than the UPPER, as far as anybody can tell. It held the energy of every world in one place, until it became unstable. Since then worlds fall apart.", "They say that whoever takes it holds the power of the universe. I have noticed that the people who say that are never the ones who come back."],
+	"why:center": ["I do not know. I have asked. I got five answers, and every one of them came from somebody who wants to have it."],
+	"war": [["war", "Your best is wave {wave}. I have seen soldiers of the UPPER do less, with a whole company behind them.\n\nIt does not win the war. But whatever you stop there does not reach a village like this one."], "Around the crystal, at The Center. The Hollow want to drink it, the Ashborn want to carry it home, and nobody lets anybody else come close. They come in waves. They have never stopped, not for a single day."],
+	"why:war": ["Because everybody thinks that they are the one who should have it. I have never heard of a war that needed more reason than that."],
+	"blades": [["war", "The rack beside my rift. The further you have come, the more of them open up for you. Choose one that fits your arm, and not one that looks good."], "I keep a rack of them next to my rift at The Center. They belonged to people who stood there before us. Against the Hollow your mark is enough. Out there you will want something in your hands as well."],
 	"hello": [["list", "There you are. Good."], "You are here. Then we can begin."],
 	"bye": ["Go. I will be where the rift is."],
 	"thanks": ["Do not thank me. Come back in one piece."],
