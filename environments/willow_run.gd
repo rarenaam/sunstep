@@ -10,6 +10,8 @@ const NPCS := [
 
 @onready var spawn_point: Marker3D = $Spawn
 var residents: Array[TrailNPC] = []
+## The rest of the village, and everybody's walks. SunskipGame sets it up.
+var life := VillageLife.new()
 var old_route := OldRoute.new()
 var wellspring := Wellspring.new()
 var mood := SkyMood.new()
@@ -97,13 +99,16 @@ func _ready() -> void:
 
 	spawn_point.position.y = ValleyGround.height(spawn_point.position.x, spawn_point.position.z) + 0.14
 	_place_npcs()
+	life.name = "VillageLife"
+	add_child(life)
 	_shared = [beyond, room, meadow, clouds, shafts, mood, spawn_point, $WorldEnvironment, $Sun]
 	meadow.show_world("")
 
-## Only one world is drawn: this valley, The Beyond, the Drift or your room.
+## Only one world is drawn: this valley, The Beyond, the Drift, your room or the
+## last evening.
 ## `middle` is the heart of a world that is not this one.
 func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
-	var world := place if place in [BeyondLayout.ID, Drift.ID, HomeLayout.ID] else ""
+	var world := place if place in [BeyondLayout.ID, Drift.ID, HomeLayout.ID, NightLayout.ID] else ""
 	if world == _world and world != Drift.ID:
 		return
 	var away := world != ""
@@ -125,7 +130,7 @@ func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
 		beyond.show_place(world == BeyondLayout.ID)
 
 func resident(speaker: String) -> TrailNPC:
-	for npc in residents:
+	for npc: TrailNPC in residents + life.folk:
 		if npc.profile.speaker == speaker:
 			return npc
 	return null

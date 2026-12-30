@@ -31,6 +31,7 @@ var _echoes_tab: Button
 var _missions_tab: Button
 ## Only for whoever has met the wizard and woke up their magic.
 var _mastery_tab: Button
+var _story_tab: Button
 var _hud: GameHUD
 
 func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHUD = null) -> void:
@@ -42,8 +43,10 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHU
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",8)
 	add_child(tabs)
+	if _hud != null and _hud.story.guide != null:
+		_story_tab = _tab("Story",tabs,show_story)
 	_training_tab = _tab("Training",tabs,_training)
-	_trials_tab = _tab("Trial records",tabs,_trials)
+	_trials_tab = _tab("Trials",tabs,_trials)
 	_mark_tab = _tab("The mark",tabs,_mark)
 	_echoes_tab = _tab("Echoes",tabs,_echoes)
 	if progress.tutorial_done() and progress.can_fight() or progress.missions_done > 0 or progress.developer_unlock:
@@ -54,6 +57,14 @@ func setup(progress: ParkourProgress, routes: Array[ChallengeRoute], hud: GameHU
 	_section = VBoxContainer.new()
 	add_child(_section)
 	_training()
+
+func show_story() -> void:
+	if _story_tab == null:
+		return
+	_select(_story_tab)
+	var page := StoryPage.new()
+	_section.add_child(page)
+	page.setup(_hud.story.guide,_hud)
 
 func show_mastery() -> void:
 	if _mastery_tab == null:
@@ -233,19 +244,38 @@ func _mark() -> void:
 func _echoes() -> void:
 	_select(_echoes_tab)
 	_section.add_child(_paragraph("What you found out about the time before the islands. %d of %d." % [_progress.story.size(),Echoes.LIST.size()],17,GameTheme.MUTED))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",13)
+	_section.add_child(row)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation",9)
-	grid.add_theme_constant_override("v_separation",9)
-	_section.add_child(grid)
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation",7)
+	grid.add_theme_constant_override("v_separation",6)
+	row.add_child(grid)
+	var card := _column_card(row,330,MarkEmblem.NIGHT,Color(MarkEmblem.LINE,0.30))
+	card.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := _paragraph("Nothing yet",24,MarkEmblem.PALE)
+	title.add_theme_font_override("font",GameTheme.strong_font())
+	card.add_child(title)
+	var words := _paragraph("Listen to the people of Willow Run, and look at the old stones.",18,GameTheme.IVORY)
+	card.add_child(words)
 	for id: String in Echoes.LIST:
 		var known := _progress.story.has(id)
-		var card := _column_card(grid,295,MarkEmblem.NIGHT if known else BASE,Color(MarkEmblem.LINE,0.30) if known else OUTLINE)
-		if known:
-			card.add_child(_label(Echoes.LIST[id][0],17,MarkEmblem.PALE,true))
-			card.add_child(_paragraph(Echoes.LIST[id][1],14,GameTheme.IVORY))
-		else:
-			card.add_child(_label("Not found yet",17,Color(GameTheme.MUTED,0.55),true))
+		var button := RuneButton.new()
+		button.text = Echoes.LIST[id][0] if known else "Not found yet"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = Vector2(271,38)
+		button.add_theme_font_override("font",GameTheme.strong_font())
+		button.add_theme_font_size_override("font_size",16)
+		button.add_theme_color_override("font_color",MarkEmblem.PALE)
+		button.disabled = not known
+		grid.add_child(button)
+		var read := func() -> void:
+			title.text = Echoes.LIST[id][0]
+			words.text = Echoes.LIST[id][1]
+		button.pressed.connect(read)
+		if known and id == _progress.story.keys().back():
+			read.call()
 
 ## What is out there grows with the missions, so the list names what comes next.
 const MISSION_NEWS := [
@@ -310,7 +340,7 @@ func _select(button: Button) -> void:
 	for child in _section.get_children():
 		_section.remove_child(child)
 		child.queue_free()
-	for tab: Button in [_training_tab,_trials_tab,_mark_tab,_echoes_tab,_missions_tab,_mastery_tab]:
+	for tab: Button in [_story_tab,_training_tab,_trials_tab,_mark_tab,_echoes_tab,_missions_tab,_mastery_tab]:
 		if tab == null:
 			continue
 		tab.set_pressed_no_signal(button == tab)
@@ -320,7 +350,7 @@ func _tab(text: String,parent: Control,callback: Callable) -> Button:
 	button.text = text
 	button.toggle_mode = true
 	button.pressed.connect(callback)
-	button.custom_minimum_size.x = 141.0
+	button.custom_minimum_size.x = 121.0
 	parent.add_child(button)
 	return button
 

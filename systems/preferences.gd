@@ -13,6 +13,8 @@ var ambience := 0.65
 var music := 0.60
 ## Short hints at the top of the screen.
 var hints := true
+## How much of the story stays in sight. One of StoryCard.NAMES.
+var guidance := 2
 var motion := true
 ## One of MotionBlur.NAMES: off, subtle or strong.
 var blur := 1
@@ -40,6 +42,7 @@ func load_settings() -> void:
 		ambience = clampf(float(cfg.get_value("audio", "ambience", ambience)), 0.0, 1.0)
 		music = clampf(float(cfg.get_value("audio", "music", music)), 0.0, 1.0)
 		hints = bool(cfg.get_value("help", "hints", hints))
+		guidance = clampi(int(cfg.get_value("help", "guidance", guidance)), 0, 2)
 		quality = clampi(int(cfg.get_value("picture", "quality", quality)), PictureQuality.AUTOMATIC, PictureQuality.HIGH)
 		fitting_quality = clampi(int(cfg.get_value("picture", "fitting", fitting_quality)), PictureQuality.LOW, PictureQuality.HIGH)
 		# Before 0.8 there was only evening light or a bright day.
@@ -62,6 +65,7 @@ func save_settings() -> Error:
 	cfg.set_value("audio", "ambience", ambience)
 	cfg.set_value("audio", "music", music)
 	cfg.set_value("help", "hints", hints)
+	cfg.set_value("help", "guidance", guidance)
 	cfg.set_value("picture", "quality", quality)
 	cfg.set_value("picture", "fitting", fitting_quality)
 	cfg.set_value("picture", "light", light)

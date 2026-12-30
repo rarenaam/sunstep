@@ -30,6 +30,8 @@ var mark: AstralMark
 var astral: AstralBody
 var badge := Label3D.new()
 var delay := 120.0
+## You are in a place of your own, where nobody else shows up.
+var elsewhere := false
 var _samples: Array[RunnerState] = []
 var _lateness := PackedFloat32Array()
 var _quickest := 0.0
@@ -160,7 +162,7 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	_speed = speed
 	visual.rotation.y = heading
 	visual.animate(clip, speed, pull, turn, delta, state.fraction, state.wall_side)
-	show()
+	visible = not elsewhere
 	_write_label()
 
 ## The wind of a move, and of somebody who goes or comes through a rift.

@@ -112,6 +112,9 @@ func open(target: InteractionTarget) -> bool:
 func is_wizard(target: InteractionTarget) -> bool:
 	return target == _wizard.target
 
+func wizard_target() -> InteractionTarget:
+	return _wizard.target
+
 func cross(spot: IslandAtlas.Spot, door: VioletRift) -> void:
 	if not door.opened or staging():
 		return

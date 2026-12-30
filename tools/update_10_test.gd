@@ -138,7 +138,7 @@ func _near_door() -> void:
 func _test_crossing() -> void:
 	await _place(ExpansionLayout.ground(BeyondLayout.DOORSTEP.lerp(BeyondLayout.DOOR, 0.25), 0.1))
 	await _step(MoveCommand.new(), 20)
-	_check(_runner.interactions.current == _road.outer.target and _game.hud._prompt_label.text == _road.outer.target.prompt, "close to it there is something to press")
+	_check(_runner.interactions.current == _road.outer.target and _game.hud._prompt_label.text == _road.outer.target.prompt, "close to it there is something to press (%s %s)" % [_game.hud._prompt_label.text, _runner.interactions.current.speaker if _runner.interactions.current != null else "nothing"])
 	_key(KEY_E)
 	await _wait(2)
 	_check(_game.journey.travelling and _game.hud.rift_veil.dust, "stepping in takes the world apart")

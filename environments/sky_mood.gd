@@ -12,6 +12,7 @@ const NULL_NIGHT := preload("res://resources/moods/null_night.tres")
 const CYCLE := preload("res://resources/day_cycle.tres")
 const HOME_EVENING := preload("res://resources/moods/home.tres")
 const BEYOND := preload("res://resources/moods/beyond.tres")
+const MEMORY := preload("res://resources/moods/memory.tres")
 ## The fixed light of each island. All others have evening light.
 const PLACES := {
 	IslandAtlas.SCHOOL: preload("res://resources/moods/morning.tres"),
@@ -29,7 +30,7 @@ const GLOW := 0.8
 
 ## Places where day and night do not exist, whatever the light setting says. The
 ## Drift takes the light of the land a mission is made of.
-var outside := {BeyondLayout.ID: BEYOND, HomeLayout.ID: HOME_EVENING, Drift.ID: EVENING}
+var outside := {BeyondLayout.ID: BEYOND, HomeLayout.ID: HOME_EVENING, NightLayout.ID: MEMORY, Drift.ID: EVENING}
 ## From 0, the mood of the moment, to 1, the mood of the Null.
 var gloom := 0.0
 var wanted := 0.0
@@ -46,6 +47,12 @@ var hour: float:
 var together := false
 ## What is shown right now.
 var here: Atmosphere = EVENING
+## Owen's lantern lets that one evening shine through the present: from 0 to 1.
+var memory := 0.0:
+	set(value):
+		if value != memory:
+			memory = value
+			_show()
 ## Lightning right now, from 0 to 1. Only islands outside the day have it.
 var flash := 0.0:
 	set(value):
@@ -142,6 +149,8 @@ func _show() -> void:
 			here = _from.toward(here, smoothstep(0.0, 1.0, _change))
 		way = here.sun_place.normalized()
 	var now := here.toward(NULL_NIGHT, gloom)
+	if memory > 0.0:
+		now = now.toward(MEMORY, memory)
 	_aim(way.lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
 	if flash > 0.0 and _outside():
 		now = now.duplicate()
@@ -161,7 +170,7 @@ func _show() -> void:
 	for property: String in ["cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
 	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and not _outside() and cycle.is_night(hour) else 0.0)
-	_sky.set_shader_parameter("disc_share", 0.0 if _place in [BeyondLayout.ID, HomeLayout.ID] else 1.0)
+	_sky.set_shader_parameter("disc_share", 0.0 if _place in [BeyondLayout.ID, HomeLayout.ID, NightLayout.ID] else 1.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))
 	_tell(&"haze_tint", _light(now.haze, now.sky_strength).lerp(_paint(now.haze, now.sky_strength), HORIZON))

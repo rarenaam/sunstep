@@ -186,7 +186,7 @@ func _follow(delta: float) -> void:
 
 func _choose() -> void:
 	for hint in _all:
-		if _known(hint.id) or hint.ready_at > _clock or _at_home() and not hint.id in AT_HOME:
+		if _known(hint.id) or hint.ready_at > _clock or _at_home() and not hint.id in AT_HOME or _journey.place == NightLayout.ID:
 			continue
 		# Whoever already does it needs no words about it.
 		if hint.done.is_valid() and hint.done.call():

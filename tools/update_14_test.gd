@@ -393,7 +393,7 @@ func _test_field_guide() -> void:
 	_key(KEY_P)
 	await _wait(3)
 	await _open_tab("Echoes")
-	_check("12 of 12" in _labels(_game.hud._body) and _fits_screen(), "twelve echoes fit in the Field guide")
+	_check("18 of 18" in _labels(_game.hud._body) and _fits_screen(), "all echoes fit in the Field guide")
 	await _open_tab("Missions")
 	_check("Pieces brought home" in _labels(_game.hud._body) and _fits_screen(), "it counts the pieces")
 	_game.resume()

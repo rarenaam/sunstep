@@ -646,7 +646,7 @@ func _show_remote(id: int, moment: RunnerState) -> void:
 		_remotes[id] = remote
 		add_child(remote)
 	_remotes[id].receive(moment, Time.get_ticks_msec())
-	_remotes[id].visible = not alone
+	_remotes[id].elsewhere = alone
 	_places[id] = moment.position
 
 func _clear_remotes() -> void:

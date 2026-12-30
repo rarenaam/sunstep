@@ -17,6 +17,9 @@ static func landing(feet: Vector3, impact: float) -> void:
 
 ## What the ground below these feet is made of.
 static func surface_at(p: Vector3) -> String:
+	if NightLayout.holds(Vector2(p.x, p.z)):
+		var slab := NightLayout.slab_at(Vector2(p.x, p.z) - NightLayout.CENTER)
+		return "grass" if slab != null and slab.kind == "turf" else "stone"
 	if HomeLayout.holds(Vector2(p.x, p.z)) or p.y > ValleyGround.height(p.x, p.z) + 0.16:
 		return "stone"
 	var on_path := ValleyGround.trail_distance(Vector2(p.x, p.z)) < 1.65

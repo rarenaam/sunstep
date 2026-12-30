@@ -27,6 +27,8 @@ var ground_speed := 0.0
 var slide_left := 0.0
 var dash_cooldown_left := 0.0
 var travel_heading := Vector3.FORWARD
+## Where the runner wants to go, also when something is in the way.
+var wish := Vector3.ZERO
 var wall_tilt := 0.0
 var aerial_move := ""
 var last_takeoff_speed := 0.0
@@ -73,6 +75,7 @@ func _ready() -> void:
 	_ledge.configure(self, tuning)
 
 func simulate(command: MoveCommand, delta: float) -> void:
+	wish = command.direction
 	if carried:
 		return
 	if flying:

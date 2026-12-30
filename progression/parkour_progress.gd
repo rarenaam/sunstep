@@ -170,7 +170,7 @@ func meet_guide() -> void:
 	_schedule_save()
 
 func visit(island: String) -> void:
-	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island in [Drift.ID, HomeLayout.ID]:
+	if developer_unlock or visited.has(island) or not IslandAtlas.has(island) or island in [Drift.ID, HomeLayout.ID, NightLayout.ID]:
 		return
 	visited[island] = true
 	_schedule_save()

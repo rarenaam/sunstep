@@ -27,6 +27,8 @@ var heard := {}
 var last_memory := 0
 ## The lands of the pieces that came home, oldest first.
 var pieces: Array[String] = []
+## The chapter somebody chose to follow, or 0 for the one that comes first.
+var following := 0
 ## Trying things out changes nothing.
 var practice := false
 
@@ -41,6 +43,11 @@ func tell(id: String) -> bool:
 
 func has(id: String) -> bool:
 	return told.has(id)
+
+func follow(chapter: int) -> void:
+	if not practice and following != chapter:
+		following = chapter
+		changed.emit()
 
 func note(id: String, details := {}) -> void:
 	if practice or not id in DEEDS:
@@ -87,7 +94,7 @@ func bring_home(land: String) -> void:
 
 func snapshot() -> Dictionary:
 	return {"told": told.keys(), "deeds": deeds.duplicate(true), "count": count, "heard": heard.duplicate(),
-		"last_memory": last_memory, "pieces": pieces.duplicate()}
+		"last_memory": last_memory, "pieces": pieces.duplicate(), "following": following}
 
 ## Older saves know nothing about pieces. Every mission they did brought one.
 func restore(state: Dictionary, missions_done: int) -> void:
@@ -116,6 +123,7 @@ func restore(state: Dictionary, missions_done: int) -> void:
 			if who is String and who.length() <= 20 and heard.size() < 12:
 				heard[who] = mini(_whole(state.heard[who]), count)
 	last_memory = mini(_whole(state.get("last_memory")), count)
+	following = mini(_whole(state.get("following")), 10)
 	pieces.clear()
 	for land: Variant in _list(state.get("pieces")).slice(-PIECES):
 		if land in LANDS:
