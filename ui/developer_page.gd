@@ -207,7 +207,7 @@ func _runner() -> void:
 	for part: Array in [["speed", "Running", "RunSpeed"], ["jump_power", "Jumping", "JumpPower"], ["agility", "Turning and climbing", "Agility"]]:
 		_hud.add_slider(part[1], 0.5, 3.0, float(progress.boosts.get(part[0], 1.0)),
 			func(value: float) -> void: _tools.boost(part[0], value), "", right).name = part[2]
-	_hud.add_slider("Magic Mastery", 1.0, 10.0, progress.magic.reach(), func(value: float) -> void: progress.lent_level = int(value), "%.0f", right).name = "MagicLevel"
+	_hud.add_slider("Magic Mastery", 1.0, float(progress.magic.top()), progress.magic.reach(), func(value: float) -> void: progress.lent_level = int(value), "%.0f", right).name = "MagicLevel"
 	var phases := {}
 	for number in range(1, AstralPath.PHASES.size() + 1):
 		phases[number] = "%s   ·   %s" % [AstralPath.numeral(number), AstralPath.info(number).name]

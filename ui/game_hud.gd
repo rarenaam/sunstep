@@ -309,7 +309,8 @@ func on_magic_level(level: int) -> void:
 	if grown != null:
 		arcane.announce("MAGIC MASTERY %d — %s" % [level, grown.area_title.to_upper()], grown.area_words, grown.emblem, 4.6)
 	else:
-		arcane.announce("MAGIC MASTERY %d" % level, "Your bond with magic grows.", null, 3.2)
+		var fire := progress.magic.rules.abilities[0]
+		arcane.announce("MAGIC MASTERY %d" % level, "Your %s hits harder: %.1f, and it was %.1f." % [fire.title, fire.damage_at(level), fire.damage_at(level - 1)], null, 3.2)
 	_play_reward(LEVEL_SOUND)
 
 func on_magic_ability(ability: MagicAbility) -> void:
@@ -454,7 +455,7 @@ func _on_xp(id: String, amount: int) -> void:
 	_telemetry.notify("+%d %s XP" % [amount,stat.name])
 
 func _on_level(id: String, level: int) -> void:
-	_telemetry.notify("%s   ·   Lv %d" % [progress.attribute(id).name,level],GameTheme.HONEY,2)
+	_telemetry.notify("%s   ·   Lv %d%s" % [progress.attribute(id).name, level, "   ·   Your weapons hit harder" if id == "mastery" else ""],GameTheme.HONEY,2)
 	_play_reward(REWARD_SOUND)
 
 func _on_unlock(id: String) -> void:

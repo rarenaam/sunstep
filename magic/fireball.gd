@@ -82,7 +82,7 @@ func _begin() -> void:
 		finish.set_shader_parameter("way", heading)
 		card.show()
 	ArcaneShow.give_back(_flight)
-	_flight = ArcaneShow.borrow("fire_flight_wide" if area > 0.0 else "fire_flight", self, _colors())
+	_flight = ArcaneShow.borrow("fire_flight_wide" if astral else "fire_flight", self, _colors())
 	_steer()
 	if _flight != null:
 		_ball.hide()
@@ -109,17 +109,18 @@ func _end(struck: bool) -> void:
 	var finish := _burst.material_override as ShaderMaterial
 	finish.set_shader_parameter("seed", randf() * 30.0)
 	finish.set_shader_parameter("hoop", 1.0 if ArcaneShow.stage == null else 0.0)
-	_burst.scale = Vector3.ONE * (maxf(1.05, area * 0.45 / RING) if struck else 0.7)
-	_wave.visible = struck and area > 0.0 and not _spread()
+	_burst.scale = Vector3.ONE * ((maxf(1.05, area * 0.45 / RING) if astral else 0.9) if struck else 0.7)
+	# The great ring of fire belongs to the Astral Form.
+	_wave.visible = struck and astral and area > 0.0 and not _spread()
 	_wave.scale = Vector3.ONE * area / RING
 	_burst.show()
 	if struck:
-		ArcaneShow.play("fire_hit", global_position, 0.55 + area * 0.18, -heading, _colors())
+		ArcaneShow.play("fire_hit", global_position, 0.55 + area * (0.18 if astral else 0.06), -heading, _colors())
 		_scraps.direction = -heading
-		_scraps.initial_velocity_max = 5.0 + area
+		_scraps.initial_velocity_max = 5.0 + (area if astral else 0.0)
 		_scraps.restart()
 		_scraps.emitting = true
-		_bang.stream = BLAST_SOUND if area > 0.0 else HIT_SOUND
+		_bang.stream = BLAST_SOUND if astral else HIT_SOUND
 		_bang.pitch_scale = randf_range(0.9, 1.12) * (0.86 if astral else 1.0)
 		_bang.play()
 
@@ -148,7 +149,7 @@ func _process(delta: float) -> void:
 ## The flying fire looks where the ball goes, also when that changes.
 func _steer() -> void:
 	if _flight != null:
-		_flight.basis = ArcaneShow.basis_along(heading).scaled(Vector3.ONE * ability.size * (WIDE_SIZE if area > 0.0 else FLIGHT_SIZE) * (1.2 if astral else 1.0))
+		_flight.basis = ArcaneShow.basis_along(heading).scaled(Vector3.ONE * ability.size * (WIDE_SIZE if astral else FLIGHT_SIZE * 0.85) * (1.2 if astral else 1.0))
 
 func _colors() -> String:
 	return "astral" if astral else ""

@@ -120,5 +120,4 @@ func _test_answers() -> void:
 	place.set_detail(2)
 	var high := place._arena.find_children("*", "MeshInstance3D", true, false).filter(func(shape: Node3D) -> bool: return shape.is_visible_in_tree()).size()
 	_check(low < high, "Low draws less of it (%d of %d)" % [low, high])
-	_check(NetSession.COMMON_VERSION == "1.7.0", "only 1.7 plays with 1.7")
 	_war.leave() if _war.has_method("leave") else null

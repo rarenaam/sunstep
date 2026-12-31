@@ -21,7 +21,7 @@ const STEPS := [
 	["Throw a Fireball", "Press the LEFT MOUSE BUTTON while magic is active. The 1 key puts it away."],
 	["Magic learns in a fight", "Every one of the Hollow that your magic brings down gives Mastery XP. Casting at nothing gives none."],
 	["Experience becomes Mastery", "Enough XP, and your Magic Mastery goes up a level. It is apart from your Parkour Mastery."],
-	["Mastery opens doors", "All your magic shares one level. From level 5 on, your Fireball hits everything around it."],
+	["Mastery opens doors", "Every level makes your fire stronger. From level 5 on, whoever stands close to the burst feels it too."],
 	["At level 10: Astral Form", "Press 2 to leave your body behind for a few seconds. You fly, nothing can touch you, and your fire burns blue."]
 ]
 

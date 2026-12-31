@@ -110,7 +110,7 @@ func _write_hints() -> void:
 	_add("fireball", ["LEFT MOUSE"], "Throw a Fireball at what you look at", func() -> bool: return _known("magic") and _magic.active, _has.bind("cast"))
 	_add("back", ["E"], "Show Tharser what woke up in you", func() -> bool: return _progress.magic.explained and _journey.place == TutorialJourney.HOME,
 		func() -> bool: return _progress.chronicle.has("pieces"))
-	_add("blast", [], "Since Mastery 5 your Fireball hits everything around the place where it lands.",
+	_add("blast", [], "Since Mastery 5 whoever stands close to where your Fireball lands feels half of it.",
 		func() -> bool: return _known("fireball") and _progress.magic.owns("fireball") and _progress.magic.rules.find("fireball").wide_at(_progress.magic.level))
 	_add("astral", ["2"], "Leave your body behind. You fly where you look, for a few seconds.",
 		func() -> bool: return _progress.magic.owns(AstralForm.ID) and _trials.active == null, func() -> bool: return _runner.form != null)

@@ -7,19 +7,19 @@ extends RefCounted
 
 ## step: how much one pick adds. most: how often it can be picked.
 const LIST := {
-	"edge": {"title": "Keen edge", "words": "Your weapon hits %d%% harder.", "step": 20, "most": 8, "tone": "e9b86a"},
-	"hands": {"title": "Quick hands", "words": "You swing %d%% faster.", "step": 10, "most": 5, "tone": "e9b86a"},
+	"edge": {"title": "Keen edge", "words": "Your weapon hits %d%% harder.", "step": 15, "most": 8, "tone": "e9b86a"},
+	"hands": {"title": "Quick hands", "words": "You swing %d%% faster.", "step": 8, "most": 5, "tone": "e9b86a"},
 	"reach": {"title": "Long reach", "words": "Your swings reach %d%% further.", "step": 12, "most": 4, "tone": "e9b86a"},
-	"weight": {"title": "Heavy hand", "words": "Heavy blows and plunges hit %d%% harder and throw them further.", "step": 30, "most": 5, "tone": "e9b86a"},
-	"luck": {"title": "Lucky cut", "words": "%d%% more chance that a hit counts double.", "step": 8, "most": 5, "tone": "e9b86a"},
-	"focus": {"title": "Burning focus", "words": "Your magic hits %d%% harder.", "step": 25, "most": 6, "tone": "b58cff", "magic": true},
+	"weight": {"title": "Heavy hand", "words": "Heavy blows and plunges hit %d%% harder and throw them further.", "step": 22, "most": 5, "tone": "e9b86a"},
+	"luck": {"title": "Lucky cut", "words": "%d%% more chance that a hit counts double.", "step": 6, "most": 5, "tone": "e9b86a"},
+	"focus": {"title": "Burning focus", "words": "Your magic hits %d%% harder.", "step": 18, "most": 6, "tone": "b58cff", "magic": true},
 	"well": {"title": "Deep well", "words": "Your magic comes back %d%% faster.", "step": 30, "most": 4, "tone": "b58cff", "magic": true},
-	"body": {"title": "Burning mark", "words": "Dashing, sliding and stomping hurt them %d%% more.", "step": 50, "most": 5, "tone": "6fc3ff"},
-	"skin": {"title": "Thick skin", "words": "%d more health, and it is filled at once.", "step": 25, "most": 6, "tone": "7fd6a2"},
-	"breath": {"title": "Second breath", "words": "Every wave you clear gives %d%% more health back.", "step": 15, "most": 4, "tone": "7fd6a2"},
+	"body": {"title": "Burning mark", "words": "Dashing, sliding and stomping hurt them %d%% more.", "step": 35, "most": 5, "tone": "6fc3ff"},
+	"skin": {"title": "Thick skin", "words": "%d more health, and it is filled at once.", "step": 20, "most": 6, "tone": "7fd6a2"},
+	"breath": {"title": "Second breath", "words": "Every wave you clear gives %d%% more health back.", "step": 12, "most": 4, "tone": "7fd6a2"},
 	"drink": {"title": "Take it back", "words": "Everything you defeat gives %d health back.", "step": 2, "most": 4, "tone": "7fd6a2"},
 	"feet": {"title": "Light feet", "words": "You run %d%% faster, and dash more often.", "step": 7, "most": 4, "tone": "6fc3ff"},
-	"grit": {"title": "Last stand", "words": "Below a third of your health you hit %d%% harder.", "step": 45, "most": 3, "tone": "ff9a7a"}
+	"grit": {"title": "Last stand", "words": "Below a third of your health you hit %d%% harder.", "step": 35, "most": 3, "tone": "ff9a7a"}
 }
 ## When nothing else is left to pick.
 const REST := {"title": "Catch your breath", "words": "Your health is filled up.", "tone": "7fd6a2"}
@@ -29,7 +29,7 @@ var taken := {}
 func level(id: String) -> int:
 	return int(taken.get(id, 0))
 
-## The part that all picks of one kind add together: 0.4 after two times 20%.
+## The part that all picks of one kind add together: 0.3 after two times 15%.
 func share(id: String) -> float:
 	return level(id) * float(LIST[id].step) / 100.0
 
