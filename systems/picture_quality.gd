@@ -73,6 +73,7 @@ func _show(next: int) -> void:
 	_valley.shafts.set_steps(traits.shafts)
 	_valley.clouds.show_mist(traits.mist)
 	_valley.beyond.set_detail(traits.mirror, traits.drops)
+	_valley.center.set_detail(level)
 	get_tree().call_group(Lamplight.GROUP, &"shine", traits.lamps)
 	shown.emit(level)
 

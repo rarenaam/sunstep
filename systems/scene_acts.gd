@@ -359,8 +359,8 @@ static func _center(show: ScenePlayer) -> Array[ScenePlayer.Act]:
 		show.hold())
 	sight.shot = func(t: float) -> Array:
 		var part := smoothstep(0.0, 16.0, t)
-		var from := Vector2.from_angle(lerpf(1.95, 0.35, part)) * lerpf(27.0, 19.0, part)
-		return [CenterLayout.at(from, lerpf(3.2, 8.5, part)), CenterLayout.at(Vector2.ZERO, lerpf(9.5, 11.0, part)), 70.0]
+		var from := Vector2.from_angle(lerpf(1.95, 0.35, part)) * lerpf(38.0, 25.0, part)
+		return [CenterLayout.at(from, lerpf(2.6, 12.0, part)), CenterLayout.at(Vector2.ZERO, lerpf(12.0, CenterLayout.HEART, part)), 70.0]
 	acts.append(sight)
 	for id: String in Armory.ids():
 		acts.append(_weapon(show, id))

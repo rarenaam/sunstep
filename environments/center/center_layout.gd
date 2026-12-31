@@ -1,6 +1,6 @@
 class_name CenterLayout
 extends RefCounted
-## The battlefield around the crystal at The Center, and where everything on it
+## The great arena below the crystal at The Center, and where everything on it
 ## stands. Places are meters from below the crystal: x to the east, y to the
 ## south.
 
@@ -9,41 +9,44 @@ const TITLE := "The Center"
 ## Further east than any other world.
 const CENTER := Vector2(2000.0, -200.0)
 const LIFT := 12.0
-const DEPTH := 26.0
-const OUTLINE := [30.0, 28.5, 30.5, 34.0, 38.0, 33.0, 30.0, 28.5, 30.0, 31.0, 28.5, 30.0, 31.5, 29.0, 30.5, 28.5]
-## The steps below the crystal.
-const DAIS := 5.2
-const DAIS_FOOT := 6.8
-const DAIS_TOP := 0.85
-## The lowest point of the crystal, above the dais.
-const CRYSTAL_FOOT := 3.6
-const RIFT := Vector2(0.0, 34.6)
-const ARRIVAL := Vector2(0.0, 30.2)
-const RACK := Vector2(4.6, 30.6)
+## How far the floor runs, and how far they come while they fight. The columns
+## and the trees stand in between.
+const EDGE := 49.0
+const COURT := 42.0
+## Only runners come this far south, to where the rift is.
+const SOUTH := 34.0
+## The crystal hangs so high above the middle of the floor.
+const HEART := 17.1
+## The arena was drawn with its broken roads elsewhere: turned like this, one of
+## them ends at the rift.
+const TURN := -22.5
+const RIFT := Vector2(0.0, 45.6)
+const ARRIVAL := Vector2(0.0, 36.6)
+const RACK := Vector2(5.4, 35.4)
 ## Rifts keep opening here: a direction in degrees and how far out.
-const GATES := [Vector2(-28.0, 24.5), Vector2(-62.0, 24.0), Vector2(-90.0, 25.0), Vector2(-118.0, 24.0), Vector2(-152.0, 24.5), Vector2(8.0, 24.0), Vector2(172.0, 24.5)]
-## What is left of other worlds that came down here: place, size, turn in
-## degrees. Everything below 2.6 meters can be climbed.
+const GATES := [Vector2(-28.0, 32.5), Vector2(-62.0, 32.0), Vector2(-90.0, 33.0), Vector2(-118.0, 32.0), Vector2(-152.0, 32.5), Vector2(8.0, 32.0), Vector2(172.0, 32.5)]
+## What came down on the floor: place, size, turn in degrees. Everything below
+## 2.6 meters can be climbed.
 const RUINS := [
-	[Vector2(11.5, 10.5), Vector3(4.2, 1.1, 1.7), 24.0], [Vector2(14.2, 12.0), Vector3(1.6, 2.3, 1.6), 10.0],
-	[Vector2(-12.0, 9.0), Vector3(1.7, 1.2, 4.0), 18.0], [Vector2(-14.2, 5.4), Vector3(1.7, 4.8, 1.7), 40.0],
-	[Vector2(-13.5, -9.0), Vector3(4.4, 1.0, 1.8), -32.0], [Vector2(-10.6, -12.6), Vector3(1.8, 2.2, 1.8), -20.0],
-	[Vector2(12.5, -8.5), Vector3(1.8, 1.2, 4.4), -24.0], [Vector2(15.4, -4.8), Vector3(1.7, 5.4, 1.7), 12.0],
-	[Vector2(0.5, -15.5), Vector3(4.6, 1.3, 1.6), 4.0], [Vector2(-3.8, -16.6), Vector3(1.6, 3.8, 1.6), 24.0],
-	[Vector2(-7.5, 19.0), Vector3(3.6, 0.9, 1.4), 70.0], [Vector2(8.0, 20.5), Vector3(3.4, 0.9, 1.4), -66.0]
+	[Vector2(14.5, 13.0), Vector3(5.0, 1.1, 1.9), 24.0], [Vector2(18.0, 15.0), Vector3(1.9, 2.3, 1.9), 10.0],
+	[Vector2(-15.0, 11.5), Vector3(1.9, 1.2, 4.8), 18.0], [Vector2(-18.4, 7.0), Vector3(1.9, 5.6, 1.9), 40.0],
+	[Vector2(-17.0, -11.5), Vector3(5.2, 1.0, 2.0), -32.0], [Vector2(-13.4, -16.0), Vector3(2.0, 2.2, 2.0), -20.0],
+	[Vector2(16.0, -10.8), Vector3(2.0, 1.2, 5.2), -24.0], [Vector2(19.8, -6.0), Vector3(1.9, 6.2, 1.9), 12.0],
+	[Vector2(0.5, -19.5), Vector3(5.4, 1.3, 1.8), 4.0], [Vector2(-5.0, -21.2), Vector3(1.8, 4.4, 1.8), 24.0],
+	[Vector2(-9.5, 24.5), Vector3(4.2, 0.9, 1.6), 70.0], [Vector2(10.0, 26.0), Vector3(4.0, 0.9, 1.6), -66.0]
 ]
 ## Slabs that hang in the air, to jump away onto: place, height, size.
 const LEDGES := [
-	[Vector2(18.5, 8.0), 3.5, Vector3(3.0, 0.6, 3.0)], [Vector2(20.0, -1.5), 3.9, Vector3(2.8, 0.6, 3.2)],
-	[Vector2(-17.5, 1.0), 3.4, Vector3(3.0, 0.6, 3.0)], [Vector2(-18.5, -7.5), 3.7, Vector3(3.2, 0.6, 2.8)],
-	[Vector2(6.8, -18.2), 3.1, Vector3(2.8, 0.6, 2.8)]
+	[Vector2(23.0, 10.2), 3.5, Vector3(3.6, 0.6, 3.6)], [Vector2(24.6, -2.0), 4.1, Vector3(3.4, 0.6, 3.8)],
+	[Vector2(-22.0, 1.4), 3.6, Vector3(3.6, 0.6, 3.6)], [Vector2(-22.6, -9.4), 3.9, Vector3(3.8, 0.6, 3.4)],
+	[Vector2(8.6, -22.4), 3.2, Vector3(3.4, 0.6, 3.4)]
 ]
 
 static var _land: SkyIsle
 
 static func land() -> SkyIsle:
 	if _land == null:
-		_land = SkyIsle.new(ID, CENTER, OUTLINE, LIFT, DEPTH, 0.62)
+		_land = SkyIsle.new(ID, CENTER, [EDGE, EDGE, EDGE, EDGE], LIFT, 34.0, 1.0, 0.0)
 	return _land
 
 static func holds(point: Vector2) -> bool:
@@ -60,27 +63,8 @@ static func gate(number: int) -> Vector2:
 	var entry: Vector2 = GATES[number]
 	return Vector2.from_angle(deg_to_rad(entry.x)) * entry.y
 
-static func height(point: Vector2) -> float:
-	var p := local(point)
-	var away := p.length()
-	var rough := 0.10 * sin(p.x * 0.42 + p.y * 0.27) + 0.08 * cos(p.y * 0.61 - p.x * 0.21)
-	var base := LIFT + rough * smoothstep(DAIS_FOOT, 11.0, away)
-	base += DAIS_TOP * (1.0 - smoothstep(DAIS, DAIS_FOOT, away))
-	# A shallow bowl, so nobody walks off by accident.
-	base += 1.1 * smoothstep(21.0, 29.0, away)
-	# Whoever arrives looks down on all of it.
-	base += 1.3 * smoothstep(24.5, 28.5, p.y)
-	return base
-
-## Meters to the nearest crack that runs out from the crystal, for the ground.
-static func cover(isle: SkyIsle, point: Vector2) -> Color:
-	var p := local(point)
-	return Color(p.length() - DAIS_FOOT, clampf(p.length() * 0.1, 0.0, 6.0), isle.margin(point), 1.0)
-
-static func tint(isle: SkyIsle, point: Vector2) -> Color:
-	var p := local(point)
-	var stone := Color("#6f6a78").lerp(Color("#8a7a70"), 0.5 + 0.5 * sin(p.x * 0.31 + 0.7) * cos(p.y * 0.27))
-	return stone.lerp(Color("#4b4a5c"), 1.0 - smoothstep(0.4, 4.0, isle.margin(point)))
+static func height(_point: Vector2) -> float:
+	return LIFT
 
 ## Whether something of this size can stand here without being inside a ruin.
 static func is_free(p: Vector2, room: float) -> bool:
@@ -109,9 +93,8 @@ static func push_out(p: Vector2, room: float) -> Vector2:
 
 ## Nobody of them goes up to where the visitors arrive.
 static func keep_in(p: Vector2, room: float) -> Vector2:
-	p.y = minf(p.y, 25.5)
-	var edge := land().rim(p.angle()) - room
-	return p.limit_length(edge)
+	p.y = minf(p.y, SOUTH - 1.5)
+	return p.limit_length(COURT - room)
 
 static func spot() -> IslandAtlas.Spot:
 	return IslandAtlas.spot(ID)

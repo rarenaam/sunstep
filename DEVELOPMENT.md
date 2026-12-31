@@ -195,3 +195,12 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 7. Friends: the leader of the game leads the waves, everybody keeps their own health and boosts. `RunnerState` has the weapon in it, so only 1.6 plays with 1.6.
 8. Developer Tools: any wave, boosts and Ashborn on demand, the crystal and every weapon as a scene.
 9. Added `tools/update_16_test.gd` and `tools/build_center_audio.py`.
+
+## 1.7
+
+1. The arena of The Center comes from the package `environment.the_centre` 1.1.0. `tools/bake_centre.gd` turns its GLB into `assets/centre/centre.scn`: 102 pieces instead of 618, baked shade in `UV2.y`, sway in `UV2.x`, the kind of finish in `COLOR.a`, collision, a loop of 60 seconds for what drifts, and a simple copy of the columns that only casts shadows. Run it with `godot --headless --path . --script res://tools/bake_centre.gd -- /path/to/The_Centre.glb`. The GLB itself is not part of the project.
+2. Its finishes are in `shaders/center`: stone (also brass, cloth, leaves, moss, fault lines), the crystal, the sky and the far worlds. They light themselves a little with the colors of the nebula, so the arena needs one sun.
+3. `CenterLayout` has the new sizes: the floor runs to 49 meters, the fight stays within 42, the crystal hangs at 17.1. What stands on the floor comes from `CentreMason`, in the same style.
+4. `TheCenter.pulse` sends a ring of light over the floor when a wave comes. `TheCenter.set_detail` leaves out dust, rubble and the far city on Low.
+5. Runners stand somewhere else than in 1.6, so only 1.7 plays with 1.7.
+6. Added `tools/update_17_test.gd`.

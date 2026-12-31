@@ -108,7 +108,7 @@ func talk() -> void:
 
 func _greeting() -> String:
 	if best() == 0:
-		return "Go up to the crystal and put your hand on it. Your mark does the rest, and they will come for the light of it.\n\nTake a weapon first. This close to it your mark burns brighter, so your feet will do things that you may not have learned yet."
+		return "A splinter of the crystal hangs low, right in the middle. Put your hand on it. Your mark does the rest, and they will come for the light of it.\n\nTake a weapon first. This close to it your mark burns brighter, so your feet will do things that you may not have learned yet."
 	if best() < 10:
 		return "Wave %d. Not bad at all. There is a weapon on that rack that has been looking at you.\n\nThey come back stronger every time. So do you." % best()
 	return "Wave %d. They talk about you on the other side of those rifts now. I mean that as a warning." % best()

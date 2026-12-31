@@ -33,7 +33,7 @@ var greenery := PackedColorArray()
 var _rim := PackedFloat32Array()
 var _phase := 0.0
 
-func _init(name: String, at: Vector2, outline: Array, base_lift: float, thickness: float, spacing := 1.0) -> void:
+func _init(name: String, at: Vector2, outline: Array, base_lift: float, thickness: float, spacing := 1.0, ragged := 1.0) -> void:
 	id = name
 	center = at
 	lift = base_lift
@@ -50,7 +50,7 @@ func _init(name: String, at: Vector2, outline: Array, base_lift: float, thicknes
 			outline[(k + count - 1) % count], outline[(k + 2) % count], u - k)
 		# Coves and headlands. Whole numbers of waves keep the outline closed.
 		var angle := turn * TAU
-		radius *= 1.0 + 0.021 * sin(angle * 9.0 + _phase) + 0.013 * sin(angle * 17.0 - _phase * 2.0)
+		radius *= 1.0 + ragged * (0.021 * sin(angle * 9.0 + _phase) + 0.013 * sin(angle * 17.0 - _phase * 2.0))
 		_rim.push_back(radius)
 		reach = maxf(reach, radius)
 

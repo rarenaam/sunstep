@@ -91,7 +91,7 @@ func _write_hints() -> void:
 	_add("guide", ["E"], "Talk to Tharser, beside the blue rift", _known.bind("sprint"), func() -> bool: return _progress.met_guide)
 	for id: String in ABILITIES:
 		_add(id, _keys_of(id), _words_of(id), _own.bind(ABILITIES[id]), _has.bind(id))
-	_add("crystal", ["E"], "Put your hand on the crystal. Your mark lights up, and they come for it", func() -> bool: return _at_center(),
+	_add("crystal", ["E"], "Put your hand on the splinter under the crystal. Your mark lights up, and they come for it", func() -> bool: return _at_center(),
 		func() -> bool: return _progress.war_runs > 0 or _journey.center.war.fighting())
 	_add("rack", ["E"], "Another weapon has opened up on the rack beside Tharser's rift", func() -> bool: return _at_center() and _progress.best_wave() >= 3,
 		func() -> bool: return _progress.weapon != CenterDesk.FIRST and not _progress.weapon.is_empty())
