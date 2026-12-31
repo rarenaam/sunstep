@@ -5,11 +5,11 @@ extends Resource
 
 @export_group("Training")
 @export var stats := {
-	"speed": {"name": "Speed", "max_level": 12, "base": 1.0, "modifier": 0.012, "xp": 65, "step": 19},
-	"jump_power": {"name": "Jump Power", "max_level": 12, "base": 1.0, "modifier": 0.009, "xp": 52, "step": 15},
-	"agility": {"name": "Agility", "max_level": 12, "base": 1.0, "modifier": 0.020, "xp": 56, "step": 16},
-	"endurance": {"name": "Endurance", "max_level": 12, "base": 1.0, "modifier": 0.030, "xp": 54, "step": 16},
-	"mastery": {"name": "Parkour Mastery", "max_level": 12, "base": 1.0, "modifier": 0.0, "xp": 80, "step": 25}
+	"speed": {"name": "Speed", "max_level": 12, "base": 1.0, "modifier": 0.012, "xp": 90, "step": 27},
+	"jump_power": {"name": "Jump Power", "max_level": 12, "base": 1.0, "modifier": 0.009, "xp": 73, "step": 21},
+	"agility": {"name": "Agility", "max_level": 12, "base": 1.0, "modifier": 0.020, "xp": 78, "step": 22},
+	"endurance": {"name": "Endurance", "max_level": 12, "base": 1.0, "modifier": 0.030, "xp": 76, "step": 22},
+	"mastery": {"name": "Parkour Mastery", "max_level": 12, "base": 1.0, "modifier": 0.0, "xp": 110, "step": 38}
 }
 
 @export var skills := {
@@ -54,6 +54,11 @@ extends Resource
 		"tutorial": "Hold Space while you fall. The mark carries you for a second and a half."
 	}
 }
+
+## How hard weapons hit at the first level of Parkour Mastery, and what every
+## level after it adds.
+@export_range(0.1, 3.0) var weapon_start := 0.9
+@export_range(0.0, 0.5) var weapon_growth := 0.025
 
 @export_group("Activity validation")
 @export_range(0.1, 5.0) var jump_distance := 1.90

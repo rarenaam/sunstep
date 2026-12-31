@@ -234,9 +234,12 @@ func show_other(number: int, from: Vector3, way: Vector3, special := 0) -> void:
 
 func _charge_up(bolt: MagicBolt, special: int) -> void:
 	bolt.astral = special & Trait.ASTRAL != 0
-	bolt.area = bolt.ability.area if special & Trait.WIDE != 0 else 0.0
+	var level := maxi(mastery.reach(), bolt.ability.area_level)
+	bolt.area = bolt.ability.area_at(level) if special & Trait.WIDE != 0 else 0.0
+	bolt.damage = bolt.ability.damage_at(mastery.reach())
 	if bolt.astral:
 		bolt.area *= _form_rules().area_factor
+		bolt.damage *= _form_rules().damage_factor
 
 func _form_rules() -> MagicForm:
 	for ability in mastery.rules.abilities:
@@ -249,7 +252,8 @@ func _form_rules() -> MagicForm:
 func _blast(bolt: MagicBolt, at: Vector3, direct := {}) -> int:
 	if bolt.area <= 0.0:
 		return 0
-	var power := bolt.ability.area_damage * (_form_rules().damage_factor if bolt.astral else 1.0)
+	# Only the Astral Form hits everybody with all of it.
+	var power := bolt.damage * (1.0 if bolt.astral else bolt.ability.area_share)
 	var count := 0
 	for other in field().caught(at, bolt.area):
 		if direct.has("foe") and other.get("foe") == direct.foe or direct.has("crystal") and other.get("crystal") == direct.crystal:
@@ -276,7 +280,7 @@ func _advance(bolt: MagicBolt, delta: float) -> void:
 	if not found.is_empty() and (wall.is_empty() or before.distance_to(found.at) <= before.distance_to(wall.position) + 0.3):
 		_burst(bolt, found.at)
 		if not bolt.borrowed:
-			field().scorch(found, bolt.ability.damage * (_form_rules().damage_factor if bolt.astral else 1.0))
+			field().scorch(found, bolt.damage)
 			_blast(bolt, found.at - bolt.heading * 0.25, found)
 			landed_hit.emit()
 	elif not wall.is_empty():

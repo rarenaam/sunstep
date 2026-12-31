@@ -204,3 +204,14 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 4. `TheCenter.pulse` sends a ring of light over the floor when a wave comes. `TheCenter.set_detail` leaves out dust, rubble and the far city on Low.
 5. Runners stand somewhere else than in 1.6, so only 1.7 plays with 1.7.
 6. Added `tools/update_17_test.gd`.
+
+## 1.8
+
+1. Balance, after playing 1.7: a runner got strong too fast, levels did not change the attacks, and the Fireball felt like an ultimate.
+2. Fireball (`resources/magic/fireball.tres`): 12 damage at level 1 and 6% of that more per level. The wide blast starts at 1.9 meters and does half the damage. The large effects and the full blast now belong to the Astral Form only.
+3. Magic Mastery (`mastery_rules.tres`) runs to level 20, asks for more XP and pays about half for each of them. Old saves keep their level.
+4. Weapons follow Parkour Mastery (`ParkourProgress.might`): 90% at level 1, 117.5% at level 12. All training asks for about 40% more XP.
+5. The Hollow get 6% tougher with every level of a mission or an attack, up to 2.2 times (`HollowField.hardened`). The Herald already gets more lives and is left out.
+6. Most boosts at The Center are a bit smaller (`WarBoosts`).
+7. Damage goes to the leading game in halves, so only 1.8 plays with 1.8.
+8. Added `tools/update_18_test.gd`.

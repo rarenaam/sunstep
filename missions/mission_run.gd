@@ -559,7 +559,7 @@ func take_request(request: PackedByteArray, at: Vector3) -> void:
 				_shatter(request[1], at)
 		Ask.BOLT:
 			if is_open() and request.size() == 5:
-				_take_bolt(request[1] == 1, request.decode_u16(2), float(request[4]), at)
+				_take_bolt(request[1] == 1, request.decode_u16(2), float(request[4] / BOLT_STEPS), at)
 
 ## A friend wants a mission. One at a time: while others are busy with one, that
 ## is the one to join.

@@ -169,7 +169,7 @@ func _pick(id: String) -> void:
 				keys.add_child(GameTheme.text(pair[1], 16, GameTheme.MUTED))
 			_paragraph(ability.facts(_magic.reach()), BLUE)
 			if ability.area_level > 0 and not ability.wide_at(_magic.reach()):
-				_paragraph("Mastery %d: it hits everything around it as well." % ability.area_level, VIOLET)
+				_paragraph("Mastery %d: whoever stands close to the burst feels half of it." % ability.area_level, VIOLET)
 		Status.LOCKED:
 			_paragraph(ability.promise, VIOLET)
 			if not ability.usable():

@@ -293,6 +293,7 @@ func _open_center() -> void:
 	blade.war = war
 	blade.field = magic.field
 	blade.blocked = magic.blocked
+	blade.might = progress.might
 	center.name = "CenterDesk"
 	add_child(center)
 	center.setup(war, blade, player, camera, progress, hud, journey)

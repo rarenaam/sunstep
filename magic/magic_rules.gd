@@ -6,14 +6,14 @@ extends Resource
 
 @export_group("Levels")
 ## The highest level for now. Raise it when later abilities need more.
-@export_range(1, 99) var top_level := 10
+@export_range(1, 99) var top_level := 20
 ## XP from level 1 to 2, and how much more every next level takes.
-@export var first_step := 60
-@export var step_growth := 45
+@export var first_step := 80
+@export var step_growth := 50
 
 @export_group("Experience")
 ## What a hit in combat is worth. One event never pays twice.
-@export var rewards := {"leech": 12, "gazer": 16, "herald_hit": 15, "herald": 60, "crystal": 22}
+@export var rewards := {"leech": 6, "gazer": 9, "herald_hit": 6, "herald": 40, "crystal": 12}
 
 @export_group("Energy")
 @export var energy := 100.0

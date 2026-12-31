@@ -24,9 +24,14 @@ const WAYS := ["dash", "slide", "stomp"]
 ## The body stays the stronger weapon, magic has the longer arm.
 const TOUGHNESS := [20.0, 40.0, 60.0, 60.0, 30.0, 200.0, 5.0]
 const CRYSTAL_TOUGHNESS := 60.0
+## How much more they can take with every level of a mission or an attack.
+const HARDENING := 0.06
+const MOST_HARDENING := 2.2
 const REASONS := ["leech", "gazer", "herald", "", "", "", ""]
 ## The host believes a bolt from this far away.
 const BOLT_REACH := 70.0
+## Damage travels between games in steps of a half.
+const BOLT_STEPS := 2.0
 const REACH := 6.5
 ## A little more than the time between two reports, so nobody stops halfway.
 const BETWEEN_REPORTS := 0.115
@@ -310,6 +315,14 @@ func caught(middle: Vector3, reach: float) -> Array[Dictionary]:
 			all.append({"crystal": i, "at": point})
 	return all
 
+## Magic and weapons have to grow along with the missions.
+func hardened() -> float:
+	return minf(1.0 + HARDENING * (level - 1), MOST_HARDENING)
+
+func toughness(kind: Kind) -> float:
+	# A Herald already gets more lives.
+	return TOUGHNESS[kind] * (1.0 if kind == Kind.HERALD else hardened())
+
 ## Magic of this runner hit one of them. Whoever fell in the meantime, by the
 ## same blast, is left alone.
 func scorch(found: Dictionary, damage: float) -> void:
@@ -332,7 +345,7 @@ func _scorch_foe(foe: Foe, damage: float) -> void:
 	if foe.body != null:
 		foe.body.struck()
 	var event := tag + "foe %d %d" % [foe.id, foe.hits]
-	var felled: bool = foe.scorch >= TOUGHNESS[foe.kind]
+	var felled: bool = foe.scorch >= toughness(foe.kind)
 	var last := foe.hits <= 1
 	if leading:
 		if felled:
@@ -351,7 +364,7 @@ func _scorch_foe(foe: Foe, damage: float) -> void:
 
 func _scorch_crystal(index: int, damage: float) -> void:
 	_crystal_scorch[index] = float(_crystal_scorch.get(index, 0.0)) + damage
-	var gone: bool = _crystal_scorch[index] >= CRYSTAL_TOUGHNESS
+	var gone: bool = _crystal_scorch[index] >= CRYSTAL_TOUGHNESS * hardened()
 	_sparks.burst(perch(index) + Vector3.UP * 0.9, 0.7)
 	if leading:
 		if gone:
@@ -369,18 +382,18 @@ func _scorch_crystal(index: int, damage: float) -> void:
 			scorched.emit(tag + "crystal %d" % _birthdays.get(index, 0), "crystal")
 
 func _ask_bolt(crystal_hit: bool, id: int, damage: float) -> void:
-	var request := PackedByteArray([Ask.BOLT, int(crystal_hit), 0, 0, clampi(roundi(damage), 0, 255)])
+	var request := PackedByteArray([Ask.BOLT, int(crystal_hit), 0, 0, clampi(roundi(damage * BOLT_STEPS), 0, 255)])
 	request.encode_u16(2, id)
 	asked.emit(request)
 
 ## Somebody else's bolt, in the leading game.
 func _take_bolt(crystal_hit: bool, id: int, damage: float, at: Vector3) -> void:
-	damage = minf(damage, CRYSTAL_TOUGHNESS)
+	damage = minf(damage, CRYSTAL_TOUGHNESS * hardened())
 	if crystal_hit:
 		if id >= crystals.size() or standing >> id & 1 == 0 or at.distance_to(perch(id)) > BOLT_REACH:
 			return
 		_crystal_scorch[id] = float(_crystal_scorch.get(id, 0.0)) + damage
-		if _crystal_scorch[id] >= CRYSTAL_TOUGHNESS:
+		if _crystal_scorch[id] >= CRYSTAL_TOUGHNESS * hardened():
 			_crystal_scorch.erase(id)
 			_shatter(id, perch(id))
 		return
@@ -388,7 +401,7 @@ func _take_bolt(crystal_hit: bool, id: int, damage: float, at: Vector3) -> void:
 	if foe == null or at.distance_to(foe.middle()) > BOLT_REACH:
 		return
 	foe.scorch += damage
-	if foe.scorch >= TOUGHNESS[foe.kind]:
+	if foe.scorch >= toughness(foe.kind):
 		_land(foe)
 
 # --- Reports ---

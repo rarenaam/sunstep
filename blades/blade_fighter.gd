@@ -33,6 +33,8 @@ var blade: HeldBlade
 var blocked := func() -> bool: return false
 ## Whoever can be hit where the runner is now.
 var field := func() -> HollowField: return null
+## How hard this runner hits with any weapon.
+var might := func() -> float: return 1.0
 var war: CenterWar
 var magic: MagicCaster
 
@@ -299,6 +301,7 @@ func _wound(from: Vector3, far: float, arc: float, damage: float, push: float) -
 		return
 	if _in_war():
 		damage *= war.strength("edge")
+	damage *= might.call()
 	var count := 0
 	for found in place.caught(from, far):
 		var key: Variant = found.foe if found.has("foe") else found.crystal

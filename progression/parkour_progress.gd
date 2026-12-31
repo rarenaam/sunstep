@@ -275,6 +275,10 @@ func know(hint: String) -> void:
 func reward(xp: int) -> void:
 	_award("mastery", xp)
 
+## How hard weapons hit, compared to what Armory says about them.
+func might() -> float:
+	return rules.weapon_start + rules.weapon_growth * (int(_stats.mastery.level) - 1)
+
 ## Notes something about the past. Returns true the first time.
 func remember(id: String) -> bool:
 	if frozen or story.has(id) or not Echoes.LIST.has(id):

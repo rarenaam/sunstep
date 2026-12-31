@@ -43,7 +43,7 @@ func _fly(way: Vector3, steps: int, dash := false, sprint := false) -> void:
 func _test_numbers() -> void:
 	var fire := _magic.rules.find("fireball")
 	_check(not fire.wide_at(1) and not fire.wide_at(4) and fire.wide_at(5) and fire.wide_at(10), "Fireball gets its wide blast at level 5")
-	_check(fire.area > 1.0 and fire.area_damage > 0.0, "with a reach and a damage of its own")
+	_check(fire.area > 1.0 and fire.area_share < 1.0 and fire.area_at(12) > fire.area_at(6), "whoever stands beside it feels less, and the reach grows")
 	var form := _astral.rules()
 	_check(form != null and is_equal_approx(form.seconds, 5.0) and form.flight_speed > _runner.tuning.sprint_speed, "Astral Form lasts five seconds and is faster than a sprint")
 	_check(_magic.rules.growth_at(5) == fire and _magic.rules.growth_at(6) == null, "the road of Mastery knows where Fireball grows")
@@ -76,7 +76,7 @@ func _join(kind: Kind, at: Vector3) -> IslandDefense.Foe:
 
 func _circle_of_leeches(middle: Vector3) -> Array:
 	var all := []
-	for at: Vector3 in [Vector3.ZERO, Vector3(0.4, 0, 2.2), Vector3(0.6, 0, -2.2), Vector3(9.0, 0, 0.5)]:
+	for at: Vector3 in [Vector3.ZERO, Vector3(0.4, 0, 1.6), Vector3(0.4, 0, -1.6), Vector3(9.0, 0, 0.5)]:
 		all.append(_join(Kind.LEECH, middle + at))
 	return all
 
@@ -95,19 +95,24 @@ func _test_wide_blast() -> void:
 	_wave()
 	var foes := _circle_of_leeches(spot)
 	await _throw_at(foes[0].middle())
-	_check(not _defense.foes.has(foes[0].id) and _defense.foes.has(foes[1].id) and _defense.foes.has(foes[2].id), "at level 4 a Fireball hits one of them")
+	_check(foes[0].scorch > 0.0 and foes[1].scorch == 0.0 and foes[2].scorch == 0.0, "at level 4 a Fireball hits one of them")
 	_at_level(5)
 	_caster.turn(true)
 	_wave()
 	foes = _circle_of_leeches(spot)
 	await _throw_at(foes[0].middle())
-	_check(range(3).all(func(i: int) -> bool: return not _defense.foes.has(foes[i].id)), "at level 5 it takes everybody around with it")
-	_check(_defense.foes.has(foes[3].id), "and leaves whoever is far away")
+	_check(foes[1].scorch > 0.0 and is_equal_approx(foes[1].scorch, foes[2].scorch) and foes[0].scorch > foes[1].scorch * 1.8, "at level 5 everybody around feels half of it")
+	_check(foes[3].scorch == 0.0, "and whoever is far away does not")
+	_check(range(3).all(func(i: int) -> bool: return _defense.foes.has(foes[i].id)), "one Fireball does not clear a whole group")
+	for i in 3:
+		foes[i].scorch = 19.0
+	await _throw_at(foes[0].middle())
 	_check(_magic.xp == 3 * int(_magic.rules.rewards.leech), "each of them pays once (%d XP)" % _magic.xp)
 	# Next to them, on the ground.
 	_wave()
 	foes = _circle_of_leeches(spot)
-	foes[0].doomed = 0.0
+	for i in 3:
+		foes[i].scorch = 19.0
 	var before := _defense.foes.size()
 	var bolt := _caster._take(_caster.ability())
 	_caster._charge_up(bolt, _caster.traits())
@@ -119,8 +124,9 @@ func _test_wide_blast() -> void:
 	_wave()
 	var herald := _stand_in(Kind.HERALD, spot + Vector3.UP * HollowMind.HOVER)
 	herald.hits = 1
-	herald.scorch = 50.0
+	herald.scorch = 55.0
 	var other := _join(Kind.GAZER, spot + Vector3(1.0, HollowMind.HOVER, 0.5))
+	other.scorch = 39.0
 	await _throw_at(herald.middle())
 	_check(not _defense.foes.has(herald.id) and not _defense.foes.has(other.id) and _defense.stage == Stage.SAVED, "the last blast on a Herald ends the attack cleanly")
 	# Behind a wall.
@@ -323,7 +329,7 @@ func _test_pages() -> void:
 	await _wait(6)
 	var page := _game.hud._body.find_children("*", "MasteryPage", true, false)[0] as MasteryPage
 	var words := _labels(_game.hud._body)
-	_check("Area 3.6 m" in words and not "NOT YET USABLE" in words, "the Mastery tab shows the reach of Fireball")
+	_check("Area %.1f m" % _magic.rules.find("fireball").area_at(_magic.reach()) in words and not "NOT YET USABLE" in words, "the Mastery tab shows the reach of Fireball")
 	page._pick("astral_form")
 	await _wait(3)
 	words = _labels(_game.hud._body)

@@ -81,7 +81,7 @@ func _training() -> void:
 	_section.add_child(grid)
 	var stats := _column_card(grid, 314)
 	var tree := _column_card(grid, 541)
-	_add_stat(stats,"mastery","Unlocks movement abilities",GameTheme.HONEY)
+	_add_stat(stats,"mastery","Movement, and weapons at %d%%" % roundi(_progress.might() * 100.0),GameTheme.HONEY)
 	for attribute: Array in ATTRIBUTES:
 		_add_stat(stats,attribute[0],attribute[1],GameTheme.MINT)
 	stats.add_child(_label("Best combo   %d" % _progress.best_combo,16,GameTheme.HONEY,true))

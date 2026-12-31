@@ -78,8 +78,9 @@ func _test_rules() -> void:
 	_check(magic.has("fireball") and not magic.owns("astral_form"), "with it comes Fireball and nothing else")
 	_check(magic.award("a", "leech") == rules.rewards.leech and magic.award("a", "leech") == 0, "one event pays once")
 	_check(magic.award("b", "nothing special") == 0 and magic.award("", "leech") == 0, "what is no fight pays nothing")
-	magic.award("c", "herald")
-	_check(magic.level == 2 and magic.xp == rules.rewards.leech + rules.rewards.herald - rules.needed(1), "XP over a level counts for the next one")
+	for i in 2:
+		magic.award("c%d" % i, "herald")
+	_check(magic.level == 2 and magic.xp == rules.rewards.leech + rules.rewards.herald * 2 - rules.needed(1), "XP over a level counts for the next one")
 
 func _test_older_saves() -> void:
 	var progress := ParkourProgress.new()
@@ -364,23 +365,26 @@ func _test_fighting() -> void:
 	var combo := _progress.combo_score
 	var leech := _stand_in(Kind.LEECH, spot)
 	var needed := await _burn(leech)
-	_check(needed == 1 and not _defense.foes.has(leech.id), "one Fireball brings down a Leech (%d)" % needed)
+	var ball := _magic.rules.find("fireball").damage
+	_check(needed == 2 and not _defense.foes.has(leech.id), "two Fireballs bring down a Leech (%d)" % needed)
 	_check(_magic.xp == rewards.leech, "and that gives Mastery XP (%d)" % _magic.xp)
 	_check(_game.hud.magic._gain.visible and str(rewards.leech) in _game.hud.magic._gain.text, "which shows on the screen")
 	_check(_progress.combo_score == combo, "the parkour combo stays a matter of parkour")
 	var gazer := _stand_in(Kind.GAZER, spot + Vector3.UP * HollowMind.HOVER)
 	needed = await _burn(gazer)
-	_check(needed == 2 and _magic.xp == rewards.leech + rewards.gazer, "a Gazer takes two, and pays once (%d, %d XP)" % [needed, _magic.xp])
+	_check(needed == ceili(40.0 / ball) and _magic.xp == rewards.leech + rewards.gazer, "a Gazer takes four, and pays once (%d, %d XP)" % [needed, _magic.xp])
 	var before := _magic.xp
 	var level := _magic.level
 	var herald := _stand_in(Kind.HERALD, spot + Vector3.UP * HollowMind.HOVER)
 	var lives := IslandDefense.HERALD_HITS
 	herald.hits = lives
-	needed = await _burn(herald, 14)
-	_check(not _defense.foes.has(herald.id) and needed == lives * 3, "a Herald takes three for every one of its %d lives (%d)" % [lives, needed])
+	needed = await _burn(herald, 40)
+	_check(not _defense.foes.has(herald.id) and needed == lives * ceili(60.0 / ball), "a Herald takes five for every one of its %d lives (%d)" % [lives, needed])
 	var earned := _magic.xp - before + (_magic.rules.needed(1) if _magic.level > level else 0)
 	_check(earned == rewards.herald + (lives - 1) * rewards.herald_hit, "and pays for every one of them (%d)" % earned)
-	_check(_magic.level == 2, "that is enough for level 2")
+	_check(_magic.level <= 2, "one fight is not enough for a row of levels (%d)" % _magic.level)
+	_magic.level = 1
+	_magic.xp = 0
 
 	# A crystal, from below.
 	_quiet_down()
@@ -391,9 +395,9 @@ func _test_fighting() -> void:
 	before = _magic.xp
 	await _place(ExpansionLayout.ground(Vector2(crystal.x + 12.0, crystal.z), 0.1))
 	needed = 0
-	while _defense.standing & 2 and needed < 8:
+	while _defense.standing & 2 and needed < 9:
 		needed += int(await _throw_at(crystal + Vector3.UP * NullCrystal.HEIGHT * 0.5))
-	_check(needed == 3 and _magic.xp == before + rewards.crystal, "a crystal breaks after three (%d, %d XP)" % [needed, _magic.xp - before])
+	_check(needed == ceili(60.0 * _defense.hardened() / ball) and _magic.xp == before + rewards.crystal, "a crystal breaks after so many (%d, %d XP)" % [needed, _magic.xp - before])
 	_quiet_down()
 	_caster.turn(false)
 
@@ -437,9 +441,9 @@ func _test_group() -> void:
 	var spot := ExpansionLayout.ground(Vector2(134.5, 32.0))
 	var foe := _stand_in(Kind.LEECH, spot)
 	var xp := _total_xp()
-	_defense.take_request(PackedByteArray([IslandDefense.Ask.BOLT, 0, foe.id & 255, foe.id >> 8, 20]), spot + Vector3(300, 0, 0))
+	_defense.take_request(PackedByteArray([IslandDefense.Ask.BOLT, 0, foe.id & 255, foe.id >> 8, 60]), spot + Vector3(300, 0, 0))
 	_check(_defense.foes.has(foe.id), "a bolt from the other end of the world hits nobody")
-	_defense.take_request(PackedByteArray([IslandDefense.Ask.BOLT, 0, foe.id & 255, foe.id >> 8, 20]), spot + Vector3(-8, 0, 0))
+	_defense.take_request(PackedByteArray([IslandDefense.Ask.BOLT, 0, foe.id & 255, foe.id >> 8, 60]), spot + Vector3(-8, 0, 0))
 	await _step(MoveCommand.new(), 2)
 	_check(not _defense.foes.has(foe.id) or foe.doomed > 0.0, "a friend's Fireball counts in the leading game")
 	_check(_total_xp() == xp, "and gives the XP to the friend")
@@ -472,7 +476,7 @@ func _test_tab() -> void:
 	var panel := _game.hud._modal_panel.get_global_rect()
 	_check(panel.position.y >= 0.0 and panel.end.y <= PAGE.y and panel.end.x <= PAGE.x, "the Mastery tab fits on the screen (%d high)" % panel.size.y)
 	var words := _labels(_game.hud._body)
-	_check("%d / %d XP" % [_magic.xp, _magic.needed()] in words and "Damage 20" in words, "it shows the level, the XP and what Fireball does")
+	_check("%d / %d XP" % [_magic.xp, _magic.needed()] in words and "Damage %.1f" % _magic.rules.find("fireball").damage_at(_magic.level) in words, "it shows the level, the XP and what Fireball does")
 	_check("READY" in words and "MASTERY 10" in words, "and which abilities are ready or locked")
 	var pages := _game.hud._body.find_children("*", "MasteryPage", true, false)
 	(pages[0] as MasteryPage)._pick("astral_form")
@@ -504,7 +508,11 @@ func _test_astral_form() -> void:
 		_magic.award("road %d" % number, "herald")
 	_check(levels.back() == 10 and unlocked == ["astral_form"] and _magic.owns("astral_form"), "level 10 opens it, once")
 	_check(MasteryPage.status_of(_magic, _magic.rules.find("astral_form")) == MasteryPage.Status.READY, "it is theirs, and ready to use")
-	_check(_magic.award("after", "herald") == 0 and _magic.level == 10 and _magic.needed() == 0, "there is nothing above level 10 for now")
+	_check(_magic.award("after", "herald") > 0 and _magic.needed() > 0, "and the road goes on after it")
+	while _magic.level < _magic.top() and number < 2000:
+		number += 1
+		_magic.award("road %d" % number, "herald")
+	_check(_magic.award("last", "herald") == 0 and _magic.level == 20 and _magic.needed() == 0, "up to level 20 for now")
 	_caster.chosen = "astral_form"
 	_caster.turn(true)
 	var threw := _caster.cast() if _caster.active else false

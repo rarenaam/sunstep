@@ -271,7 +271,7 @@ func _test_fire() -> void:
 	await _step(MoveCommand.new(), 30)
 	_at_level(4)
 	_caster.turn(true)
-	for case: Array in [[4, "fire_flight", "", 0], [5, "fire_flight_wide", "", 1], [10, "fire_flight_wide", "astral", 1]]:
+	for case: Array in [[4, "fire_flight", "", 0], [5, "fire_flight", "", 0], [10, "fire_flight_wide", "astral", 1]]:
 		_at_level(case[0])
 		_caster.turn(true)
 		if case[2] == "astral":
@@ -295,6 +295,7 @@ func _test_fire() -> void:
 	_seen.clear()
 	var high := _caster._take(_caster.ability()) as Fireball
 	high.area = 3.6
+	high.astral = true
 	high.launch(spot + Vector3(0, 9, 0), Vector3.RIGHT)
 	high.finish(high.global_position, true)
 	_check(_saw("fire_ring") == 0 and high._wave.visible, "high in the air there is no ground to burn")

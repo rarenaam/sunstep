@@ -13,6 +13,8 @@ var borrowed := false
 var travelled := 0.0
 ## How far it reaches around itself when it bursts. 0 without an area.
 var area := 0.0
+## What it does to whoever it hits, set when it is thrown.
+var damage := 0.0
 ## Thrown out of the Astral Form.
 var astral := false
 

@@ -7,17 +7,17 @@
 [resource]
 script = ExtResource("1")
 abilities = [ExtResource("3"), ExtResource("4")]
-top_level = 10
-first_step = 60
-step_growth = 45
+top_level = 20
+first_step = 80
+step_growth = 50
 rewards = {
-"center": 3,
-"center_boss": 40,
-"crystal": 22,
-"gazer": 16,
-"herald": 60,
-"herald_hit": 15,
-"leech": 12
+"center": 2,
+"center_boss": 25,
+"crystal": 12,
+"gazer": 9,
+"herald": 40,
+"herald_hit": 6,
+"leech": 6
 }
 energy = 100.0
 recovery = 17.0
