@@ -127,7 +127,7 @@ func show_world(place: String, middle := BeyondLayout.CENTER) -> void:
 	_world = world
 	meadow.show_world(world)
 	clouds.surround(middle, away)
-	clouds.visible = world != HomeLayout.ID
+	clouds.visible = not world in [HomeLayout.ID, CenterLayout.ID]
 	if room.visible != (world == HomeLayout.ID):
 		room.show_place(world == HomeLayout.ID)
 	if beyond.visible != (world == BeyondLayout.ID):

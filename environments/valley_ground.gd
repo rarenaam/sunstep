@@ -172,7 +172,7 @@ static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	if isle.id == NightLayout.ID:
 		return isle.lift + NightLayout.ground(point - NightLayout.CENTER)
 	if isle.id == CenterLayout.ID:
-		return CenterLayout.height(point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
+		return CenterLayout.LIFT
 	if isle.id == Drift.ID:
 		return Drift.height(isle, point) - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 	if isle.id == BeyondLayout.ID:
@@ -283,8 +283,6 @@ static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 	var point := Vector2(x, z)
 	if isle.id == BeyondLayout.ID:
 		return BeyondLayout.cover(isle, point)
-	if isle.id == CenterLayout.ID:
-		return CenterLayout.cover(isle, point)
 	if isle.id == Drift.ID:
 		return Drift.cover(isle, point)
 	var margin := isle.margin(point)
@@ -300,8 +298,6 @@ static func cover_on(isle: SkyIsle, x: float, z: float) -> Color:
 static func tint_on(isle: SkyIsle, x: float, z: float) -> Color:
 	if isle.id == BeyondLayout.ID:
 		return BeyondLayout.tint(isle, Vector2(x, z))
-	if isle.id == CenterLayout.ID:
-		return CenterLayout.tint(isle, Vector2(x, z))
 	if isle.id == Drift.ID:
 		return Drift.tint(isle, Vector2(x, z))
 	var variation := 0.5 + 0.23 * sin(x * 0.27 + z * 0.16) + 0.17 * cos(z * 0.43 - x * 0.27)

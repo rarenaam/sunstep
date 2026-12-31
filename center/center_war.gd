@@ -31,7 +31,7 @@ const OVER_SECONDS := 6.0
 const FALL_COST := 0.2
 const SAFE_SECONDS := 0.85
 ## The highest place where the fighting reaches a runner.
-const ARENA_SOUTH := 27.0
+const ARENA_SOUTH := CenterLayout.SOUTH
 ## What the body does to them, for those who like their feet better.
 const BODY := {"dash": 15.0, "slide": 13.0, "stomp": 26.0}
 ## How much of their strength they use on each other.
@@ -113,7 +113,7 @@ func setup(runner: SunskipRunner, center: TheCenter) -> void:
 	_embers.ash = true
 	add_child(_embers)
 	place = center
-	_sparks.well = center.heart() if center.is_inside_tree() else CenterLayout.at(Vector2.ZERO, 9.0)
+	_sparks.well = center.heart() if center.is_inside_tree() else CenterLayout.at(Vector2.ZERO, CenterLayout.HEART)
 	tag = "center "
 
 func _new_foe() -> HollowField.Foe:
@@ -288,6 +288,7 @@ func _change_stage(next: Stage) -> void:
 func _live_stage() -> void:
 	match stage:
 		Stage.COMING:
+			place.pulse(MarkEmblem.LINE)
 			if not _joined:
 				_forget_run()
 				_joined = true
