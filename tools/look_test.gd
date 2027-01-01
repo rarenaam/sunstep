@@ -3,10 +3,10 @@ extends SceneTree
 
 const SCENE := preload("res://scenes/main.tscn")
 const SETTINGS := "user://look_test.cfg"
-## All shapes the world is made of, as counted when the training circuit moved to
-## Gale Meadow. Change these only together with the world itself.
-const SHAPES := 591
-const SHAPES_SUM := Vector3(-13532.56, 3570.76, 9418.86)
+## All shapes the world is made of, as counted when rocks, railings and signs
+## became solid in 1.8.1. Change these only together with the world itself.
+const SHAPES := 1144
+const SHAPES_SUM := Vector3(-26029.23, 5867.196, 20245.85)
 
 var _game: SunskipGame
 var _count := 0

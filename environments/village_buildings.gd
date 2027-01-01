@@ -68,7 +68,7 @@ func _cottage(point: Vector2, caption: String, wall: Color, roof: Color, angle: 
 		bar.basis = axis
 	WorldKit.block(house, Vector3(0,3.407,0), Vector3(0.21,0.16,depth+0.55), roof.darkened(0.24),0.066)
 	var x_chimney := -1.17
-	WorldKit.block(house, Vector3(x_chimney, 3.15,-1.03), Vector3(0.56,1.04,0.56), STONE,0.065)
+	WorldKit.block(house, Vector3(x_chimney, 3.15,-1.03), Vector3(0.56,1.04,0.56), STONE,0.065,true)
 	for h in [3.05,3.32,3.58]:
 		WorldKit.block(house,Vector3(x_chimney,h,-1.03), Vector3(0.64,0.10,0.64), PLASTER,0.028)
 	WorldKit.block(house,Vector3(x_chimney,3.72,-1.03),Vector3(.68,.13,.68),roof.darkened(.26),.035)
@@ -94,7 +94,7 @@ func _facade(house: Node3D, width: float, depth: float, caption: String, roof: C
 				var reflection := Vector3(float(p)*.147, float(q)*.127, .131)
 				WorldKit.block(house, window + reflection, Vector3(.26,.205,.028), PANE,.013)
 		WorldKit.block(house, Vector3(x,.942,front+.15),Vector3(1.05,.10,.39),PLASTER,.038)
-		WorldKit.block(house, Vector3(x,.91,front+.29),Vector3(.82,.18,.27),roof,.043)
+		WorldKit.firm(WorldKit.block(house, Vector3(x,.91,front+.29),Vector3(.82,.18,.27),roof,.043))
 		_flowers(house, Vector3(x,.982,front+.29))
 	# What the windows shine on.
 	Lamplight.hang(house, Vector3(0.0, 1.35, front + 0.95), 1.1, 5.0, 0.0)
@@ -122,13 +122,11 @@ func _windmill() -> void:
 	mill.name = "Willow Mill"
 	mill.position = ExpansionLayout.ground(ExpansionLayout.MILL)
 	add_child(mill)
-	WorldKit.piece(mill, WorldKit.round_mesh(1.64, 1.12, 3.86), Vector3(0, 1.89, 0), PLASTER)
-	WorldKit.piece(mill, WorldKit.round_mesh(1.80, 1.68, 0.55), Vector3(0, 0.20, 0), STONE)
-	var tower_shape := CylinderShape3D.new()
-	tower_shape.radius = 1.31
-	tower_shape.height = 3.8
-	WorldKit.collider(mill,tower_shape,Vector3(0,1.86,0))
+	for part: Array in [[WorldKit.round_mesh(1.64, 1.12, 3.86), 1.89, PLASTER], [WorldKit.round_mesh(1.80, 1.68, 0.55), 0.20, STONE]]:
+		WorldKit.piece(mill, part[0], Vector3(0, part[1], 0), part[2])
+		WorldKit.collider(mill, (part[0] as Mesh).create_convex_shape(), Vector3(0, part[1], 0))
 	# Five overlapping rows of shingles, together the cap.
+	WorldKit.collider(mill, WorldKit.round_mesh(1.40, 0.10, 1.58).create_convex_shape(), Vector3(0, 4.44, 0))
 	for row in 5:
 		WorldKit.piece(mill, WorldKit.round_mesh(1.40 - row * 0.246, 1.10 - row * 0.246, 0.345),
 			Vector3(0, 3.82 + row * 0.308, 0), AUBURN.lightened(0.03 * (row % 2)).darkened(0.02 * row))
@@ -163,8 +161,8 @@ func _flowers(parent: Node3D, at: Vector3) -> void:
 		WorldKit.block(parent,point,Vector3(.139,.086,.128),tint,.042)
 
 func _lantern(at: Vector3) -> void:
-	WorldKit.block(self,at+Vector3.UP*.15,Vector3(.34,.32,.34),STONE,.077)
-	WorldKit.block(self,at+Vector3.UP*1.04,Vector3(.11,1.93,.11),TIMBER,.023)
+	WorldKit.firm(WorldKit.block(self,at+Vector3.UP*.15,Vector3(.34,.32,.34),STONE,.077))
+	WorldKit.firm(WorldKit.block(self,at+Vector3.UP*1.04,Vector3(.11,1.93,.11),TIMBER,.023))
 	WorldKit.block(self,at+Vector3.UP*2.08,Vector3(.235,.31,.235),FLAME,.018)
 	WorldKit.block(self,at+Vector3.UP*2.28,Vector3(.31,.10,.31),IRON,.030)
 	WorldKit.block(self,at+Vector3.UP*1.88,Vector3(.31,.10,.31),IRON,.030)
@@ -176,8 +174,8 @@ func _bench(at: Vector3, yaw: float) -> void:
 	bench.rotation.y = yaw
 	add_child(bench)
 	for side in [-1,1]:
-		WorldKit.block(bench,Vector3(.57*side,.23,0),Vector3(.12,.47,.44),TIMBER,.024)
+		WorldKit.firm(WorldKit.block(bench,Vector3(.57*side,.23,0),Vector3(.12,.47,.44),TIMBER,.024))
 		WorldKit.block(bench,Vector3(.57*side,.50,-.22),Vector3(.11,.68,.11),TIMBER,.024)
 	for i in 3:
-		WorldKit.block(bench,Vector3(0,.52,(i - 1)*.142),Vector3(1.48,.078,.125),BENCH,.024)
+		WorldKit.firm(WorldKit.block(bench,Vector3(0,.52,(i - 1)*.142),Vector3(1.48,.078,.125),BENCH,.024))
 	WorldKit.block(bench,Vector3(0,.80,-.22),Vector3(1.50,.19,.09),BENCH,.022,true)

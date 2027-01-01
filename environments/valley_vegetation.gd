@@ -21,6 +21,7 @@ const MEADOW_SEED := 2718
 ## them from this distance on.
 const FAR_TREE := 60.0
 const WALKABLE := ValleyGround.WALKABLE
+const PEBBLE := 0.28
 
 var _random := RandomNumberGenerator.new()
 var _trees: Array[Vector2] = []
@@ -198,6 +199,9 @@ func _collect(buckets: Dictionary, model: String, point: Vector2, size: Vector3,
 		return
 	if model != "grass" and model != "flowers" and model != "ivy" and ExpansionLayout.on_old_route(point):
 		return
+	# Nor does a rock lie where people walk, or step aside for somebody.
+	if model == "rock" and minf(VillagePaths.distance(point) - 0.75, ValleyGround.trail_distance(point)) < 0.75 + size.x * 0.85:
+		return
 	if model == "fern" and _hides_somebody(point):
 		size *= 0.55
 	var axes := Basis(Vector3.UP, yaw).scaled_local(size)
@@ -215,6 +219,8 @@ func show_on(parent: Node3D, title: String, plants: Dictionary) -> void:
 	_host = self
 
 func _make_batch(model: String, tile: Vector2i, transforms: Array, land: EssenceLand) -> void:
+	if model == "rock":
+		_harden_rocks(transforms)
 	var display := _display(model, tile, _layers[model], transforms, land)
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if model in ["fern", "rock", "ivy"]:
@@ -229,6 +235,25 @@ func _make_batch(model: String, tile: Vector2i, transforms: Array, land: Essence
 		light.visibility_range_begin = FAR_TREE
 		var caster := _display(model + "_shadow", tile, _light[model], transforms, null)
 		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+## Every rock on land you can reach stops you, in the shape you see. Pebbles
+## below PEBBLE are left out, so that nobody trips over them.
+func _harden_rocks(places: Array) -> void:
+	var corners: PackedVector3Array = (_layers.rock as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	# A rock is a large and a small boulder of as many corners each.
+	var halves := []
+	for half in 2:
+		var known := {}
+		for i in corners.size() / 2:
+			known[corners[i + half * corners.size() / 2]] = true
+		halves.append(PackedVector3Array(known.keys()))
+	for place: Transform3D in places:
+		if place.basis.y.length() * 0.75 < PEBBLE or not ValleyGround.reachable(Vector2(place.origin.x, place.origin.z)):
+			continue
+		for half: PackedVector3Array in halves:
+			var shape := ConvexPolygonShape3D.new()
+			shape.points = Transform3D(place.basis, Vector3.ZERO) * half
+			WorldKit.collider(_host, shape, place.origin, WorldKit.SMALL)
 
 func _display(title: String, tile: Vector2i, mesh: Mesh, transforms: Array, land: EssenceLand) -> MultiMeshInstance3D:
 	var display := MultiMeshInstance3D.new()

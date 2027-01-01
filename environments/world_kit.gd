@@ -3,6 +3,9 @@ extends RefCounted
 ## Building blocks for everything on the islands. Pieces are placed one by one
 ## and then baked into a few large meshes with one shared material.
 
+## The collision layer of rocks, railings, posts and signs. They stop whoever
+## walks into them and can be vaulted, but the camera looks past them.
+const SMALL := 32
 ## Where baked pieces stand and how large they are, for the grass around them.
 static var footprints: Array = []
 static var _blocks: Dictionary = {}
@@ -15,6 +18,14 @@ static func block(parent: Node3D, at: Vector3, size: Vector3, tint: Color,
 		shape.size = size
 		collider(next, shape)
 	return next
+
+## Makes a small piece solid, in the shape you see.
+static func firm(target: MeshInstance3D) -> MeshInstance3D:
+	var bounds := target.mesh.get_aabb()
+	var shape := BoxShape3D.new()
+	shape.size = bounds.size
+	collider(target, shape, bounds.get_center(), SMALL)
+	return target
 
 ## Any mesh with UV in meters. It shows once it has been baked.
 static func piece(parent: Node3D, mesh: Mesh, at: Vector3, tint: Color) -> MeshInstance3D:

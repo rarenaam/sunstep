@@ -123,6 +123,11 @@ static func isle_at(point: Vector2) -> SkyIsle:
 				break
 	return nearest
 
+## Whether somebody can walk here. The small islands in the distance only frame the view.
+static func reachable(point: Vector2) -> bool:
+	var isle := isle_at(point)
+	return isle != null and (isle.id in WALKABLE or isle in drifting)
+
 ## Distance to the nearest cliff edge, negative above open sky.
 static func edge_margin(point: Vector2) -> float:
 	return isle_at(point).margin(point)

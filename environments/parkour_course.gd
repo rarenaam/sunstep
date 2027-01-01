@@ -28,7 +28,7 @@ func _low_rails() -> void:
 	for i in 2:
 		var point := Vector2(-7.09 - i * 0.15, -9.18 - i * 5.56)
 		WorldKit.vault_rail(self, Vector3(point.x, _ground(point.x, point.y) + 0.57, point.y), 1.76, CORAL)
-	_marker("LOW RAILS", "RUN STRAIGHT TO VAULT", Vector2(-7.43, -6.0), CORAL, 1.77)
+	_marker("LOW RAILS", "RUN STRAIGHT TO VAULT", Vector2(-5.15, -6.0), CORAL, 1.77)
 
 func _entry() -> void:
 	var center := Vector3(-10.2, 0.26, 0.75)
@@ -37,11 +37,11 @@ func _entry() -> void:
 		WorldKit.block(self, post + Vector3.UP * 1.45, Vector3(0.26, 2.92, 0.29), DARK, 0.064, true)
 		WorldKit.block(self, post + Vector3.UP * 0.24, Vector3(0.47, 0.52, 0.49), FOOT, 0.10)
 		WorldKit.block(self, post + Vector3.UP * 2.96, Vector3(0.41, 0.15, 0.46), CORAL, 0.059)
-	WorldKit.block(self, center + Vector3.UP * 2.63, Vector3(3.92, 0.57, 0.39), DARK, 0.10)
+	WorldKit.block(self, center + Vector3.UP * 2.63, Vector3(3.92, 0.57, 0.39), DARK, 0.10, true)
 	WorldKit.block(self, center + Vector3(0.0, 2.65, 0.227), Vector3(3.53, 0.41, 0.08), TEAL, 0.07)
 	WorldKit.text_plate(self, "TRAIL SCHOOL", center + Vector3(0, 2.66, 0.277), 62, 0.0058, CREAM)
 	_chevrons(-10.20, -1.32, 3, 0.64, CORAL)
-	_marker("HOP", "SPACE", Vector2(-12.2, -3.30), CORAL, 1.28)
+	_marker("HOP", "SPACE", Vector2(-13.9, -3.30), CORAL, 1.28)
 	_marker("SLIDE", "SHIFT  +  CTRL", Vector2(0.0, -5.15), TEAL, 1.58)
 	_marker("BOARDWALK", "WALK-UP ROUTE", Vector2(-21.0, -9.60), CREAM, 2.10)
 
@@ -120,8 +120,8 @@ func _boardwalk() -> void:
 	_ramp(x, -35.1, -30.39, 0.32, 1.42, 2.43)
 	for z in [-19.5, -22.6, -28.35, -30.1]:
 		for side in [-1, 1]:
-			WorldKit.block(self, Vector3(x + side * 0.99, 0.76, z),
-				Vector3(0.23, 1.23, 0.26), DARK, 0.05)
+			WorldKit.firm(WorldKit.block(self, Vector3(x + side * 0.99, 0.76, z),
+				Vector3(0.23, 1.23, 0.26), DARK, 0.05))
 	for z in [-18.22, -24.36, -26.94, -30.08]:
 		WorldKit.block(self, Vector3(x, 1.43, z), Vector3(2.42, 0.045, 0.13), CREAM, 0.015)
 	_marker("GAP", "LAND PAST THE STRIPE", Vector2(-21.65, -22.9), CORAL, 1.90)

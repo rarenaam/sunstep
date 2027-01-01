@@ -27,9 +27,11 @@ func build() -> void:
 	_post_sign("EAST MEADOW", "LOOP TRAIL", Vector2(29, -7.5), 0.1, GOLD, 2.10)
 	_post_sign("CLOUD EDGE", "MIND YOUR STEP", Vector2(-10.6, 31.0), PI, CORAL, 1.95)
 	_fence_run(Vector2(-16.5, 8.3), Vector2(-21.4, 9.0), 3)
-	_fence_run(Vector2(5.2, 20.1), Vector2(8.7, 11.6), 4)
+	_fence_run(Vector2(5.8, 18.6), Vector2(8.7, 11.6), 3)
 	_fence_run(Vector2(29, -7.4), Vector2(34.0, -10.0), 3)
-	_rim_fence("willow", 122.0, 138.0)
+	# The path runs out between these two, towards the stones of chapter VI.
+	_rim_fence("willow", 122.0, 124.7)
+	_rim_fence("willow", 130.0, 138.0)
 	_rim_fence("willow", 262.0, 268.0)
 	_rim_fence("dawn", 82.0, 89.0)
 	_rim_fence("dawn", 96.0, 104.0)
@@ -97,7 +99,7 @@ func _bridge() -> void:
 			var intrados := -1.27 + pow(maxf(0.0, 1.0 - (x / 8.0) ** 2), 0.73) * 2.50
 			var depth := maxf(0.27, y - intrados)
 			WorldKit.block(deck, Vector3(x, y - depth * 0.5 - 0.02, dz), Vector3(0.621, depth, 0.48),
-				STONE[(segment * 3 + side + 5) % STONE.size()], 0.055)
+				STONE[(segment * 3 + side + 5) % STONE.size()], 0.055, true)
 			if absf(x) < 7.25:
 				var line := WorldKit.block(deck, Vector3(x, intrados + 0.10, dz + side * 0.095),
 					Vector3(0.615, 0.24, 0.50), CAP, 0.058)
@@ -139,7 +141,7 @@ func _plaza() -> void:
 	WorldKit.block(kiosk, Vector3(0, 0.655, 0.13), Vector3(2.60, 0.18, 1.12), CAP, 0.065)
 	for x in [-1.17, 1.17]:
 		for z in [-0.48, 0.53]:
-			WorldKit.block(kiosk, Vector3(x, 1.13, z), Vector3(0.16, 2.30, 0.16), DARK_WOOD, 0.035)
+			WorldKit.firm(WorldKit.block(kiosk, Vector3(x, 1.13, z), Vector3(0.16, 2.30, 0.16), DARK_WOOD, 0.035))
 	for strip in 8:
 		var x := (strip - 3.5) * 0.37
 		var canopy := WorldKit.block(kiosk, Vector3(x, 2.33, 0.13), Vector3(0.366, 0.115, 1.78),
@@ -147,12 +149,16 @@ func _plaza() -> void:
 		canopy.rotation.x = 0.20
 		WorldKit.block(kiosk, Vector3(x, 2.075, 0.99), Vector3(0.365, 0.263, 0.075),
 			AWNING[strip % 2], 0.037)
+	var shade := BoxShape3D.new()
+	shade.size = Vector3(2.96, 0.115, 1.78)
+	WorldKit.collider(kiosk, shade, Vector3(0, 2.33, 0.13)).rotation.x = 0.20
 	WorldKit.block(kiosk, Vector3(0, 1.81, 0.92), Vector3(1.71, 0.31, 0.09), INK, 0.057)
 	WorldKit.text_plate(kiosk, "TRAIL SUPPLY", Vector3(0, 1.82, 0.978), 48, 0.0037, CAP)
 	for i in 6:
 		var crate := WorldKit.block(kiosk, Vector3(-0.88 + i * 0.35, 0.82, random.randf_range(-0.21, 0.28)),
 			Vector3(0.28, 0.18, 0.29), [PALE_WOOD, CORAL, TEAL][i % 3], 0.034)
 		crate.rotation.y = random.randf_range(-0.16, 0.16)
+		WorldKit.firm(crate)
 	for pole: Vector2 in [Vector2(-12.1, 8.0), Vector2(-13.7, 2.6)]:
 		var foot := Vector3(pole.x, ValleyGround.height(pole.x, pole.y), pole.y)
 		WorldKit.beam(self, foot, foot + Vector3.UP * 3.2, 0.15, 0.15, WOOD, true)
@@ -173,12 +179,12 @@ func _fence_run(a: Vector2, b: Vector2, bays: int) -> void:
 	for index in bays + 1:
 		var at := a.lerp(b, float(index) / bays)
 		var post := Vector3(at.x, ValleyGround.height(at.x, at.y), at.y)
-		WorldKit.block(self, post + Vector3.UP * 0.42, Vector3(0.21, 0.96, 0.22), WOOD, 0.047, true)
+		WorldKit.firm(WorldKit.block(self, post + Vector3.UP * 0.42, Vector3(0.21, 0.96, 0.22), WOOD, 0.047))
 		WorldKit.block(self, post + Vector3.UP * 0.93, Vector3(0.29, 0.13, 0.30), PALE_WOOD, 0.045)
 		if index > 0:
 			for height in [0.35, 0.70]:
-				WorldKit.beam(self, previous + Vector3.UP * height, post + Vector3.UP * height,
-					0.115, 0.14, PALE_WOOD)
+				WorldKit.firm(WorldKit.beam(self, previous + Vector3.UP * height, post + Vector3.UP * height,
+					0.115, 0.14, PALE_WOOD))
 		previous = post
 
 ## A fence that follows the cliff edge of an island. Angles in degrees.
@@ -198,7 +204,7 @@ func _overlook() -> void:
 		var a := center + Vector3(2.05 * side, 0.52, -0.65)
 		WorldKit.beam(self, a, a + Vector3.UP * 4.26, 0.42, 0.47, WOOD, true)
 		WorldKit.block(self, a + Vector3.UP * 4.20, Vector3(0.67, 0.22, 0.67), GOLD, 0.07)
-	WorldKit.block(self, center + Vector3(0, 4.68, -0.65), Vector3(4.75, 0.48, 0.44), INK, 0.08)
+	WorldKit.block(self, center + Vector3(0, 4.68, -0.65), Vector3(4.75, 0.48, 0.44), INK, 0.08, true)
 	WorldKit.text_plate(self, "SUN RIDGE", center + Vector3(0, 4.69, -0.407), 64, 0.0056, CAP)
 	_world_bunting(center + Vector3(-1.9, 4.05, -0.60), center + Vector3(1.9, 4.05, -0.60), 8)
 
@@ -213,13 +219,13 @@ func _viewpoint() -> void:
 	bench.rotation.y = atan2(-toward.x, -toward.y)
 	add_child(bench)
 	for side in [-1, 1]:
-		WorldKit.block(bench, Vector3(side * 0.72, 0.20, 0.0), Vector3(0.26, 0.46, 0.44), STONE[1], 0.06)
+		WorldKit.firm(WorldKit.block(bench, Vector3(side * 0.72, 0.20, 0.0), Vector3(0.26, 0.46, 0.44), STONE[1], 0.06))
 	WorldKit.block(bench, Vector3(0, 0.47, 0), Vector3(1.95, 0.11, 0.52), PALE_WOOD, 0.04, true)
-	WorldKit.block(bench, Vector3(0, 0.83, 0.25), Vector3(1.95, 0.30, 0.09), WOOD, 0.035)
+	WorldKit.firm(WorldKit.block(bench, Vector3(0, 0.83, 0.25), Vector3(1.95, 0.30, 0.09), WOOD, 0.035))
 	for side in [-1, 1]:
 		WorldKit.block(bench, Vector3(side * 0.80, 0.68, 0.24), Vector3(0.10, 0.52, 0.10), DARK_WOOD, 0.02)
 	var post := Vector3(1.75, 0.0, 0.2)
-	WorldKit.block(bench, post + Vector3.UP * 0.95, Vector3(0.12, 1.95, 0.12), DARK_WOOD, 0.025)
+	WorldKit.firm(WorldKit.block(bench, post + Vector3.UP * 0.95, Vector3(0.12, 1.95, 0.12), DARK_WOOD, 0.025))
 	WorldKit.block(bench, post + Vector3.UP * 2.02, Vector3(0.235, 0.31, 0.235), FLAME, 0.018)
 	WorldKit.block(bench, post + Vector3.UP * 2.22, Vector3(0.33, 0.10, 0.33), DARK_WOOD, 0.03)
 	Lamplight.hang(bench, post + Vector3.UP * 2.02, 2.6, 8.0)
