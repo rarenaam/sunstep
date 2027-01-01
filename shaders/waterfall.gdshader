@@ -35,5 +35,6 @@ void fragment() {
 	float ending = 1.0 - smoothstep(0.42, 0.98, UV2.y + (strands - 0.5) * 0.45);
 	ALBEDO = tint * light;
 	ALPHA = mix(0.74, 0.97, white) * ragged * mix(1.0, ending, vanish) * (1.0 - dry);
+	ALPHA *= 1.0 - 0.85 * water_eye.x * step(water_eye.y - 0.6, place.y);
 	FOG = air_haze(place, CAMERA_POSITION_WORLD);
 }

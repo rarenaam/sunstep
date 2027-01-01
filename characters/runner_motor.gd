@@ -11,8 +11,11 @@ signal traversal_started(id: String)
 signal repositioned
 ## A jump straight out of a landing. The number counts hops in a row.
 signal hopped(chain: int)
+## From air to water with this speed, and out of it again.
+signal dipped(speed: float)
+signal surfaced
 
-enum Mode { GROUND, AIR, CROUCH, SLIDE, LOW_CLEARANCE, VAULT, MANTLE, WALL_RUN, DASH }
+enum Mode { GROUND, AIR, CROUCH, SLIDE, LOW_CLEARANCE, VAULT, MANTLE, WALL_RUN, DASH, SWIM }
 
 const TRAVERSAL := preload("res://characters/traversal_probe.gd")
 
@@ -47,6 +50,8 @@ var burden := 1.0
 var fleet := 1.0
 ## Abilities that a place lends, without teaching them.
 var lent: Array[String] = []
+## How far the feet are below the surface of the water.
+var submerged := 0.0
 
 var _ledge := TRAVERSAL.new()
 var _jump_buffer := 0.0
@@ -69,6 +74,7 @@ var _probe_left := 0.0
 var _landing_drag := 0.0
 var _grace := 0.0
 var _slide_buffer := 0.0
+var _leap_left := 0.0
 
 func _ready() -> void:
 	if tuning == null:
@@ -82,6 +88,7 @@ func _ready() -> void:
 
 func simulate(command: MoveCommand, delta: float) -> void:
 	wish = command.direction
+	_feel_water()
 	if carried:
 		return
 	if flying:
@@ -98,6 +105,11 @@ func simulate(command: MoveCommand, delta: float) -> void:
 	if _dash_left > 0.0:
 		_advance_dash(command, delta)
 		return
+	if _afloat():
+		_swim(command, delta)
+		return
+	if mode == Mode.SWIM:
+		_stand_up()
 
 	var grounded := is_on_floor()
 	var planar := Vector3(velocity.x, 0.0, velocity.z)
@@ -148,6 +160,101 @@ func simulate(command: MoveCommand, delta: float) -> void:
 	sprinting = sprinting and grounded and ground_speed > tuning.walk_speed * 0.7
 	stamina.tick(delta, sprinting, command.sprint)
 	_update_mode(grounded)
+
+func _feel_water() -> void:
+	var before := submerged
+	submerged = WaterMap.depth(global_position)
+	if before <= 0.0 and submerged > 0.0:
+		dipped.emit(maxf(0.0, -velocity.y))
+	elif before > 0.0 and submerged <= 0.0:
+		surfaced.emit()
+
+## From 0 on dry land to 1 with water up to the chest.
+func wading() -> float:
+	return smoothstep(0.12, 1.15, submerged)
+
+func _afloat() -> bool:
+	if submerged <= 0.0 or _leap_left > 0.0:
+		return false
+	if mode == Mode.SWIM:
+		return submerged > tuning.float_depth - (0.16 if is_on_floor() else 0.5)
+	# Whoever falls in starts to swim halfway, whoever walks in when it gets too deep.
+	if not is_on_floor() and velocity.y < 2.0 and submerged > 1.05:
+		return WaterMap.column(Vector2(global_position.x, global_position.z)) > tuning.float_depth
+	return submerged > tuning.float_depth
+
+## Floats with the head above the water. Ctrl dives, Space comes up, and below
+## the surface the runner goes where the camera looks.
+func _swim(command: MoveCommand, delta: float) -> void:
+	if mode != Mode.SWIM:
+		_finish_slide()
+		_finish_wall()
+		_reset_air_actions()
+		stance.requested_crouch = false
+		floor_snap_length = 0.0
+		hops = 0
+		mode = Mode.SWIM
+	_coyote = 0.0
+	_airborne_time = 0.0
+	_landing_drag = 0.0
+	var top := submerged < tuning.float_depth + 0.22
+	if top and not command.holding_slide:
+		if _try_ledge(command, false, Vector3(velocity.x, 0.0, velocity.z)):
+			floor_snap_length = tuning.floor_snap
+			_advance_climb(command, delta)
+			return
+		if _jump_buffer > 0.0 and stance.can_fit(RunnerStance.Kind.STAND):
+			_leap()
+			return
+	# A diver lies flat and fits below more than somebody who floats.
+	var flat := submerged > tuning.float_depth + 0.45
+	if flat and stance.kind != RunnerStance.Kind.SLIDE:
+		stance.apply(RunnerStance.Kind.SLIDE)
+	elif not flat and stance.kind != RunnerStance.Kind.STAND and stance.can_fit(RunnerStance.Kind.STAND):
+		stance.apply(RunnerStance.Kind.STAND)
+
+	var input := command.direction.limit_length()
+	sprinting = command.sprint and not command.walk and input.length_squared() > 0.1 and stamina.can_sprint()
+	var speed := (tuning.swim_sprint if sprinting else tuning.swim_speed) * _factor("speed") * burden * (0.5 if command.walk else 1.0)
+	var target := input * speed
+	if submerged > tuning.float_depth + 0.35:
+		if command.flight.length_squared() > 0.01:
+			# A camera that looks down a little still swims straight on.
+			var steep := signf(command.flight.y) * maxf(0.0, absf(command.flight.y) - 0.26) / 0.74
+			target = Vector3(input.x, steep, input.z).limit_length() * speed
+		if target.y >= 0.0 and target.length() < speed * 0.3:
+			target.y = tuning.buoyancy
+	elif not command.holding_slide:
+		target.y = clampf((submerged - tuning.float_depth) * 5.0, -2.6, 2.6)
+	if command.holding_slide:
+		target.y = -tuning.dive_speed
+	elif command.holding_jump and not top:
+		target.y = tuning.dive_speed
+	var response := tuning.swim_response * (1.6 if target.is_zero_approx() else 1.0)
+	velocity.x = lerpf(velocity.x, target.x, 1.0 - exp(-response * delta))
+	velocity.z = lerpf(velocity.z, target.z, 1.0 - exp(-response * delta))
+	velocity.y = lerpf(velocity.y, target.y, 1.0 - exp(-5.5 * delta))
+	move_and_slide()
+	var real := get_real_velocity()
+	ground_speed = Vector2(real.x, real.z).length()
+	if ground_speed > 0.35:
+		travel_heading = Vector3(real.x, 0.0, real.z).normalized()
+	stamina.tick(delta, sprinting and ground_speed > 1.0, command.sprint)
+
+## Out of the water with a kick, high enough for a stone or a bank.
+func _leap() -> void:
+	_leap_left = 0.34
+	_stand_up()
+	velocity.y = tuning.leap_speed
+	_jump_buffer = 0.0
+	aerial_move = ""
+	mode = Mode.AIR
+	jumped.emit()
+
+func _stand_up() -> void:
+	floor_snap_length = tuning.floor_snap
+	stance.settle()
+	mode = Mode.GROUND if is_on_floor() else Mode.AIR
 
 ## Goes where the camera looks. Space climbs, Ctrl sinks and Shift is faster.
 func _fly(command: MoveCommand, delta: float) -> void:
@@ -209,6 +316,8 @@ func transform_into(what: MagicForm) -> void:
 	floating = false
 	sprinting = false
 	hops = 0
+	if mode == Mode.SWIM:
+		_stand_up()
 	form = what
 	floor_snap_length = 0.0 if form != null else tuning.floor_snap
 
@@ -220,6 +329,9 @@ func set_flying(on: bool) -> void:
 func reset_motion() -> void:
 	velocity = Vector3.ZERO
 	hops = 0
+	submerged = 0.0
+	_leap_left = 0.0
+	floor_snap_length = 0.0 if form != null else tuning.floor_snap
 	_grace = 0.0
 	_slide_buffer = 0.0
 	ground_speed = 0.0
@@ -271,13 +383,16 @@ func traversal_fraction() -> float:
 		return clampf(velocity.length() / form.flight_speed, 0.0, 1.0)
 	if mode == Mode.VAULT or mode == Mode.MANTLE:
 		return _ledge.fraction
+	if mode == Mode.SWIM:
+		# 0 at the surface, 1 for a diver.
+		return smoothstep(0.08, 0.62, submerged - tuning.float_depth)
 	if mode == Mode.DASH:
 		return 1.0 - clampf(_dash_left / maxf(tuning.dash_seconds, 0.02), 0.0, 1.0)
 	return 0.0
 
 ## Which side a wall is on, or in flight how steeply it goes up.
 func pose_side() -> float:
-	return clampf(velocity.y / maxf(velocity.length(), 1.0), -1.0, 1.0) if form != null else wall_tilt
+	return clampf(velocity.y / maxf(velocity.length(), 1.0), -1.0, 1.0) if form != null or mode == Mode.SWIM else wall_tilt
 
 func dash_direction() -> Vector3:
 	return _dash_direction
@@ -289,6 +404,7 @@ func _tick_timers(command: MoveCommand, delta: float) -> void:
 	_probe_left = maxf(0.0, _probe_left - delta)
 	_landing_drag = maxf(0.0, _landing_drag - delta)
 	_grace = maxf(0.0, _grace - delta)
+	_leap_left = maxf(0.0, _leap_left - delta)
 	_slide_buffer = tuning.slide_buffer if command.slide else maxf(0.0, _slide_buffer - delta)
 	dash_cooldown_left = maxf(0.0, dash_cooldown_left - delta)
 	stamina.apply_training(_factor("endurance"), _skill("recovery"), _skill("efficiency"))
@@ -302,7 +418,7 @@ func _try_jump(command: MoveCommand, grounded: bool, planar: Vector3) -> bool:
 		stance.apply(RunnerStance.Kind.STAND)
 		_hop(command, planar)
 		last_takeoff_speed = Vector2(velocity.x, velocity.z).length()
-		velocity.y = tuning.jump_speed * _factor("jump_power")
+		velocity.y = tuning.jump_speed * _factor("jump_power") * lerpf(1.0, 0.80, wading())
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		aerial_move = ""
@@ -522,7 +638,7 @@ func _slide_velocity(planar: Vector3, target: Vector3, grounded: bool, delta: fl
 	var grade := Vector3.DOWN.slide(get_floor_normal()).dot(direction) if grounded else 0.0
 	# Gravity offsets braking on descents. The speed cap and recovery prevent
 	# repeated slide entries from providing a cumulative speed increase.
-	speed += (grade * tuning.slide_downhill_acceleration - tuning.slide_braking) * delta
+	speed += (grade * tuning.slide_downhill_acceleration - tuning.slide_braking - 16.0 * wading()) * delta
 	return direction * clampf(speed, 0.0, tuning.slide_limit)
 
 func _apply_gravity(grounded: bool, delta: float) -> void:
@@ -546,6 +662,9 @@ func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delt
 	elif sprinting:
 		pace = tuning.sprint_speed
 	pace *= _factor("speed") * burden
+	var water := wading()
+	if grounded:
+		pace *= lerpf(1.0, tuning.wade_keep, water)
 	var input := command.direction.limit_length()
 	var alignment := planar.normalized().dot(input.normalized())
 	if not grounded:
@@ -558,9 +677,9 @@ func _drive_velocity(planar: Vector3, command: MoveCommand, grounded: bool, delt
 	elif alignment < 0.55:
 		acceleration = tuning.turn_acceleration
 	elif planar.length() > pace + 0.15:
-		if _grace > 0.0:
+		if _grace > 0.0 and water <= 0.0:
 			return planar
-		acceleration = tuning.momentum_decay
+		acceleration = tuning.momentum_decay + 22.0 * water
 	if _landing_drag > 0.0:
 		acceleration *= 0.72
 	return planar.move_toward(target, acceleration * _factor("agility") * delta)
@@ -586,7 +705,8 @@ func _steer(planar: Vector3, input: Vector3, pace: float, alignment: float, delt
 	return planar.rotated(Vector3.UP, clampf(gap, -turn, turn))
 
 func _move_with_contacts(was_grounded: bool, delta: float) -> void:
-	var impact_speed := maxf(0.0, -velocity.y)
+	# Water breaks a fall.
+	var impact_speed := maxf(0.0, -velocity.y) * (1.0 - 0.75 * wading())
 	move_and_slide()
 	var real := own_velocity()
 	var horizontal := Vector3(real.x, 0.0, real.z)

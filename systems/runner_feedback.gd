@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	var grounded := runner.is_on_floor()
 	var speed := runner.ground_speed
 	_trail.direction = (runner.visual.basis * Vector3.BACK + Vector3.UP * 0.38).normalized()
-	_trail.emitting = grounded and runner.mode == RunnerMotor.Mode.SLIDE
+	_trail.emitting = grounded and runner.submerged <= 0.0 and runner.mode == RunnerMotor.Mode.SLIDE
 	_streak.direction = -runner.dash_direction()
 	_streak.emitting = runner.mode == RunnerMotor.Mode.DASH
 	if not grounded or speed < 0.55 or runner.mode == RunnerMotor.Mode.SLIDE:
@@ -84,6 +84,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var quiet := runner.mode in [RunnerMotor.Mode.CROUCH, RunnerMotor.Mode.LOW_CLEARANCE]
 	_clock = 0.10
+	if runner.submerged > 0.0:
+		# WaterWake has the sound of wet steps.
+		return
 	var surface := _surface()
 	var volume := -16.0 if quiet else lerpf(-11.0, -4.5, clampf(speed / 10.0, 0.0, 1.0))
 	_play(_steps, surface, volume, 0.93 if quiet else 1.03)
@@ -103,6 +106,8 @@ func _on_hop(chain: int) -> void:
 	_dust(0.30)
 
 func _on_land(impact: float) -> void:
+	if runner.submerged > 0.3:
+		return
 	_play(_action, "land", lerpf(-11.0, -4.0, clampf(impact / 11.0, 0.0, 1.0)), 1.0)
 	_dust(clampf(impact * 0.10, 0.36, 1.0))
 	ArcaneMoves.landing(runner.global_position, impact)
@@ -137,6 +142,8 @@ func _play(player: AudioStreamPlayer3D, sound: String, volume: float, pitch: flo
 	player.play()
 
 func _dust(strength: float) -> void:
+	if runner.submerged > 0.0:
+		return
 	_puff.scale_amount_min = 0.16 * strength
 	_puff.scale_amount_max = 0.59 * strength
 	_puff.restart()

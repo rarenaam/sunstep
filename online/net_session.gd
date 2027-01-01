@@ -42,7 +42,7 @@ var tunnel := HostTunnel.new()
 ## Games with the same one of these can play together, also when the rest of
 ## them differs. Raise it to the new version as soon as anything that friends
 ## send each other, or the lands they share, changes.
-const COMMON_VERSION := "1.8.0"
+const COMMON_VERSION := "1.9.0"
 var version := COMMON_VERSION
 
 var _api := SceneMultiplayer.new()

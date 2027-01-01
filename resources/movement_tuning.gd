@@ -89,6 +89,19 @@ extends Resource
 @export var levitation_seconds := 1.5
 @export var levitation_fall := 0.65
 
+@export_group("Water")
+## How deep the feet hang when the runner floats at the surface.
+@export var float_depth := 1.42
+## Part of the speed that is left when the water comes up to the chest.
+@export_range(0.1, 1.0) var wade_keep := 0.46
+@export var swim_speed := 3.5
+@export var swim_sprint := 5.3
+@export var swim_response := 4.2
+@export var dive_speed := 2.9
+## Somebody who does nothing below the surface slowly comes up.
+@export var buoyancy := 0.55
+@export var leap_speed := 6.3
+
 @export_group("Free flight")
 ## Only for the developer tools.
 @export var fly_speed := 14.0

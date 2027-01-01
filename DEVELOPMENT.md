@@ -223,3 +223,15 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 3. Rocks get two hulls each from their own mesh (`ValleyVegetation._harden_rocks`). Pebbles below 0.28 meters stay soft. No rock lies on a trail or where villagers walk.
 4. A few signs and one fence moved beside the path they stood on.
 5. Added `tools/update_181_test.gd`. 1.8.1 plays with 1.8.0.
+
+## 1.9
+
+1. Water, the first step of the new main island. The brook, the tarn and the school stream are grids now (`Brook._sheet`) that carry their depth, flow and distance to the bank. `shaders/brook.gdshader` shows the bed, bends it, and draws waves, foam, rings and the sky; `brook_plain.gdshader` is the lighter one for Low. The shared half is in `water.gdshaderinc` and `water_fragment.gdshaderinc`.
+2. `WaterMap` knows the level of all water (`level`, `depth`, `column`). Anything that has to know whether it is wet asks there. Home, The Center and The Drift have none.
+3. The brook is about 2.6 meters deep in the middle and the plunge pool over 3 (`ValleyGround._hollow_out`), the tarn is 1.75 meters deeper. Stones, rocks and posts in the water reach the bed.
+4. `RunnerMotor.Mode.SWIM`: wading slows the runner down, deep water floats them, Ctrl dives, Space rises and leaps out at the surface. The numbers are in the Water group of `movement_tuning.gd`.
+5. `WaterWake` gives runners, friends included, their splashes, rings, bubbles, drips and sounds. `WaterRings` holds the 12 newest rings for the shader and `Splash` is a small pool of drops.
+6. Under water `UnderwaterView` colors the edges of the picture and muffles the sound, and the shader global `water_eye` turns the air blue for everything that uses `air.gdshaderinc`. The camera stays on one side of the surface.
+7. Seven new sounds, made by `tools/build_water_audio.py`.
+8. Friends see each other swim, so only 1.9 plays with 1.9.
+9. Added `tools/update_19_test.gd`.

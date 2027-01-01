@@ -131,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Asks for a swing. During another one it waits for its turn.
 func swing(heavy := false) -> void:
-	if not drawn or _runner.carried or blocked.call() or _runner.form != null:
+	if not drawn or _runner.carried or blocked.call() or _runner.form != null or _runner.mode == RunnerMotor.Mode.SWIM:
 		return
 	if war != null and war.here() and war.down:
 		return
@@ -270,7 +270,7 @@ func _physics_process(delta: float) -> void:
 
 func _fall(delta: float) -> void:
 	_time = minf(_time + delta * _pace, PLUNGE_WAIT)
-	if _runner.mode in [RunnerMotor.Mode.VAULT, RunnerMotor.Mode.MANTLE, RunnerMotor.Mode.WALL_RUN]:
+	if _runner.mode in [RunnerMotor.Mode.VAULT, RunnerMotor.Mode.MANTLE, RunnerMotor.Mode.WALL_RUN, RunnerMotor.Mode.SWIM]:
 		_stop()
 		return
 	if not _runner.is_on_floor():

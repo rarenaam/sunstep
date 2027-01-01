@@ -80,6 +80,8 @@ var _dip := 0.0
 var _bank := 0.0
 var _dash_motion := 0.0
 var _dash_side := 0.0
+## How far the camera is lifted to stay on the same side of the water.
+var _keel := 0.0
 var _query := PhysicsShapeQueryParameters3D.new()
 
 func attach(runner: SunskipRunner) -> void:
@@ -192,6 +194,10 @@ func _step(delta: float, snap: bool) -> void:
 			wanted_height = crouch_height
 		RunnerStance.Kind.SLIDE:
 			wanted_height = slide_height
+	if target.mode == RunnerMotor.Mode.SWIM:
+		wanted_height = lerpf(target.submerged + 0.42, 0.80, target.traversal_fraction())
+	elif target.submerged > 0.6:
+		wanted_height = maxf(wanted_height, target.submerged + 0.42)
 	anchor_height = lerpf(anchor_height, wanted_height, 1.0 - exp(-height_response * delta))
 	var focus := target.global_position if snap else target.get_global_transform_interpolated().origin
 	if snap or _follow.distance_squared_to(focus) > 20.25:
@@ -218,6 +224,8 @@ func _step(delta: float, snap: bool) -> void:
 	var dash_offset := _dash_motion if motion_effects else 0.0
 	var arm := orientation * Vector3(shoulder + shake - _dash_side * dash_offset * 0.18, 0.0,
 		distance + dash_offset * 0.36 + soar_distance * _soar)
+	_keel = lerpf(_keel, _past_the_surface(pivot, arm), 1.0 if snap else 1.0 - exp(-13.0 * delta))
+	arm.y += _keel
 	unobstructed_length = arm.length()
 	_query.transform = Transform3D(Basis.IDENTITY, pivot)
 	_query.motion = arm
@@ -231,7 +239,10 @@ func _step(delta: float, snap: bool) -> void:
 		arm_length = allowed
 	else:
 		arm_length = lerpf(arm_length, allowed, 1.0 - exp(-release_response * delta))
-	view.global_transform = Transform3D(orientation, pivot + arm.normalized() * arm_length)
+	var eye := pivot + arm.normalized() * arm_length
+	# A shorter arm may end on the wrong side after all.
+	eye.y += _past_the_surface(pivot, eye - pivot)
+	view.global_transform = Transform3D(orientation, eye)
 	target.visual.visible = arm_length > 0.78
 	var fast := motion_effects and (target.sprinting or target.mode == RunnerMotor.Mode.WALL_RUN)
 	var wanted_fov := (sprint_fov if fast else neutral_fov) + dash_fov_boost * dash_offset
@@ -245,6 +256,16 @@ func _step(delta: float, snap: bool) -> void:
 		view.global_transform = view.global_transform.interpolate_with(_shot, share)
 		view.fov = lerpf(neutral_fov, _shot_fov, share)
 		target.visual.visible = view.global_position.distance_to(target.global_position + Vector3.UP) > 0.9
+
+## Whoever has their head above the water sees it from above, and a diver from
+## below. Returns how much higher the camera has to hang for that.
+func _past_the_surface(pivot: Vector3, arm: Vector3) -> float:
+	var eye := pivot + arm
+	var top := WaterMap.level(Vector2(eye.x, eye.z))
+	if top <= WaterMap.NONE:
+		return 0.0
+	var sunk := smoothstep(0.10, 0.60, top - pivot.y) if target.submerged > 0.0 or target.mode == RunnerMotor.Mode.SWIM else 0.0
+	return maxf(0.0, top + 0.2 - eye.y) if sunk < 0.5 else minf(0.0, top - 0.2 - eye.y)
 
 func _on_land(impact: float) -> void:
 	_dip = clampf(impact / 9.0, 0.25, 1.0) * landing_dip

@@ -20,11 +20,11 @@ const ROOMY_FPS := 110.0
 const ROOMY_FOR := 12.0
 const LEVELS := [
 	{"scale": 0.80, "smooth_edges": Viewport.MSAA_DISABLED, "corners": false, "glow": true, "shadow": 42.0, "splits": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
-		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, "shadow_map": 2048, "grass": 0.45, "shafts": 0, "mirror": 0.0, "drops": 0.4, "mist": false, "sprigs": Vector2(14.0, 24.0), "lamps": false},
+		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, "shadow_map": 2048, "grass": 0.45, "shafts": 0, "mirror": 0.0, "drops": 0.4, "mist": false, "sprigs": Vector2(14.0, 24.0), "lamps": false, "clear_water": false, "water_mirror": 0},
 	{"scale": 1.0, "smooth_edges": Viewport.MSAA_2X, "corners": false, "glow": true, "shadow": 58.0, "splits": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
-		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "shadow_map": 4096, "grass": 0.72, "shafts": 12, "mirror": 0.4, "drops": 0.7, "mist": true, "sprigs": Vector2(24.0, 38.0), "lamps": true},
+		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "shadow_map": 4096, "grass": 0.72, "shafts": 12, "mirror": 0.4, "drops": 0.7, "mist": true, "sprigs": Vector2(24.0, 38.0), "lamps": true, "clear_water": true, "water_mirror": 0},
 	{"scale": 1.0, "smooth_edges": Viewport.MSAA_4X, "corners": true, "glow": true, "shadow": 72.0, "splits": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
-		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, "shadow_map": 4096, "grass": 1.0, "shafts": 24, "mirror": 0.6, "drops": 1.0, "mist": true, "sprigs": Vector2(34.0, 52.0), "lamps": true}
+		"shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, "shadow_map": 4096, "grass": 1.0, "shafts": 24, "mirror": 0.6, "drops": 1.0, "mist": true, "sprigs": Vector2(34.0, 52.0), "lamps": true, "clear_water": true, "water_mirror": 10}
 ]
 
 var level := HIGH
@@ -74,6 +74,7 @@ func _show(next: int) -> void:
 	_valley.clouds.show_mist(traits.mist)
 	_valley.beyond.set_detail(traits.mirror, traits.drops)
 	_valley.center.set_detail(level)
+	_valley.brook.set_detail(traits.clear_water, traits.water_mirror)
 	get_tree().call_group(Lamplight.GROUP, &"shine", traits.lamps)
 	shown.emit(level)
 

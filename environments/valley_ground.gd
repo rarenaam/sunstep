@@ -146,15 +146,15 @@ static func river_edge(x: float, z: float) -> float:
 		return BeyondLayout.pool_edge(BeyondLayout.local(Vector2(x, z)))
 	var edge := 99.0
 	if x > -12.0 and x < 62.0:
-		edge = _brook_edge(x, z)
+		edge = brook_edge(x, z)
 	for stream: Dictionary in STREAMS:
-		edge = minf(edge, _stream_edge(stream, x, z))
+		edge = minf(edge, stream_edge(stream, x, z))
 	return edge
 
-static func _brook_edge(x: float, z: float) -> float:
+static func brook_edge(x: float, z: float) -> float:
 	return absf(x - river_center(z)) - river_width(z) + maxf(0.0, BROOK_HEAD - z) * 2.0
 
-static func _stream_edge(stream: Dictionary, x: float, z: float) -> float:
+static func stream_edge(stream: Dictionary, x: float, z: float) -> float:
 	var points: Array = stream.points
 	if absf(x - points[0].x) > 30.0 or absf(z - points[0].z) > 55.0:
 		return 99.0
@@ -186,7 +186,7 @@ static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	var base := waves
 	match isle.id:
 		"willow":
-			base = _willow(point, waves)
+			base = _willow(point, waves, isle.margin(point))
 		"forest", "ridge":
 			base += _hill(point, Vector2(-41, -48), 19.0, 7.4) + isle.lift
 		"dawn":
@@ -206,7 +206,12 @@ static func height_on(isle: SkyIsle, x: float, z: float) -> float:
 	# The turf rolls over the edge.
 	return base - (1.0 - smoothstep(0.0, 1.5, isle.margin(point))) * 0.34
 
-static func _willow(point: Vector2, waves: float) -> float:
+## How much deeper the middle of the brook is than its shallows, and the pool
+## below the waterfall once more: deep enough to dive.
+static func _hollow_out(edge: float) -> float:
+	return 1.45 * smoothstep(-1.9, -4.9, edge) + 0.95 * smoothstep(-5.2, -7.3, edge)
+
+static func _willow(point: Vector2, waves: float, margin: float) -> float:
 	var x := point.x
 	var z := point.y
 	var base := waves + _hill(point, Vector2(53, 32), 16.0, 4.8) + _hill(point, Vector2(50, -26), 13.0, 5.2)
@@ -216,14 +221,16 @@ static func _willow(point: Vector2, waves: float) -> float:
 	var abutment := 1.0 - smoothstep(1.3, 3.5, absf(absf(x - river_center(BRIDGE_Z)) - 9.0))
 	base = lerpf(base, 0.30, bridge_sides * abutment * 0.95)
 	var meadow := base
-	base = lerpf(-2.16 + 0.16 * sin(z * 0.33), base, smoothstep(-4.25, 4.0, _brook_edge(x, z)))
+	var brook := brook_edge(x, z)
+	base = lerpf(-2.16 + 0.16 * sin(z * 0.33), base, smoothstep(-4.25, 4.0, brook)) - _hollow_out(brook) * smoothstep(1.5, 9.0, margin)
 
 	var share := highland_share(point)
 	if share.x <= 0.0:
 		return base
 	var high := share.y + lerpf(meadow, waves * 0.28, smoothstep(0.0, 4.0, share.y))
 	for stream: Dictionary in STREAMS.slice(0, 2):
-		high = lerpf(TARN_LEVEL - 0.75, high, smoothstep(-1.5, 1.0, _stream_edge(stream, x, z)))
+		high = lerpf(TARN_LEVEL - 0.75, high, smoothstep(-1.5, 1.0, stream_edge(stream, x, z)))
+	high -= 1.75 * smoothstep(-1.1, -3.3, stream_edge(STREAMS[0], x, z))
 	return lerpf(base, high, share.x)
 
 ## The northern highland: a grassy ramp in the west that ends in a cliff over the
@@ -246,7 +253,7 @@ static func _dawn(point: Vector2, waves: float) -> float:
 	var base := waves * 0.75 + _hill(local, Vector2(7.5, -34.0), 8.5, 4.7) + _hill(local, Vector2(-29.0, -9.0), 6.0, 2.9)
 	base = lerpf(base, 0.24, course_weight(local.x, local.y))
 	base += DAWN_ORIGIN.y
-	return lerpf(DAWN_LEVEL - 0.75, base, smoothstep(-1.5, 1.6, _stream_edge(STREAMS[2], point.x, point.y)))
+	return lerpf(DAWN_LEVEL - 0.75, base, smoothstep(-1.5, 1.6, stream_edge(STREAMS[2], point.x, point.y)))
 
 ## The level training field, in Trail School coordinates.
 static func course_weight(x: float, z: float) -> float:

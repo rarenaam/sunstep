@@ -28,6 +28,7 @@ var slot := 0:
 var visual := RunnerAnimator.new()
 var mark: AstralMark
 var astral: AstralBody
+var wake: WaterWake
 var blade: HeldBlade
 var badge := Label3D.new()
 var delay := 120.0
@@ -59,6 +60,7 @@ func _ready() -> void:
 	add_child(badge)
 	mark = AstralMark.wear(visual)
 	astral = AstralBody.wear(visual)
+	wake = WaterWake.wear(self)
 	blade = HeldBlade.wear(visual)
 	RunnerColors.dress(visual, slot)
 	hide()
@@ -176,6 +178,8 @@ func _show_moment(state: RunnerState, heading: float, speed: float, delta: float
 	visual.rotation.y = heading
 	visual.animate(clip, speed, pull, turn, delta, state.fraction, state.wall_side)
 	visible = not elsewhere
+	if visible:
+		wake.feel(global_position, state.velocity, clip == RunnerAnimator.Clip.SWIM, visual.strokes, delta)
 	_write_label()
 
 ## The wind of a move, and of somebody who goes or comes through a rift.

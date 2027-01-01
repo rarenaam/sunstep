@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Sunskip"
-config/version="1.8.1"
+config/version="1.9.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/sunskip.svg"
@@ -230,6 +230,10 @@ rain_beat={
 sprig_range={
 "type": "vec2",
 "value": Vector2(34, 52)
+}
+water_eye={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 walker={
 "type": "vec3",

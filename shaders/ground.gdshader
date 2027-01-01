@@ -9,6 +9,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2DArray land_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray land_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D water_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 cliff_tint : source_color = vec3(0.80, 0.76, 0.80);
 
 const float FLAGSTONE = 0.0;
@@ -72,6 +73,7 @@ void fragment() {
 		}
 		if (shore > 0.005) {
 			land = cover_layer(land, from_above(SAND, 2.7), shore, 0.18);
+			land.slope *= 1.0 - 0.6 * smoothstep(-0.3, -1.6, UV.y);
 			wet = smoothstep(0.75, -0.15, UV.y + (small - 0.5) * 0.3) * 0.9;
 		}
 		// Rain stays in the low spots of a path.
@@ -120,7 +122,8 @@ void fragment() {
 	vec3 color = land.color;
 	float rough = land.rough;
 	color *= 1.0 - wet * 0.46;
-	rough = mix(rough, 0.20, wet * 0.86);
+	// Nothing shines below the surface.
+	rough = mix(rough, 0.20, wet * 0.86 * smoothstep(-1.0, -0.2, UV.y));
 	if (puddle > 0.001) {
 		color = mix(color, color * 0.42 + vec3(0.004, 0.006, 0.009), puddle);
 		rough = mix(rough, 0.045, puddle);
@@ -134,10 +137,17 @@ void fragment() {
 		// Cracks run through drained ground. Two noises keep them apart.
 		vec2 bent = at * 0.62 + vec2(soft_grain(at * 0.9 + 7.0), soft_grain(at * 0.9 - 3.0)) * 1.5 + place.y * 0.35;
 		float seam = abs(soft_grain(bent) - 0.5);
-		float crack = (1.0 - smoothstep(0.004, 0.035, seam)) * smoothstep(0.42, 0.62, soft_grain(at * 0.21 + 11.0));
+		float crack = (1.0 - smoothstep(0.004, 0.035, seam)) * smoothstep(0.42, 0.62, soft_grain(at * 0.20 + 11.0));
 		float beat = 0.72 + 0.28 * sin(TIME * 1.7 + at.x * 0.31 + at.y * 0.23);
 		color = mix(color, essence_ash(color) * (1.0 - crack * 0.5), lost);
 		EMISSION = NULL_LIGHT * crack * lost * lost * beat * 0.85 + ESSENCE_LIGHT * essence_front(at, ragged) * 0.42 * COLOR.a;
+	}
+	if (UV.y < 0.0 && !bare) {
+		// Light that the waves gather on the bed.
+		float one = texture(water_relief, at * 0.20 + vec2(TIME * 0.021, -TIME * 0.013)).a;
+		float two = texture(water_relief, at * 0.16 - vec2(TIME * 0.016, TIME * 0.019) + 0.4).a;
+		float web = min(one, two) * 1.5 + one * two;
+		color *= 1.0 + (web * 0.80 - 0.11) * smoothstep(-0.7, -2.4, UV.y);
 	}
 	color *= air_footing(place);
 	ALBEDO = color;

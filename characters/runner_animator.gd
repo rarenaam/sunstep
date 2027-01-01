@@ -2,7 +2,7 @@ class_name RunnerAnimator
 extends Node3D
 
 enum Clip { IDLE, WALK, RUN, SPRINT, JUMP, FALL, LAND, CROUCH, CROUCH_WALK, SLIDE,
-	VAULT, MANTLE, WALL_RUN, WALL_JUMP, DOUBLE_JUMP, DASH, LAND_HARD, SOAR }
+	VAULT, MANTLE, WALL_RUN, WALL_JUMP, DOUBLE_JUMP, DASH, LAND_HARD, SOAR, SWIM }
 
 const BONES := [
 	"Pelvis", "Spine", "Chest", "Head",
@@ -66,6 +66,10 @@ var _strike_stop := INF
 var _swing: Array[Quaternion] = []
 var _shares := PackedFloat32Array()
 var _tending := 0.0
+## Strokes through the water so far, and how much the body lies down in it.
+var strokes := 0
+var _stroke := 0.0
+var _prone := 0.0
 
 func _ready() -> void:
 	if outfit == null:
@@ -137,7 +141,7 @@ func cutting() -> bool:
 ## running below a swing; somebody who stands still puts all of it in.
 func _weapon_pose(speed: float, delta: float) -> void:
 	_shares.fill(0.0)
-	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN, Clip.SOAR, Clip.SLIDE]
+	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN, Clip.SOAR, Clip.SLIDE, Clip.SWIM]
 	_wielding = move_toward(_wielding, 0.0 if climbing or offering > 0.0 else wielding, delta * 5.0)
 	if _strike != null:
 		_strike_time = minf(_strike_time + delta * _strike_pace, _strike_stop)
@@ -189,7 +193,7 @@ func hand_place() -> Vector3:
 ## Whatever the legs do, the hand that throws goes its own way.
 func _magic_arm(delta: float) -> float:
 	_cast_left = maxf(0.0, _cast_left - delta)
-	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN]
+	var climbing := active_clip in [Clip.VAULT, Clip.MANTLE, Clip.WALL_RUN, Clip.SWIM]
 	_armed = move_toward(_armed, 0.0 if climbing else armed, delta * 5.0)
 	_twist = lerpf(_twist, twist if _cast_left > 0.0 or _strike != null else 0.0, 1.0 - exp(-16.0 * delta))
 	_angles[1].y += _twist * 0.45
@@ -265,6 +269,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 			_dash(fraction)
 		Clip.SOAR:
 			_soar(fraction, wall_side)
+		Clip.SWIM:
+			_swim(speed, fraction, wall_side, delta)
 
 	var push := _magic_arm(delta)
 	if stoop > 0.0:
@@ -302,6 +308,8 @@ func animate(clip: Clip, speed: float, acceleration: float, turn: float, delta: 
 	var response := pose_response
 	if active_clip in GAITS:
 		response = lerpf(pose_response, 60.0, smoothstep(0.05, 0.28, _pose_age))
+	elif active_clip == Clip.SWIM:
+		response = lerpf(9.0, 24.0, smoothstep(0.05, 0.5, _pose_age))
 	var blend := 1.0 - exp(-response * delta)
 	if active_clip in [Clip.SLIDE, Clip.LAND, Clip.LAND_HARD, Clip.JUMP, Clip.VAULT,
 			Clip.MANTLE, Clip.WALL_JUMP, Clip.DOUBLE_JUMP, Clip.DASH]:
@@ -485,6 +493,52 @@ func _soar(prone: float, climb: float) -> void:
 		_angles[leg] = Vector3(lerpf(0.30 if side == 0 else 0.02, 0.05 - 0.16 * side, prone) + flutter, 0.0, out * 0.05)
 		_angles[leg + 1].x = lerpf(-0.72 if side == 0 else -0.24, -0.10 - 0.30 * side, prone) - absf(flutter)
 		_angles[leg + 2].x = -0.55
+
+## Treads water, crawls along the surface, or glides below it with long strokes.
+## `deep` is 0 at the surface and 1 for a diver, `climb` how steeply they go up.
+func _swim(speed: float, deep: float, climb: float, delta: float) -> void:
+	_prone = lerpf(_prone, maxf(smoothstep(0.5, 2.0, speed), deep * 0.55), 1.0 - exp(-5.0 * delta))
+	var last := int(_stroke * 2.0)
+	_stroke = fposmod(_stroke + delta * lerpf(0.55, 0.30 + speed * 0.14, _prone), 1.0)
+	if int(_stroke * 2.0) != last and speed > 0.9:
+		strokes += 1
+	var turn := _stroke * TAU
+	var upright := 1.0 - _prone
+	var bob := sin(_time * 1.9)
+	# The hips hang low in somebody who floats and lie at the surface in a crawl.
+	_root_offset.y = lerpf(lerpf(0.02 * bob, 0.44 + 0.015 * bob, _prone), lerpf(-0.14, -0.43, _prone), deep)
+	var lie := 1.42 - climb * lerpf(0.25, 1.15, deep)
+	var roll := sin(turn) * 0.30 * _prone * (1.0 - deep)
+	_angles[0] = Vector3(-lie * _prone - 0.06 * upright, roll, _bank * 1.2 * _prone)
+	_angles[1] = Vector3(0.12 * _prone - 0.10 * upright, roll * 0.5, 0.0)
+	_angles[2].x = 0.14 * _prone
+	_angles[3] = Vector3(lerpf(0.10, 0.74 - 0.30 * deep, _prone), -roll * 1.3, 0.0)
+	for side in 2:
+		var out := -1.0 if side == 0 else 1.0
+		var arm := 4 + side * 3
+		var half := turn + side * PI
+		# One arm after the other goes forward over the water and back below it.
+		var over := smoothstep(0.35, 1.0, -sin(half))
+		var crawl := Vector3(PI - half, 0.0, out * (0.10 + 0.25 * over))
+		var crawl_bend := 0.18 + 0.95 * over + 0.45 * maxf(0.0, sin(half))
+		# Both arms reach out, sweep to the sides and come back along the chest.
+		var sweep := smoothstep(0.0, 0.42, _stroke) * (1.0 - smoothstep(0.58, 0.92, _stroke))
+		var fold := smoothstep(0.42, 0.62, _stroke) * (1.0 - smoothstep(0.74, 0.96, _stroke))
+		var glide := Vector3(lerpf(2.85, 1.25, sweep), 0.0, out * (0.10 + 1.05 * sweep * (1.0 - fold)))
+		var glide_bend := 0.12 + 1.75 * fold
+		var tread := Vector3(0.55 + 0.16 * sin(_time * 3.1 + side * 1.4), 0.0, out * (0.78 + 0.24 * sin(_time * 3.1 + side * PI)))
+		var pull := _turned(crawl).slerp(_turned(glide), deep)
+		_angles[arm] = _turned(tread).slerp(pull, _prone).get_euler()
+		_angles[arm + 1].x = lerpf(0.55 + 0.2 * sin(_time * 3.1), lerpf(crawl_bend, glide_bend, deep), _prone)
+		var leg := 10 + side * 3
+		var kick := sin(turn * 3.0 + side * PI)
+		var pedal := _time * 3.4 + side * PI
+		_angles[leg] = Vector3(lerpf(0.42 + 0.34 * sin(pedal), 0.02 + 0.24 * kick, _prone), 0.0, out * lerpf(0.13, 0.04, _prone))
+		_angles[leg + 1].x = lerpf(-0.72 - 0.34 * cos(pedal), -0.16 - 0.18 * maxf(0.0, -kick), _prone)
+		_angles[leg + 2].x = lerpf(-0.25, -0.75, _prone)
+
+static func _turned(angles: Vector3) -> Quaternion:
+	return Quaternion.from_euler(angles)
 
 func _leg(side: int, forward: float, ankle_height: float, toe: float) -> void:
 	var hip := 10 + side * 3
