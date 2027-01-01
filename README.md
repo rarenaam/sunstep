@@ -2,16 +2,14 @@
 
 ## Download
 
-- 🎮 **[Play the game (Windows)](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Windows.zip)**: unpack the zip and start `Sunskip.exe`.
-- 🛠️ **[Godot project](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Godot-project.zip)**: unpack the zip and open `project.godot` in Godot 4.7.
-
-These downloads are still version 1.4. The downloads of 1.8 will follow soon.
+- 🎮 **[Play the game (Windows)](https://github.com/rarenaam/sunstep/releases/download/v1.8/Sunskip-Windows-1.8.zip)**: unpack the zip and start `Sunskip.exe`.
+- 🛠️ **[Godot project](https://github.com/rarenaam/sunstep/releases/download/v1.8/Sunskip-Godot-project-1.8.zip)**: unpack the zip and open `project.godot` in Godot 4.7.
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play the story, or fight wave after wave for the crystal at The Center. Alone or together with friends.
 
 ## Play
 
-**[Download Sunskip for Windows](https://github.com/rarenaam/sunstep/raw/main/download/Sunskip-Windows.zip)**, unpack the zip and start `Sunskip.exe`. It needs 64-bit Windows and nothing else.
+**[Download Sunskip for Windows](https://github.com/rarenaam/sunstep/releases/download/v1.8/Sunskip-Windows-1.8.zip)**, unpack the zip and start `Sunskip.exe`. It needs 64-bit Windows and nothing else.
 
 Windows may say that it does not know the program, because the game is not signed. Choose **More info** and then **Run anyway**.
 
