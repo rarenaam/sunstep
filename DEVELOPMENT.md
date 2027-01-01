@@ -235,3 +235,10 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 7. Seven new sounds, made by `tools/build_water_audio.py`.
 8. Friends see each other swim, so only 1.9 plays with 1.9.
 9. Added `tools/update_19_test.gd`.
+
+## 1.9.1
+
+1. Trees in one piece. `tools/bake_trees.gd` lays one skin over the stem, the branches and the roots and writes `assets/trees/trunk.res` and `trunk_light.res`, the version for shadows and for the distance. Change the shape there and run it again. The tubes of `PlantForge._limb` are still used in The Beyond.
+2. `shaders/bark.gdshader` is the finish of a trunk: calmer bark without black streaks, grain that runs over from one limb into the next, moss at the foot and some light below the crown.
+3. `leaves.gdshader`: near the lens sprigs shrink and round shapes open up between their leaves, instead of fading in a pattern of dots. The underside of a crown is no longer black.
+4. Nothing moved and no hitbox changed, so 1.9.1 plays with 1.9.0. Added `tools/update_191_test.gd`.

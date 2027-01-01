@@ -5,6 +5,9 @@ extends RefCounted
 ## sprigs on top that are only drawn close by.
 
 const LEAVES := preload("res://shaders/leaves.gdshader")
+const SKIN := preload("res://shaders/bark.gdshader")
+const TRUNK: ArrayMesh = preload("res://assets/trees/trunk.res")
+const TRUNK_LIGHT: ArrayMesh = preload("res://assets/trees/trunk_light.res")
 const CROWNS := {
 	"oak": [Color("#48693c"), Color("#7c9545")],
 	"willow": [Color("#416c54"), Color("#75985a")],
@@ -24,6 +27,7 @@ var bark := BARK
 var boulder := BOULDER
 var _random := RandomNumberGenerator.new()
 var _leaves := {}
+var _skin: ShaderMaterial
 
 func _init(seed_value: int) -> void:
 	_random.seed = seed_value
@@ -36,24 +40,17 @@ func leaves(amplitude: float) -> ShaderMaterial:
 		_leaves[amplitude] = finish
 	return _leaves[amplitude]
 
-## A trunk with its branches, or with `caster` a light one like the crowns.
+## The trunk with its branches and roots, or with `caster` a light one like the
+## crowns. It is baked: see tools/bake_trees.gd.
 func trunk(caster := false) -> ArrayMesh:
-	var surface := _surface(Surfaces.crafted())
-	var fork := Vector3(0.12, 2.20, -0.08)
-	if caster:
-		_limb(surface, [Vector3(0.0, -0.12, 0.0), Vector3(0.03, 1.28, 0.0), fork, Vector3(-0.17, 4.25, 0.03)], [0.36, 0.235, 0.19, 0.07], 6, 1)
-		for tip: Vector3 in [Vector3(-1.27, 3.56, 0.40), Vector3(1.45, 3.72, -0.15), Vector3(0.38, 3.52, -1.32)]:
-			_limb(surface, [Vector3(0.08, 1.9, 0.0), tip], [0.16, 0.05], 4, 1)
-		return surface.commit()
-	_limb(surface, [Vector3(0.0, -0.12, 0.0), Vector3(0.02, 0.45, 0.0), Vector3(0.03, 1.28, 0.0), fork], [0.37, 0.29, 0.235, 0.19], 14)
-	_limb(surface, [fork - Vector3.UP * 0.20, Vector3(0.0, 3.2, 0.0), Vector3(-0.17, 4.25, 0.03)], [0.19, 0.14, 0.07], 10)
-	_limb(surface, [Vector3(0.08, 1.73, 0.03), Vector3(-0.52, 2.45, 0.18), Vector3(-1.27, 3.56, 0.40)], [0.16, 0.115, 0.055], 9)
-	_limb(surface, [fork, Vector3(0.70, 2.85, -0.12), Vector3(1.45, 3.72, -0.15)], [0.158, 0.11, 0.05], 9)
-	_limb(surface, [fork, Vector3(0.26, 2.82, -0.62), Vector3(0.38, 3.52, -1.32)], [0.145, 0.10, 0.045], 9)
-	for i in 5:
-		var out := Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / 5.0)
-		_limb(surface, [Vector3.UP * 0.52, out * 0.30 + Vector3.UP * 0.16, out * 0.86 - Vector3.UP * 0.10], [0.15, 0.135, 0.045], 8)
-	return surface.commit()
+	if _skin == null:
+		_skin = Surfaces.finish(SKIN)
+		# The plants after this one grow from the same numbers as ever.
+		for i in 10:
+			_random.randf()
+	var mesh := TRUNK_LIGHT if caster else TRUNK
+	mesh.surface_set_material(0, _skin)
+	return mesh
 
 ## The crown of a tree, or with `caster` a light version of it for shadows and
 ## for the distance.

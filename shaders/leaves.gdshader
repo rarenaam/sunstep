@@ -22,10 +22,13 @@ const float CANOPY = 9.0;
 varying vec3 tint;
 varying vec3 place;
 varying flat float sprig;
+// 1 on the underside of a crown.
+varying float below;
 
 void vertex() {
 	tint = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 	sprig = UV2.x;
+	below = smoothstep(0.25, -0.55, normalize(NORMAL).y);
 	vec3 seat = VERTEX - MODEL_MATRIX[3].xyz;
 	float phase = dot(MODEL_MATRIX[3].xz, vec2(0.39, 0.27));
 	float sway = sin(TIME * wind_rate + phase + seat.y * 0.57) + 0.4 * sin(TIME * wind_rate * 2.7 + phase * 1.7 + seat.x);
@@ -39,6 +42,7 @@ void vertex() {
 		way /= max(away, 0.001);
 		float size = sprig * length(MODEL_MATRIX[0].xyz);
 		size *= 1.0 - smoothstep(sprig_range.x, sprig_range.y, away);
+		size *= smoothstep(0.9, 2.6, away);
 		size *= smoothstep(-0.55, -0.15, dot(normalize(NORMAL), way));
 		float turn = fract(sin(dot(seat.xz + seat.y, vec2(12.9898, 78.233))) * 437.585) * TAU + 0.16 * sway;
 		vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), way) + vec3(0.0001));
@@ -51,12 +55,9 @@ void vertex() {
 }
 
 void fragment() {
-	// Leaves right in front of the lens would fill the whole picture. They thin
-	// out in a fine pattern.
-	float close = length(VERTEX);
-	if (close < 3.2 && smoothstep(0.7, 3.2, close) < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
-		discard;
-	}
+	// Leaves right in front of the lens would fill the whole picture. Sprigs
+	// shrink (see above), and the round shapes open up between their leaves.
+	float close = smoothstep(0.8, 3.4, length(VERTEX));
 	vec3 color;
 	float hollow = 1.0;
 	if (sprig > 0.0) {
@@ -71,6 +72,9 @@ void fragment() {
 	} else {
 		vec2 uv = UV * 0.55;
 		Layer face = read_layer(craft_color, craft_relief, uv, CANOPY, dFdx(uv), dFdy(uv));
+		if (face.height * 0.86 + 0.07 < 1.0 - close) {
+			discard;
+		}
 		color = tint * face.color * 2.0;
 		hollow = smoothstep(0.08, 0.60, face.height);
 		NORMAL = bump(FRONT_FACING ? NORMAL : -NORMAL, VERTEX, uv, face.slope * 0.9);
@@ -83,6 +87,9 @@ void fragment() {
 	ALBEDO = color;
 	// Leaves light each other, so the shade below them stays green.
 	EMISSION += color * vec3(0.86, 0.92, 0.70) * dot(shade_tint, vec3(0.62)) * (0.55 + 0.45 * hollow);
+	// A crown glows on its underside: light falls through the leaves above and
+	// comes back up from the grass.
+	EMISSION += color * (through * sun_tint * 0.32 + shade_tint * 1.45) * below * mix(0.35, 1.0, hollow);
 	// Low sun shines through the leaves.
 	BACKLIGHT = color * through * 0.9;
 	ROUGHNESS = 0.78;
