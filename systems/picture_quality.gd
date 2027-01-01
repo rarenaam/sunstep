@@ -72,6 +72,7 @@ func _show(next: int) -> void:
 	_valley.meadow.set_reach(traits.grass)
 	_valley.shafts.set_steps(traits.shafts)
 	_valley.clouds.show_mist(traits.mist)
+	_valley.clouds.set_detail(level)
 	_valley.beyond.set_detail(traits.mirror, traits.drops)
 	_valley.center.set_detail(level)
 	_valley.brook.set_detail(traits.clear_water, traits.water_mirror)

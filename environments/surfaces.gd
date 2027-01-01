@@ -27,6 +27,9 @@ const TEXTURES := {
 	"land_relief": preload("res://assets/textures/land_relief.jpg"),
 	"runes": preload("res://assets/textures/runes.png"),
 	"leaf_sheet": preload("res://assets/textures/leaves.webp"),
+	"cloud_deck": preload("res://assets/textures/cloud_deck.png"),
+	"cloud_heaps": preload("res://assets/textures/cloud_heaps.png"),
+	"cloud_range": preload("res://assets/textures/cloud_range.png"),
 	"sky_forms": preload("res://assets/textures/sky_forms.webp"),
 	"water_relief": preload("res://assets/textures/water_relief.png")
 }

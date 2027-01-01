@@ -1,9 +1,12 @@
 shader_type sky;
 #include "res://shaders/air.gdshaderinc"
-// One sky for every mood: a gradient, a warm band where the sun is, and two
-// decks of clouds that catch its light.
+// One sky for every mood: a gradient, a warm band where the sun is, a deck of
+// clouds overhead and ranges of cloud behind each other along the horizon. The
+// shapes come from tools/build_clouds.py.
 
 uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloud_deck : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cloud_range : filter_linear_mipmap, repeat_enable;
 uniform vec3 cloud_lit : source_color = vec3(1.0, 0.7, 0.6);
 uniform vec3 cloud_shade : source_color = vec3(0.42, 0.37, 0.52);
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
@@ -14,12 +17,31 @@ uniform float stars : hint_range(0.0, 1.0) = 0.0;
 uniform float moon : hint_range(0.0, 1.0) = 0.0;
 // Some skies have a light of their own instead.
 uniform float disc_share = 1.0;
+// How solid the ranges along the horizon are.
+uniform float ranges : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 null_vein : source_color = vec3(0.70, 0.36, 0.98);
 
-float mass_at(vec2 at, float level) {
-	vec3 big = textureLod(sky_forms, at, level).rgb;
-	float small = textureLod(sky_forms, at * 2.7 + 0.31, level + 1.2).g;
-	return big.r * 0.82 + small * 0.18;
+// One range of cloud along the horizon. `times` is how often the picture goes
+// around, `foot` where it stands and `veil` how far it has sunk into the haze.
+vec3 range_before(vec3 rgb, vec3 eye, float times, float foot, float drift, float veil, float solid) {
+	float around = atan(eye.z, eye.x) / TAU;
+	float tall = TAU / times * 0.1875;
+	float v = 1.0 - (eye.y / max(length(eye.xz), 0.001) - foot) / tall;
+	if (v <= 0.0 || v >= 1.0) {
+		return rgb;
+	}
+	vec4 form = textureLod(cloud_range, vec2(around * times + drift, clamp(v, 0.01, 0.99)), max(log2(times * 0.36), 0.0));
+	vec2 lean = form.rg * 2.0 - 1.0;
+	vec2 flat_way = normalize(eye.xz);
+	vec3 sun = vec3(dot(sun_way.xz, vec2(-flat_way.y, flat_way.x)), sun_way.y, -dot(sun_way.xz, flat_way));
+	vec3 outward = normalize(vec3(lean.x * 1.2, -lean.y * 1.2, sqrt(max(1.0 - dot(lean, lean), 0.05))));
+	float side = air_side(eye.xz);
+	float light = smoothstep(-0.5, 0.8, dot(outward, sun)) * mix(0.55, 1.08, form.b);
+	vec3 cloud = mix(cloud_shade * mix(0.82, 1.02, form.b), cloud_lit, clamp(light, 0.0, 1.0)) * sky_strength;
+	cloud += glow_tint * pow(max(dot(eye, sun_way), 0.0), 6.0) * (1.0 - form.a * form.b) * 0.5;
+	// The haze lies thickest where the cloud sea meets the sky.
+	veil = max(veil, 0.94 * (1.0 - smoothstep(0.0, 0.085, eye.y)));
+	return mix(rgb, mix(cloud, air_horizon(eye.xz), clamp(veil + (v - 0.55) * 0.9, veil, 1.0)), form.a * solid);
 }
 
 float grain(vec3 p) {
@@ -59,39 +81,48 @@ void sky() {
 	// Thin wisps, high up.
 	float level = clamp(log2(1.0 / (up + 0.10)) - 1.0, 0.0, 4.0);
 	vec2 far_plane = EYEDIR.xz / (up + 0.22);
-	float wisps = textureLod(sky_forms, far_plane * vec2(0.10, 0.17) + vec2(air_time * 0.00035, 0.2), level).b;
-	wisps = smoothstep(0.50, 0.95, wisps) * smoothstep(0.05, 0.30, up) * 0.30;
+	float wisps = textureLod(sky_forms, far_plane * vec2(0.15, 0.17) + vec2(air_time * 0.00035, 0.2), level).b;
+	wisps = smoothstep(0.50, 0.95, wisps) * smoothstep(0.10, 0.45, up) * 0.16;
 	rgb = mix(rgb, mix(cloud_shade, cloud_lit, 0.35 + 0.55 * side) * sky_strength, wisps);
 
 	// The main deck. It passes overhead and runs together at the horizon.
-	vec2 plane = EYEDIR.xz / (up + 0.16) * 0.098;
-	vec2 sunward = normalize(sun_way.xz + vec2(0.0001, 0.0)) * 0.018;
+	vec2 plane = EYEDIR.xz / (up + 0.24) * 0.225;
+	float turned = 0.0;
 	if (storm > 0.0) {
 		// The deck turns around a point straight above.
 		float away = length(EYEDIR.xz) / (0.35 + up);
-		float turn = storm * (away * 0.95 - air_time * 0.030);
-		mat2 spin = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
-		plane = spin * plane;
-		sunward = spin * sunward;
+		turned = storm * (away * 0.95 - air_time * 0.030);
+		plane = mat2(vec2(cos(turned), sin(turned)), vec2(-sin(turned), cos(turned))) * plane;
 	}
 	plane += vec2(air_time * 0.0009, air_time * 0.0004) + 0.17;
-	float mass = mass_at(plane, level);
-	float ahead = mass_at(plane + sunward, level + 0.5);
-	float edge = mix(0.72, 0.28, cloud_cover);
-	float dense = smoothstep(edge, edge + 0.19, mass) * smoothstep(0.015, 0.13, up);
-	// The rim on the side of the sun burns, the belly stays in the shade.
-	float rim = clamp((mass - ahead) * 7.0, 0.0, 1.0);
-	float thin = 1.0 - smoothstep(edge + 0.02, edge + 0.20, mass);
-	float low = 1.0 - smoothstep(0.05, 0.55, up);
-	float light = clamp(rim * (0.35 + 0.65 * side) + thin * (0.25 + 0.55 * side) * (0.4 + 0.6 * low), 0.0, 1.0);
-	vec3 cloud = mix(cloud_shade * (0.80 + 0.34 * mass), cloud_lit, light) * sky_strength;
-	cloud += glow_tint * pow(toward, 7.0) * (thin * 0.6 + rim * 0.35);
-	cloud = mix(air_horizon(EYEDIR.xz), cloud, smoothstep(0.0, 0.17, up));
-	rgb = mix(rgb, cloud, dense * 0.93);
+	vec4 heap = textureLod(cloud_deck, plane, max(level - 0.9, 0.0));
+	vec4 small = textureLod(cloud_deck, plane * 3.1 + 0.31, max(level - 0.2, 0.0));
+	// Heaps gather in flocks, with open sky between them.
+	float flock = textureLod(sky_forms, plane * 0.30 + 0.13, level).r;
+	float mass = heap.a * 0.44 + small.a * 0.24 + flock * 0.40;
+	float edge = mix(0.80, 0.34, cloud_cover);
+	float dense = smoothstep(edge, edge + 0.13, mass) * smoothstep(0.05, 0.22, up);
+	float thin = 1.0 - smoothstep(edge + 0.04, edge + 0.24, mass);
+	vec2 lean = (heap.rg * 2.0 - 1.0) + (small.rg * 2.0 - 1.0) * 0.45;
+	lean = mat2(vec2(cos(turned), -sin(turned)), vec2(sin(turned), cos(turned))) * lean;
+	// Seen from below: the side towards the sun and the thin edges are lit.
+	float facing = dot(lean, normalize(sun_way.xz + vec2(0.0001, 0.0)));
+	float light = clamp(0.40 + facing * 0.85 + thin * (0.35 + 0.25 * side) + (heap.b - 0.5) * 0.30, 0.0, 1.0);
+	vec3 cloud = mix(cloud_shade * mix(0.84, 1.06, heap.b), cloud_lit, light) * sky_strength;
+	cloud += glow_tint * pow(toward, 7.0) * thin * 0.75;
+	cloud = mix(air_horizon(EYEDIR.xz), cloud, smoothstep(0.02, 0.30, up));
+	rgb = mix(rgb, cloud, dense * 0.94);
 
 	if (storm > 0.0) {
-		float seam = 1.0 - smoothstep(0.0, 0.05, abs(mass - ahead * 0.3 - 0.37));
+		float seam = 1.0 - smoothstep(0.0, 0.10, abs(heap.b - 0.30));
 		rgb += null_vein * seam * seam * smoothstep(0.10, 0.42, up) * storm * 0.30;
+	}
+
+	// Ranges behind each other, each of them closer and clearer than the last.
+	if (EYEDIR.y < 0.24 && EYEDIR.y > -0.12) {
+		rgb = range_before(rgb, EYEDIR, 9.0, -0.020, 0.37 + air_time * 0.00003, 0.66, ranges * 0.85);
+		rgb = range_before(rgb, EYEDIR, 6.0, -0.045, 0.12 + air_time * 0.00005, 0.44, ranges * 0.92);
+		rgb = range_before(rgb, EYEDIR, 4.0, -0.115, 0.71 + air_time * 0.00008, 0.24, ranges * 0.96);
 	}
 	COLOR = rgb;
 }

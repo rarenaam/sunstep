@@ -1,18 +1,25 @@
 class_name Cloudscape
 extends Node3D
-## The sea of clouds below the islands and the banks drifting around them.
+## The sea of clouds below the islands, the clouds that drift around them and
+## the mist between them. Shapes: tools/build_clouds.py.
 
 const SEA := preload("res://shaders/cloud_sea.gdshader")
-const PUFF := preload("res://shaders/cloud_puff.gdshader")
 const CARD := preload("res://shaders/cloud_card.gdshader")
 const LEVEL := ValleyBrook.CLOUD_LEVEL
 const BANK := preload("res://shaders/air_bank.gdshader")
 const CENTER := Vector3(-30.0, 0.0, 5.0)
 const RADIUS := 860.0
 const STRIDE := 60.0
+const TOWERS := 26
+const SAILS := 22
 
+## Where the clouds of their own stand, seen from CENTER, and which shape each
+## one has: the picture, mirrored or not, how solid.
+var stands: Array[Transform3D] = []
+var shapes := PackedColorArray()
 var _drifting := Node3D.new()
 var _mist: MultiMeshInstance3D
+var _ground_mist: MultiMeshInstance3D
 var _sea_finish: ShaderMaterial
 var _water: MeshInstance3D
 var _middle := Vector2.INF
@@ -25,34 +32,41 @@ func build(landings: PackedVector3Array) -> void:
 	_sea()
 	var random := RandomNumberGenerator.new()
 	random.seed = 9041
-	var low: Array[Transform3D] = []
-	for i in 74:
-		# Even spread over the disc, with larger banks towards the horizon.
-		var distance := 34.0 + pow(random.randf(), 0.75) * 430.0
-		var size := lerpf(8.0, 34.0, distance / 460.0) * random.randf_range(0.7, 1.3)
-		low.push_back(_cloud(random, distance, LEVEL - size * 0.05, size))
-	for landing in landings:
-		for i in 2:
-			var frame := Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(5.5, 3.6, 5.5)), landing)
-			low.push_back(frame.translated(Vector3(i * 5.0 - 2.5, 0.6, i * 2.0)))
-	_banks(low)
-
 	_between(random, landings)
+	_hollows(random)
+	_cards(random)
 
-	var high: Array[Transform3D] = []
-	for i in 34:
-		var distance := random.randf_range(170.0, 460.0)
-		var angle := random.randf() * TAU
-		var size := random.randf_range(0.20, 0.42) * distance
-		high.push_back(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled_local(Vector3(size, size * random.randf_range(0.30, 0.46), size)),
-			Vector3(cos(angle) * distance, random.randf_range(-0.06, 0.26) * distance, sin(angle) * distance)))
+## Clouds of their own: towers that rise from the sea, and some that sail
+## between and above the far islands. The far ones come first, so that they are
+## drawn first.
+func _cards(random: RandomNumberGenerator) -> void:
+	var clouds: Array[Vector4] = []
+	for i in TOWERS:
+		clouds.push_back(Vector4(random.randf_range(170.0, 560.0), (i + random.randf_range(-0.4, 0.4)) * TAU / TOWERS * 7.0, 0.0, random.randf_range(0.30, 0.52)))
+	for i in SAILS:
+		clouds.push_back(Vector4(random.randf_range(190.0, 500.0), (i + random.randf_range(-0.4, 0.4)) * TAU / SAILS * 5.0, random.randf_range(0.10, 0.52), random.randf_range(0.20, 0.44)))
+	clouds.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.x > b.x)
 	_drifting.name = "Drifting clouds"
 	_drifting.position = CENTER
 	add_child(_drifting)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
 	var card := QuadMesh.new()
 	card.material = Surfaces.finish(CARD)
-	var cards := _batch(_drifting, high, card, "High clouds")
-	cards.extra_cull_margin = 90.0
+	batch.mesh = card
+	batch.instance_count = clouds.size()
+	for cloud in clouds:
+		var wide := cloud.x * cloud.w
+		var tall := wide * 0.5 * random.randf_range(0.85, 1.2)
+		# The belly of a tower hides in the sea.
+		var y := LEVEL + tall * 0.20 if cloud.z == 0.0 else cloud.z * cloud.x
+		stands.push_back(Transform3D(Basis.from_scale(Vector3(wide, tall, wide)), Vector3(cos(cloud.y) * cloud.x, y, sin(cloud.y) * cloud.x)))
+		shapes.push_back(Color(random.randf(), random.randf(), 1.0 if cloud.z == 0.0 else 0.92))
+	for i in stands.size():
+		batch.set_instance_transform(i, stands[i])
+		batch.set_instance_custom_data(i, shapes[i])
+	_show_batch(_drifting, batch, "Clouds").extra_cull_margin = 90.0
 
 func _process(delta: float) -> void:
 	_drifting.rotate_y(delta * 0.0022)
@@ -92,9 +106,43 @@ func _between(random: RandomNumberGenerator, landings: PackedVector3Array) -> vo
 	_mist = _batch(self, frames, card, "Mist between the islands")
 	_mist.extra_cull_margin = 60.0
 
+## Ground mist over the water and in the hollows, when the air is damp.
+func _hollows(random: RandomNumberGenerator) -> void:
+	var frames: Array[Transform3D] = []
+	for i in 16:
+		var z := lerpf(-28.0, 42.0, i / 15.0)
+		var x := ValleyGround.river_center(z) + random.randf_range(-3.0, 3.0)
+		_low_card(frames, random, Vector2(x, z), 1.0)
+	for isle in ValleyGround.isles():
+		if not isle.id in ValleyGround.WALKABLE or isle.id == BeyondLayout.ID:
+			continue
+		for i in clampi(roundi(isle.reach * 0.32), 2, 12):
+			var point := isle.center + Vector2.from_angle(random.randf() * TAU) * sqrt(random.randf()) * isle.reach * 0.82
+			_low_card(frames, random, point, 0.85)
+	var finish := Surfaces.finish(BANK)
+	finish.set_shader_parameter("opens", Vector2(4.0, 13.0))
+	finish.set_shader_parameter("soft", 1.6)
+	finish.set_shader_parameter("damp", 1.0)
+	finish.set_shader_parameter("solid", 0.80)
+	var card := QuadMesh.new()
+	card.material = finish
+	_ground_mist = _batch(self, frames, card, "Ground mist")
+	_ground_mist.extra_cull_margin = 20.0
+	_ground_mist.visibility_range_end = 220.0
+
+func _low_card(frames: Array[Transform3D], random: RandomNumberGenerator, point: Vector2, size: float) -> void:
+	var wide := random.randf_range(13.0, 22.0) * size
+	frames.push_back(Transform3D(Basis.from_scale(Vector3(wide, wide * random.randf_range(0.17, 0.25), wide)),
+		Vector3(point.x, ValleyGround.height(point.x, point.y) + 0.9, point.y)))
+
 func show_mist(shown: bool) -> void:
 	_misty = shown
 	_mist.visible = _misty and not _away
+	_ground_mist.visible = _mist.visible
+
+## How much work a place on the sea of clouds is.
+func set_detail(level: int) -> void:
+	_sea_finish.set_shader_parameter("steps", [0, 3, 5][level])
 
 ## Brings the sea of clouds along to another world, or back home.
 func surround(point: Vector2, away: bool) -> void:
@@ -105,28 +153,6 @@ func surround(point: Vector2, away: bool) -> void:
 	_middle = Vector2.INF
 	_sea_finish.set_shader_parameter("center", point if away else Vector2(CENTER.x, CENTER.z))
 
-func _cloud(random: RandomNumberGenerator, distance: float, y: float, size: float) -> Transform3D:
-	var angle := random.randf() * TAU
-	var shape := Vector3(size * random.randf_range(1.0, 1.7), size * random.randf_range(0.55, 0.8), size)
-	return Transform3D(Basis(Vector3.UP, -angle + PI * 0.5 + random.randf_range(-0.5, 0.5)).scaled_local(shape),
-		Vector3(cos(angle) * distance, y, sin(angle) * distance))
-
-func _banks(frames: Array[Transform3D]) -> void:
-	var finish := Surfaces.finish(PUFF)
-	finish.set_shader_parameter("sink_level", LEVEL)
-	var ball := SphereMesh.new()
-	ball.radius = 1.0
-	ball.height = 2.0
-	ball.radial_segments = 14
-	ball.rings = 6
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for puff: Vector4 in [Vector4(0, 0.35, 0, 0.78), Vector4(-0.85, 0.12, 0.12, 0.58), Vector4(0.82, 0.16, -0.10, 0.62),
-			Vector4(0.36, 0.30, 0.52, 0.50), Vector4(-0.38, 0.62, -0.14, 0.52), Vector4(1.42, 0.0, 0.10, 0.38), Vector4(-1.42, -0.04, -0.08, 0.36)]:
-		surface.append_from(ball, 0, Transform3D(Basis.from_scale(Vector3(puff.w, puff.w * 0.86, puff.w)), Vector3(puff.x, puff.y, puff.z)))
-	surface.set_material(finish)
-	_batch(self, frames, surface.commit(), "Low clouds").position = CENTER
-
 func _batch(parent: Node3D, frames: Array[Transform3D], mesh: Mesh, title: String) -> MultiMeshInstance3D:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -134,6 +160,9 @@ func _batch(parent: Node3D, frames: Array[Transform3D], mesh: Mesh, title: Strin
 	batch.instance_count = frames.size()
 	for i in frames.size():
 		batch.set_instance_transform(i, frames[i])
+	return _show_batch(parent, batch, title)
+
+func _show_batch(parent: Node3D, batch: MultiMesh, title: String) -> MultiMeshInstance3D:
 	var display := MultiMeshInstance3D.new()
 	display.name = title
 	display.multimesh = batch
@@ -147,27 +176,32 @@ func _sea() -> void:
 	finish.set_shader_parameter("center", Vector2(CENTER.x, CENTER.z))
 	finish.set_shader_parameter("radius", RADIUS)
 
-	const RINGS := 46
-	const SLICES := 72
+	# A grid that is fine around the islands and coarse towards the horizon.
+	var lines := PackedFloat32Array([0.0])
+	while lines[-1] < RADIUS:
+		lines.push_back(lines[-1] + maxf(3.0, (lines[-1] - 150.0) * 0.14))
+	var across := PackedFloat32Array()
+	for i in range(lines.size() - 1, 0, -1):
+		across.push_back(-lines[i])
+	across.append_array(lines)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(finish)
-	for ring in RINGS + 1:
-		var distance := RADIUS * pow(float(ring) / RINGS, 1.7)
-		for slice in SLICES:
+	for z in across:
+		for x in across:
 			surface.set_normal(Vector3.UP)
-			surface.add_vertex(Vector3(cos(slice * TAU / SLICES), 0.0, sin(slice * TAU / SLICES)) * distance)
-	for ring in RINGS:
-		for slice in SLICES:
-			var a := ring * SLICES + slice
-			var b := ring * SLICES + (slice + 1) % SLICES
-			for corner in [a, a + SLICES, b, b, a + SLICES, b + SLICES]:
+			surface.add_vertex(Vector3(x, 0.0, z))
+	var count := across.size()
+	for row in count - 1:
+		for i in count - 1:
+			var a := row * count + i
+			for corner: int in [a, a + 1, a + count, a + 1, a + count + 1, a + count]:
 				surface.add_index(corner)
 	var display := MeshInstance3D.new()
 	display.name = "Cloud sea"
 	display.mesh = surface.commit()
 	display.position = CENTER + Vector3.UP * LEVEL
 	display.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	display.extra_cull_margin = 12.0
+	display.extra_cull_margin = 30.0
 	_water = display
 	add_child(display)

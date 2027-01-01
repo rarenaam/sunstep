@@ -222,6 +222,14 @@ func _world() -> void:
 
 func _interface() -> void:
 	for resident in _game.valley.residents:
+		# They walk around by chance: nobody else may happen to stand nearer.
+		var open: Array = []
+		for other in _game.valley.residents:
+			if other != resident and other.target.enabled:
+				other.target.enabled = false
+				open.push_back(other)
+		if resident.stroll != null:
+			resident.stroll.held = true
 		_move_to(resident.global_position + Vector3(0,0.07,1.52))
 		await _drive(Vector3.ZERO, 10)
 		_check(_runner.interactions.current == resident.target and resident.badge.visible,
@@ -234,6 +242,10 @@ func _interface() -> void:
 		_tap(KEY_ESCAPE)
 		await _process_frames(3)
 		_check(not paused and _game.hud.page.is_empty(), "Escape closes conversation and resumes gameplay")
+		for other in open:
+			other.target.enabled = true
+		if resident.stroll != null:
+			resident.stroll.held = false
 
 	_tap(KEY_ESCAPE)
 	await _process_frames(3)

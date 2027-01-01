@@ -1,39 +1,44 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 #include "res://shaders/air.gdshaderinc"
-// Clouds that drift between the far islands: soft painted shapes on cards.
+#include "res://shaders/clouds.gdshaderinc"
+// Single clouds around the islands. Each card shows one of the four clouds of
+// tools/build_clouds.py, lit by the sun of the moment. INSTANCE_CUSTOM: which
+// cloud, mirrored or not, and how solid.
 
-uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
-varying vec2 seat;
+uniform sampler2D cloud_heaps : filter_linear_mipmap, repeat_disable;
 varying vec3 way;
+varying vec3 right;
+varying flat vec4 traits;
 
 void vertex() {
 	vec3 center = MODEL_MATRIX[3].xyz;
 	way = center - CAMERA_POSITION_WORLD;
-	vec3 right = normalize(vec3(-way.z, 0.0, way.x));
+	right = normalize(vec3(-way.z, 0.0, way.x) + vec3(0.0001, 0.0, 0.0));
 	vec3 at = center + right * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
-	seat = fract(MODEL_MATRIX[1].xy * 1.7 + length(MODEL_MATRIX[0].xyz) * 0.37);
+	traits = INSTANCE_CUSTOM;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
 }
 
-float mass_at(vec2 uv) {
-	vec2 at = uv * vec2(0.30, 0.13) + seat;
-	return textureLod(sky_forms, at, 3.4).r * 0.86 + textureLod(sky_forms, at * 2.2 + vec2(TIME * 0.0012, 0.0), 3.4).r * 0.14;
-}
-
 void fragment() {
-	vec2 p = (UV - 0.5) * 2.0;
-	// Flat below, billowing above.
-	float form = 1.0 - length(vec2(p.x, p.y < 0.25 ? (p.y - 0.25) * 0.82 : (p.y - 0.25) * 1.9));
-	float mass = mass_at(UV);
-	float dense = smoothstep(0.42, 1.05, mass * 0.80 + form * 0.62);
-	vec2 up = vec2(sign(dot(cross(normalize(way), vec3(0.0, 1.0, 0.0)), sun_way)) * 0.06, -0.09);
-	float light = clamp(0.40 + (mass - mass_at(UV + up)) * 2.2 - p.y * 0.35, 0.0, 1.0);
+	float mirror = traits.y > 0.5 ? -1.0 : 1.0;
+	vec2 uv = vec2((UV.x - 0.5) * mirror + 0.5, UV.y);
+	float pick = floor(traits.x * 3.99);
+	vec2 seat = vec2(mod(pick, 2.0), floor(pick * 0.5));
+	vec4 form = texture(cloud_heaps, (seat + clamp(uv, vec2(0.004), vec2(0.996))) * 0.5);
+	vec2 lean = form.rg * 2.0 - 1.0;
+	lean.x *= mirror;
+	vec3 ahead = normalize(way);
+	vec3 sun = vec3(dot(sun_way, right), sun_way.y, -dot(sun_way, normalize(vec3(way.x, 0.0, way.z))));
+	vec3 outward = vec3(lean.x * 1.2, -lean.y * 1.2, sqrt(max(1.0 - dot(lean, lean), 0.05)));
 	float side = air_side(way.xz);
-	vec3 rgb = air_cloud(light * (0.90 - 0.30 * side), side);
+	vec3 rgb = cloud_light(dot(normalize(outward), sun) * 0.75 + 0.18, mix(0.45, 1.0, form.b), 1.0, side);
+	// Alone in the open air a cloud takes on more of the sky around it.
+	rgb = mix(rgb, mix(haze_tint, cloud_tint, 0.45), 0.30);
 	// Before the sun a bright rim runs around them.
-	rgb += glow_tint * pow(side, 4.0) * (1.0 - dense) * 0.20;
+	float toward = max(dot(ahead, sun_way), 0.0);
+	rgb += glow_tint * pow(toward, 5.0) * (1.0 - form.a * form.b) * 0.55;
 	float away = length(way);
-	ALBEDO = mix(rgb, air_sky(way / max(away, 0.001)), smoothstep(60.0, 460.0, away) * 0.82);
-	ALPHA = dense * 0.58 * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(1.0, 0.7, abs(p.y));
+	ALBEDO = mix(rgb, air_sky(ahead), (1.0 - exp(-max(away - 60.0, 0.0) * 0.0036)) * 0.90);
+	ALPHA = form.a * traits.z * smoothstep(40.0, 90.0, away);
 }
