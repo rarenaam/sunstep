@@ -161,8 +161,6 @@ func _world() -> void:
 	var clock := _hud.add_toggle("The clock stands still", mood.stopped, func(on: bool) -> void: mood.stopped = on, left)
 	clock.name = "StopClock"
 	clock.disabled = not alone
-	_pick("Light", {SkyMood.Light.CYCLE: "Day and night", SkyMood.Light.EVENING: "Evening", SkyMood.Light.DAY: "Bright day"}, mood.light,
-		func(value: Variant) -> void: mood.choose(value), left).name = "Light"
 	_pick("Shadow of the Null", SHADOWS, _tools.gloom, func(value: Variant) -> void: _tools.gloom = value, left).name = "Shadow"
 	_title("Speed", right)
 	var pace := _hud.add_slider("Speed of the game", 0.05, 3.0, _tools.speed, func(value: float) -> void: _tools.speed = value, "", right)
@@ -184,7 +182,7 @@ func _world() -> void:
 	_explain_keys()
 
 func _clock_words(slider: Control, hour: float) -> void:
-	(slider.get_child(0).get_child(1) as Label).text = "%02d:%02d" % [int(hour), roundi(fmod(hour, 1.0) * 60.0)]
+	(slider.get_child(0).get_child(1) as Label).text = SkyMood.clock_words(hour)
 
 # --- Runner ---
 

@@ -254,3 +254,14 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 7. `shaders/cloud_puff.gdshader` is no longer used and can be deleted.
 8. Nothing that can be touched has changed, so 1.10 plays with 1.9. Added `tools/update_110_test.gd`.
 9. The smoke test no longer fails now and then because another villager happens to stand nearer.
+
+## 1.11
+
+1. Darker nights: `resources/moods/night.tres`. Lanterns, windows, the moon and the mark carry the light now.
+2. Stars: `star_field` in `shaders/willow_sky.gdshader`. Three sets, from dust to a few bright ones with a soft glow, a river of stars with dark lanes, and now and then one that falls. They fade near the moon and in the haze below. Every mood with `stars` above 0 gets them.
+3. The moon has plains and a little shade at its rim.
+4. Settings: a row of buttons and a slider for the time of day, in place of Light. `SkyMood.MOMENTS` holds the hours of the buttons, `SkyMood.choose(moves, hour)` sets them. Old settings are taken over: always evening and bright day become those hours.
+5. At a fixed hour every island has the same light. Before, Dawn Isle and Wellspring had their own in the evening setting.
+6. Who keeps the night for good still finds all villagers up. They only go to bed when the day moves on by itself.
+7. Nothing that can be touched has changed, so 1.11 plays with 1.9 and 1.10. Added `tools/update_111_test.gd`.
+8. The islands test no longer fails now and then because Marcus happens to stand beside Tharser.

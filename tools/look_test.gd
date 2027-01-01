@@ -118,12 +118,13 @@ func _test_moods() -> void:
 	var air := (_game.valley.get_node("WorldEnvironment") as WorldEnvironment).environment
 	var sun := _game.valley.get_node("Sun") as DirectionalLight3D
 	_game.set_process(false)
-	mood.choose(SkyMood.Light.EVENING)
+	mood.choose(false, 18.6)
 	mood.arrive(TutorialJourney.HOME, 0.0)
-	_check(mood.here == SkyMood.EVENING, "Willow Run has evening light")
+	_check(mood.here.sun.is_equal_approx(SkyMood.EVENING.sun) and absf(mood.here.sun_strength - SkyMood.EVENING.sun_strength) < 0.01, "The evening has evening light")
 	var evening := sun.light_color
-	mood.arrive(TutorialJourney.SCHOOL, 0.0)
-	_check(sun.light_color != evening and mood.here != SkyMood.EVENING, "Dawn Isle has light of its own")
+	mood.choose(false, 8.6)
+	_check(sun.light_color != evening and mood.here != SkyMood.EVENING, "The morning has light of its own")
+	mood.choose(false, 18.6)
 	mood.arrive(TutorialJourney.WELL, 0.0)
 	var calm := [sun.light_energy, air.tonemap_exposure, air.adjustment_saturation]
 	mood.arrive(TutorialJourney.WELL, 1.0)
@@ -139,9 +140,9 @@ func _test_moods() -> void:
 	var sky := FileAccess.get_file_as_string("res://shaders/willow_sky.gdshader")
 	_check("air_sky(EYEDIR)" in sky and "vec3 color = air_sky(way)" in haze and "air_seen(color)" in haze, "Haze takes the color of the sky behind it")
 
-	mood.choose(SkyMood.Light.DAY)
+	mood.choose(false, 12.4)
 	mood.arrive(TutorialJourney.HOME, 0.0)
-	_check(mood.here == SkyMood.CLEAR_DAY, "Bright day replaces the evening")
+	_check(mood.here.sun.is_equal_approx(SkyMood.CLEAR_DAY.sun) and absf(mood.here.sun_strength - SkyMood.CLEAR_DAY.sun_strength) < 0.01, "Bright day replaces the evening")
 	var burning := 0
 	var glowing := 0
 	for lamp: Lamplight in get_nodes_in_group(Lamplight.GROUP):
@@ -150,7 +151,7 @@ func _test_moods() -> void:
 		else:
 			burning += int(lamp.light_energy > lamp.strength * 0.5)
 	_check(burning == 0 and glowing > 10, "By day lanterns are out, but Trail Suns still glow")
-	mood.choose(SkyMood.Light.CYCLE)
+	mood.choose(true)
 	mood.arrive(TutorialJourney.HOME, 0.0)
 	_game.set_process(true)
 
@@ -197,22 +198,23 @@ func _test_settings() -> void:
 	var saved := SunskipPreferences.new()
 	saved.file_path = SETTINGS
 	saved.quality = PictureQuality.MEDIUM
-	saved.light = SkyMood.Light.DAY
+	saved.day_moves = false
+	saved.hour = 6.25
 	saved.show_fps = true
 	saved.save_settings()
 	var loaded := SunskipPreferences.new()
 	loaded.file_path = SETTINGS
 	loaded.load_settings()
-	_check(loaded.quality == PictureQuality.MEDIUM and loaded.light == SkyMood.Light.DAY and loaded.show_fps, "The choices about the picture are saved")
+	_check(loaded.quality == PictureQuality.MEDIUM and not loaded.day_moves and loaded.hour == 6.25 and loaded.show_fps, "The choices about the picture are saved")
 	for path in [SETTINGS, SETTINGS + ".bak", SETTINGS + ".tmp"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 
 	_game.hud.show_settings()
 	await _frames(3)
-	_check(_press("Day and night") and _game.valley.mood.here == SkyMood.EVENING, "The light can stand still in the evening")
-	_check(_press("Evening") and _game.valley.mood.here == SkyMood.CLEAR_DAY, "Or by day")
-	_check(_press("Bright day") and _game.valley.mood.light == SkyMood.Light.CYCLE, "And the day can move on again")
+	_check(_press("Evening") and not _game.valley.mood.moves and is_equal_approx(_game.valley.mood.hour, 18.5), "The light can stand still in the evening")
+	_check(_press("Day") and is_equal_approx(_game.valley.mood.hour, 12.5), "Or by day")
+	_check(_press("Day and night") and _game.valley.mood.moves, "And the day can move on again")
 	_check(_press("Hidden") and _game.hud.frames.visible, "The settings show the frames per second")
 	await _frames(45)
 	_check(_game.hud.frames.text.contains("fps"), "The counter counts (%s)" % _game.hud.frames.text)
