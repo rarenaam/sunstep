@@ -4,9 +4,9 @@ extends SceneTree
 const SCENE := preload("res://scenes/main.tscn")
 const SETTINGS := "user://look_test.cfg"
 ## All shapes the world is made of, as counted when rocks, railings and signs
-## became solid in 1.8.1. Change these only together with the world itself.
+## became solid in 1.8.1 and the stones in the brook reached its bed in 1.9. Change these only together with the world itself.
 const SHAPES := 1144
-const SHAPES_SUM := Vector3(-26029.23, 5867.196, 20245.85)
+const SHAPES_SUM := Vector3(-26029.23, 5859.296, 20245.85)
 
 var _game: SunskipGame
 var _count := 0

@@ -12,6 +12,7 @@ const NPCS := [
 var residents: Array[TrailNPC] = []
 ## The rest of the village, and everybody's walks. SunskipGame sets it up.
 var life := VillageLife.new()
+var brook := ValleyBrook.new()
 var old_route := OldRoute.new()
 var wellspring := Wellspring.new()
 var mood := SkyMood.new()
@@ -37,7 +38,6 @@ func _ready() -> void:
 	add_child(terrain)
 	terrain.build(wellspring.land)
 
-	var brook := ValleyBrook.new()
 	brook.name = "Willow Brook"
 	add_child(brook)
 	brook.build(wellspring.land)

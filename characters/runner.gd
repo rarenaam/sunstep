@@ -23,6 +23,7 @@ var automatic_simulation := true
 var posing := Callable()
 var mark: AstralMark
 var astral: AstralBody
+var wake: WaterWake
 var spawn := Vector3.ZERO
 var _safe_spot := Vector3.ZERO
 var _safe_wait := 0.0
@@ -38,6 +39,7 @@ func _ready() -> void:
 	super()
 	mark = AstralMark.wear(visual)
 	astral = AstralBody.wear(visual)
+	wake = WaterWake.wear(self)
 	traversal_started.connect(func(id: String) -> void:
 		if id in ["dash", "double_jump", "wall_jump"]:
 			mark.flare())
@@ -50,6 +52,8 @@ func _physics_process(delta: float) -> void:
 		simulate(local_input.sample(), delta)
 		_watch_footing(delta)
 	_face_travel(delta)
+	if not carried:
+		wake.feel(global_position, velocity, mode == Mode.SWIM, visual.strokes, delta)
 
 func _process(delta: float) -> void:
 	if posing.is_valid():
@@ -138,7 +142,7 @@ func _face_travel(delta: float) -> void:
 	if direction.length_squared() > 0.28:
 		var heading := atan2(-direction.x, -direction.z)
 		_turn = angle_difference(visual.rotation.y, heading)
-		visual.rotation.y = lerp_angle(visual.rotation.y, heading, 1.0 - exp(-tuning.turn_response * delta))
+		visual.rotation.y = lerp_angle(visual.rotation.y, heading, 1.0 - exp(-tuning.turn_response * (0.4 if mode == Mode.SWIM else 1.0) * delta))
 	_acceleration = (ground_speed - _last_speed) / maxf(delta, 0.001)
 	_last_speed = ground_speed
 
@@ -174,6 +178,8 @@ func animation_clip() -> RunnerAnimator.Clip:
 			return RunnerAnimator.Clip.WALL_RUN
 		Mode.DASH:
 			return RunnerAnimator.Clip.DASH
+		Mode.SWIM:
+			return RunnerAnimator.Clip.SWIM
 		Mode.SLIDE, Mode.LOW_CLEARANCE:
 			return RunnerAnimator.Clip.SLIDE
 		Mode.CROUCH:

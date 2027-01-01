@@ -22,6 +22,8 @@ global uniform float lamp_glow;
 global uniform float night_glow;
 // Seconds, for the sky: TIME would redraw its reflections every frame.
 global uniform float air_time;
+// The eye below the surface: from 0 to 1, and how high that water stands.
+global uniform vec4 water_eye;
 // Where the runner stands.
 global uniform vec3 walker;
 
@@ -75,6 +77,12 @@ vec3 air_seen(vec3 rgb) {
 	return mix(rgb / 12.92, pow((rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, rgb));
 }
 
+// The color everything sinks into below the surface. It is lighter near the top.
+vec3 air_murk(float up) {
+	vec3 light = shade_tint * 0.95 + sun_tint * 0.50 + vec3(0.02, 0.05, 0.07);
+	return vec3(0.19, 0.76, 0.82) * dot(light, vec3(0.3, 0.45, 0.25)) * mix(0.55, 1.25, clamp(up * 0.5 + 0.5, 0.0, 1.0));
+}
+
 // What the air between the eye and a point adds, for FOG. Land far away takes
 // on the color of the sky behind it, so it sinks into the distance.
 vec4 air_haze(vec3 place, vec3 eye) {
@@ -89,5 +97,12 @@ vec4 air_haze(vec3 place, vec3 eye) {
 	// The foot of an island hangs in the light above the clouds.
 	vec3 color = air_sky(way);
 	color = mix(color, color * 1.06 + shade_tint * 0.10, smoothstep(0.0, -22.0, place.y));
-	return vec4(air_seen(color), min(1.0 - (1.0 - veil) * (1.0 - low), 0.94));
+	float cover = min(1.0 - (1.0 - veil) * (1.0 - low), 0.94);
+	if (water_eye.x > 0.0) {
+		float wet = place.y < water_eye.y + 0.05 ? away : away * clamp((water_eye.y - eye.y) / max(place.y - eye.y, 0.001), 0.0, 1.0);
+		float murk = 1.0 - exp(-wet * 0.17 - 0.10);
+		color = mix(color, air_murk(way.y), water_eye.x);
+		cover = mix(cover, murk, water_eye.x);
+	}
+	return vec4(air_seen(color), cover);
 }

@@ -95,6 +95,8 @@ func _write_hints() -> void:
 		func() -> bool: return _progress.war_runs > 0 or _journey.center.war.fighting())
 	_add("rack", ["E"], "Another weapon has opened up on the rack beside Tharser's rift", func() -> bool: return _at_center() and _progress.best_wave() >= 3,
 		func() -> bool: return _progress.weapon != CenterDesk.FIRST and not _progress.weapon.is_empty())
+	_add("swim", ["CTRL"], "Hold to dive.   SPACE brings you up, and at the surface you leap out of the water",
+		func() -> bool: return _runner.mode == RunnerMotor.Mode.SWIM, func() -> bool: return _runner.mode == RunnerMotor.Mode.SWIM and _runner.traversal_fraction() > 0.9)
 	_add("trial", ["R"], "Start the trial again.   X stops it. A good time earns a medal.", func() -> bool: return _trials.active != null)
 	_add("suns", [], "Golden suns feed your mark. Run through one.", _sun_nearby, func() -> bool: return not _progress.collected.is_empty())
 	_add("slide", ["SHIFT", "CTRL"], "Slide while you sprint", func() -> bool: return _known("sprint") and not _in_lessons(), _has.bind("slide"))

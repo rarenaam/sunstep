@@ -71,13 +71,15 @@ func _brook() -> void:
 	_sign("BUBBLE STEPS", "RIVERSIDE CROSSING", Vector2(4.5,-20.2), 2.13)
 	for i in 8:
 		var p := ExpansionLayout.stream_step(i)
-		var size := Vector3(1.70+(i % 3)*.10,1.13,1.59+(i % 2)*.11)
+		# They stand on the bed, however deep the brook is.
+		var size := Vector3(1.70+(i % 3)*.10,maxf(1.13,p.y-_bed(p)),1.59+(i % 2)*.11)
 		var pillar := _rock(p-Vector3.UP*size.y*.5,size, ROCK.lightened(0.033*(i%3)),true)
 		pillar.rotation.y = sin(i * 2.7)*0.27
 		var cap := _rock(p-Vector3.UP*.06,Vector3(size.x*.89,.13,size.z*.87),CAPSTONE,false)
 		cap.rotation.y = pillar.rotation.y
 		var nearby := p + Vector3(.54,-.54,-1.49 if i % 2 == 0 else 1.71)
-		WorldKit.firm(_rock(nearby,Vector3(.69,.61,.77),BOULDER,false))
+		var foot := minf(nearby.y-.305,_bed(nearby))
+		WorldKit.firm(_rock(Vector3(nearby.x,(nearby.y+.305+foot)*.5,nearby.z),Vector3(.69,nearby.y+.305-foot,.77),BOULDER,false))
 	var z := ExpansionLayout.FOOTBRIDGE_Z
 	var x := ValleyGround.river_center(z)
 	var a := ExpansionLayout.ground(Vector2(x-8.6,z),0.06)
@@ -89,8 +91,9 @@ func _brook() -> void:
 	_deck(right,b,2.43,PLANK)
 	for offset in [-5.0,-2.7,2.9,5.0]:
 		for side in [-1,1]:
-			var foot := Vector3(x+offset,-0.36,z+side*1.13)
-			WorldKit.firm(WorldKit.block(self,foot,Vector3(.22,1.5,.23),TIMBER,.045))
+			var foot := Vector3(x+offset,0.39,z+side*1.13)
+			var tall := maxf(1.5,foot.y-_bed(foot))
+			WorldKit.firm(WorldKit.block(self,foot-Vector3.UP*tall*.5,Vector3(.22,tall,.23),TIMBER,.045))
 	for side in [-1,1]:
 		for s in [-4.6,0.0,4.6]:
 			WorldKit.firm(WorldKit.block(self,Vector3(x+s,.83,z+side*1.14),Vector3(.16,.76,.17),TIMBER,.034))
@@ -190,6 +193,10 @@ func _deck(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 		var slat := WorldKit.block(self,top+forward*z-up*.024,Vector3(width+.065,.058,length/count-.024),
 			color.lightened((i%3)*.049),.022)
 		slat.basis = frame
+
+## Just below the ground at a place.
+func _bed(at: Vector3) -> float:
+	return ValleyGround.height(at.x, at.z) - 0.25
 
 func _rock(at: Vector3,size: Vector3,color: Color, solid: bool) -> MeshInstance3D:
 	return WorldKit.block(self,at,size,color,minf(size.y*.36,.36),solid)

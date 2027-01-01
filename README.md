@@ -1,9 +1,11 @@
-# Sunskip 1.8
+# Sunskip 1.9
 
 ## Download
 
 - 🎮 **[Play the game (Windows)](https://github.com/rarenaam/sunstep/releases/download/v1.8/Sunskip-Windows-1.8.zip)**: unpack the zip and start `Sunskip.exe`.
 - 🛠️ **[Godot project](https://github.com/rarenaam/sunstep/releases/download/v1.8/Sunskip-Godot-project-1.8.zip)**: unpack the zip and open `project.godot` in Godot 4.7.
+
+These downloads are still version 1.8. The downloads of 1.9 will follow soon.
 
 Sunskip is a third-person parkour game in Godot 4. Explore the floating islands of Willow Run, link moves to earn Mastery, and unlock new ways across its roofs, walls and floating islands. Play the story, or fight wave after wave for the crystal at The Center. Alone or together with friends.
 
@@ -39,9 +41,9 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | --- | --- |
 | W, A, S, D | Move relative to the camera |
 | Mouse | Orbit |
-| Space | Jump, mantle a reachable ledge, or use a learned aerial move. Press it again right when you land to hop on. Hold it while falling to levitate, once unlocked |
+| Space | Jump, mantle a reachable ledge, or use a learned aerial move. In water: swim up, or leap out at the surface. Press it again right when you land to hop on. Hold it while falling to levitate, once unlocked |
 | Left Shift | Sprint or hold while jumping alongside a wall after unlocking Wall Run |
-| Left Ctrl | Slide at speed |
+| Left Ctrl | Slide at speed. In water: dive |
 | C | Toggle crouch |
 | Left Alt | Precision walk |
 | Q | Dash once unlocked |
@@ -59,6 +61,8 @@ On a new profile, short tips at the top of the screen teach one move at a time. 
 | Escape | Pause or go back |
 
 Speed carries over from one move into the next. Jumping and landing cost none of it, a jump right after a landing adds a little, up to a limit, and in the air you turn without slowing down. Slide out of a jump to keep going.
+
+Shallow water slows you down and takes some height off your jump. Where it gets deeper than your chest you swim. Look where you want to go under water, hold Left Shift to swim faster, and swim against a bank or press Space to climb out. Water breaks every fall.
 
 Run head-on toward a low rail to vault it. Press Space facing a taller ledge to mantle. When both aerial jumps are available, Space favors a nearby wall kick. Use another press near the apex of an ordinary jump to double jump.
 

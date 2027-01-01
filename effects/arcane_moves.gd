@@ -7,12 +7,17 @@ static func dash(feet: Vector3, way: Vector3) -> void:
 
 ## Off the ground there is less of it than in the air, where it carries you.
 static func jump(feet: Vector3) -> void:
+	if WaterMap.depth(feet) > 0.0:
+		return
 	WindWisp.play(WindWisp.Kind.JUMP, feet, Vector3.RIGHT, 0.65, 0.85)
 
 static func air_jump(feet: Vector3) -> void:
 	WindWisp.play(WindWisp.Kind.JUMP, feet, Vector3.RIGHT, 0.9, 1.1)
 
 static func landing(feet: Vector3, impact: float) -> void:
+	# Water splashes instead: see WaterWake.
+	if WaterMap.depth(feet) > 0.0:
+		return
 	Crumbs.play(feet, inverse_lerp(4.0, 15.0, impact), surface_at(feet))
 
 ## What the ground below these feet is made of.
