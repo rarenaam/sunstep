@@ -313,7 +313,7 @@ func _perch(index: int) -> void:
 			_stack(root, Vector3(-0.1, 1.85, 6.5), Vector2(1.9, 1.9), -0.10)
 			for i in 4:
 				var turn := i * 0.27
-				var stone := WorldKit.block(root, Vector3(0.0, top - 0.62 + sin(turn) * 1.75, -3.05 + cos(turn) * 1.75), Vector3(0.80, 0.52, 0.62), _tone(), 0.06)
+				var stone := WorldKit.block(root, Vector3(0.0, top - 0.62 + sin(turn) * 1.75, -3.05 + cos(turn) * 1.75), Vector3(0.80, 0.52, 0.62), _tone(), 0.06, true)
 				stone.rotation.x = turn
 		4:
 			# Pieces that already came loose.

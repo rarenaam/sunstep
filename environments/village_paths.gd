@@ -57,6 +57,13 @@ static func nearest(at: Vector2) -> StringName:
 			best = spot
 	return best
 
+## Meters from here to the nearest way.
+static func distance(at: Vector2) -> float:
+	var best := INF
+	for way: Array in WAYS:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(at, SPOTS[way[0]], SPOTS[way[1]]).distance_squared_to(at))
+	return sqrt(best)
+
 static func _draw_map() -> void:
 	_map = AStar2D.new()
 	var names := SPOTS.keys()

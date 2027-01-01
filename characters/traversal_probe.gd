@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Geometry queries and collision-checked ledge routes, independent of input and skill state.
-const MAX_WALL_Y := 0.13
+const MAX_WALL_Y := 0.135
 const MIN_TOP_Y := 0.94
 const SAMPLES := 12
 
@@ -23,7 +23,7 @@ var _ray := PhysicsRayQueryParameters3D.new()
 func configure(body: CharacterBody3D, tuning: MovementTuning) -> void:
 	_body = body
 	_tuning = tuning
-	_ray.collision_mask = 1
+	_ray.collision_mask = 1 | WorldKit.SMALL
 	_ray.exclude = [body.get_rid()]
 
 func clear() -> void:

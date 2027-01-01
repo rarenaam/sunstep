@@ -59,7 +59,7 @@ func _sky_bridges() -> void:
 				next.y = maxf(next.y, ValleyGround.height(next.x, next.z) + 0.06)
 			_deck(previous, next, 1.92, PLANK)
 			for rope: Vector3 in [side, -side]:
-				WorldKit.beam(self, previous + rope + Vector3.UP * 0.92, next + rope + Vector3.UP * 0.92, 0.07, 0.07, ROPE)
+				WorldKit.firm(WorldKit.beam(self, previous + rope + Vector3.UP * 0.92, next + rope + Vector3.UP * 0.92, 0.07, 0.07, ROPE))
 				WorldKit.beam(self, next + rope, next + rope + Vector3.UP * 0.92, 0.05, 0.05, ROPE.darkened(0.10))
 			previous = next
 		for end: Vector3 in [a, b]:
@@ -68,7 +68,7 @@ func _sky_bridges() -> void:
 				WorldKit.block(self, end + rope + Vector3.UP * 1.32, Vector3(0.36, 0.14, 0.36), BRASS, 0.045)
 
 func _brook() -> void:
-	_sign("BUBBLE STEPS", "RIVERSIDE CROSSING", Vector2(7.0,-19.7), 2.13)
+	_sign("BUBBLE STEPS", "RIVERSIDE CROSSING", Vector2(4.5,-20.2), 2.13)
 	for i in 8:
 		var p := ExpansionLayout.stream_step(i)
 		var size := Vector3(1.70+(i % 3)*.10,1.13,1.59+(i % 2)*.11)
@@ -77,7 +77,7 @@ func _brook() -> void:
 		var cap := _rock(p-Vector3.UP*.06,Vector3(size.x*.89,.13,size.z*.87),CAPSTONE,false)
 		cap.rotation.y = pillar.rotation.y
 		var nearby := p + Vector3(.54,-.54,-1.49 if i % 2 == 0 else 1.71)
-		_rock(nearby,Vector3(.69,.61,.77),BOULDER,false)
+		WorldKit.firm(_rock(nearby,Vector3(.69,.61,.77),BOULDER,false))
 	var z := ExpansionLayout.FOOTBRIDGE_Z
 	var x := ValleyGround.river_center(z)
 	var a := ExpansionLayout.ground(Vector2(x-8.6,z),0.06)
@@ -90,18 +90,18 @@ func _brook() -> void:
 	for offset in [-5.0,-2.7,2.9,5.0]:
 		for side in [-1,1]:
 			var foot := Vector3(x+offset,-0.36,z+side*1.13)
-			WorldKit.block(self,foot,Vector3(.22,1.5,.23),TIMBER,.045)
+			WorldKit.firm(WorldKit.block(self,foot,Vector3(.22,1.5,.23),TIMBER,.045))
 	for side in [-1,1]:
 		for s in [-4.6,0.0,4.6]:
-			WorldKit.block(self,Vector3(x+s,.83,z+side*1.14),Vector3(.16,.76,.17),TIMBER,.034)
+			WorldKit.firm(WorldKit.block(self,Vector3(x+s,.83,z+side*1.14),Vector3(.16,.76,.17),TIMBER,.034))
 			WorldKit.block(self,Vector3(x+s,1.18,z+side*1.14),Vector3(.24,.12,.23),BRASS,.030)
-		WorldKit.beam(self,Vector3(x-4.6,1.03,z+side*1.14),Vector3(x+4.6,1.03,z+side*1.14),.09,.10,PLANK)
+		WorldKit.firm(WorldKit.beam(self,Vector3(x-4.6,1.03,z+side*1.14),Vector3(x+4.6,1.03,z+side*1.14),.09,.10,PLANK))
 	_sign("REED BRIDGE", "EAST MEADOW", Vector2(a.x-.55,z+1.67), 2.03)
 
 ## Everything here is placed from the middle of Gale Meadow.
 func _circuit() -> void:
 	# These two are read by whoever comes over the bridge.
-	_circuit_sign("GALE CIRCUIT", "VAULTS   /   WALLS   /   HIGH ROUTE", Vector2(-9.6,-13.4), 2.64).rotation.y = PI
+	_circuit_sign("GALE CIRCUIT", "VAULTS   /   WALLS   /   HIGH ROUTE", Vector2(-11.4,-15.0), 2.64).rotation.y = PI
 	for pair: Vector2 in [Vector2(-12.1,-10.15),Vector2(-12.1,-7.2)]:
 		WorldKit.vault_rail(self, ExpansionLayout.circuit(pair,0.54), 2.23, CORAL)
 	var middle := ValleyGround.GALE
@@ -146,7 +146,7 @@ func _gap_route() -> void:
 	WorldKit.edge_mark(self, Vector3(tower.x+1.27,top+.032,tower.y),2.03,BRASS).rotation.y = PI*.5
 	WorldKit.edge_mark(self, Vector3(endpoint.x-1.10,top+.363,endpoint.y),2.03,BRASS).rotation.y = PI*.5
 	for point: Vector2 in [tower,endpoint]:
-		WorldKit.block(self,Vector3(point.x,top+.83,point.y+1.10),Vector3(.13,1.73,.14),TIMBER,.025)
+		WorldKit.firm(WorldKit.block(self,Vector3(point.x,top+.83,point.y+1.10),Vector3(.13,1.73,.14),TIMBER,.025))
 		WorldKit.block(self,Vector3(point.x+.25,top+1.36,point.y+1.10),Vector3(.5,.32,.052),CORAL,.020)
 	_sign("SKY GAP", "DOUBLE JUMP OR AIR DASH",Vector2(tower.x-.4,tower.y+3.44),2.26)
 
@@ -168,11 +168,11 @@ func _platform(top: Vector3, size: Vector2, color: Color, braces: bool) -> void:
 	for side in [-1,1]:
 		var bottom_y := ValleyGround.height(top.x+side*size.x*.35,top.z)-.13
 		var leg := maxf(.4,top.y-bottom_y)
-		WorldKit.block(self,Vector3(top.x+side*size.x*.35,top.y-leg*.51,top.z),
-			Vector3(.23,leg,.28),TIMBER,.036)
+		WorldKit.firm(WorldKit.block(self,Vector3(top.x+side*size.x*.35,top.y-leg*.51,top.z),
+			Vector3(.23,leg,.28),TIMBER,.036))
 		if braces and leg > .8:
-			WorldKit.beam(self,Vector3(top.x+side*size.x*.32,top.y-leg*.78,top.z),
-				top+Vector3(0,-.17,size.y*side*.29),.141,.163,PLANK)
+			WorldKit.firm(WorldKit.beam(self,Vector3(top.x+side*size.x*.32,top.y-leg*.78,top.z),
+				top+Vector3(0,-.17,size.y*side*.29),.141,.163,PLANK))
 
 func _deck(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	var travel := b - a

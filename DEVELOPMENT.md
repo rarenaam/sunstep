@@ -215,3 +215,11 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 6. Most boosts at The Center are a bit smaller (`WarBoosts`).
 7. Damage goes to the leading game in halves, so only 1.8 plays with 1.8.
 8. Added `tools/update_18_test.gd`.
+
+## 1.8.1
+
+1. What you see stops you. Rocks, the boards of fences, railings, rope rails, signs, lanterns, benches, the legs of platforms, chimneys and the walls of Stonebridge had no collision. Hitboxes of the mill follow its slanted wall.
+2. Small things are on physics layer 6 (`WorldKit.SMALL`, set with `WorldKit.firm`). The runner and the villagers are stopped by it and can vault it, the camera looks past it.
+3. Rocks get two hulls each from their own mesh (`ValleyVegetation._harden_rocks`). Pebbles below 0.28 meters stay soft. No rock lies on a trail or where villagers walk.
+4. A few signs and one fence moved beside the path they stood on.
+5. Added `tools/update_181_test.gd`. 1.8.1 plays with 1.8.0.
