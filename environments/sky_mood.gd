@@ -1,10 +1,8 @@
 class_name SkyMood
 extends Node
-## Sets the light, the sky and the air: the hour of the day, or one fixed mood
-## per island for whoever prefers that. The Null can dim all of it. Shaders read
-## the result through the global uniforms in shaders/air.gdshaderinc.
-
-enum Light { CYCLE, EVENING, DAY }
+## Sets the light, the sky and the air of the hour. The day moves on by itself,
+## or stands still at an hour the player chose. The Null can dim all of it.
+## Shaders read the result through the global uniforms in shaders/air.gdshaderinc.
 
 const EVENING := preload("res://resources/moods/evening.tres")
 const CLEAR_DAY := preload("res://resources/moods/clear_day.tres")
@@ -14,12 +12,8 @@ const HOME_EVENING := preload("res://resources/moods/home.tres")
 const BEYOND := preload("res://resources/moods/beyond.tres")
 const CENTER := preload("res://resources/moods/center.tres")
 const MEMORY := preload("res://resources/moods/memory.tres")
-## The fixed light of each island. All others have evening light.
-const PLACES := {
-	IslandAtlas.SCHOOL: preload("res://resources/moods/morning.tres"),
-	IslandAtlas.WELL: preload("res://resources/moods/golden_hour.tres")
-}
-const LIGHT_NAMES := ["Day and night", "Evening", "Bright day"]
+## Hours to choose at once. Any other hour will do as well.
+const MOMENTS := {"Sunrise": 6.25, "Morning": 8.5, "Day": 12.5, "Evening": 18.5, "Night": 23.0}
 ## Seconds between two looks at the clock for everything but the sun itself.
 const STEP := 0.25
 ## How much faster than normal the clock may run to catch up with friends.
@@ -35,7 +29,8 @@ var outside := {BeyondLayout.ID: BEYOND, CenterLayout.ID: CENTER, HomeLayout.ID:
 ## From 0, the mood of the moment, to 1, the mood of the Null.
 var gloom := 0.0
 var wanted := 0.0
-var light := Light.CYCLE
+## The day moves on. Otherwise it stands still at the chosen hour.
+var moves := true
 var cycle: DayCycle = CYCLE
 ## Where the day is, from 0 to 1. See DayCycle.
 var phase := 0.0
@@ -92,13 +87,19 @@ func arrive(place: String, value: float) -> void:
 func enter(place: String) -> void:
 	if place == _place:
 		return
-	_from = _fixed()
+	_from = here
 	_place = place
 	_change = 0.0
 
-func choose(choice: Light) -> void:
-	light = choice
+## Lets the day move on from where it is, or holds it at an hour.
+func choose(moving: bool, at := 0.0) -> void:
+	moves = moving
+	if not moving:
+		phase = cycle.phase_at(at)
 	_show()
+
+static func clock_words(at: float) -> String:
+	return "%02d:%02d" % [int(at), roundi(fmod(at, 1.0) * 60.0)]
 
 func night_share() -> float:
 	return here.magic
@@ -106,8 +107,8 @@ func night_share() -> float:
 func _process(delta: float) -> void:
 	_clock = fposmod(_clock + delta, 3600.0)
 	RenderingServer.global_shader_parameter_set(&"air_time", _clock)
-	var moving := light == Light.CYCLE and not _outside()
-	if light == Light.CYCLE and not stopped:
+	var moving := not _outside()
+	if moves and not stopped:
 		_turn_clock(delta)
 	if moving:
 		_aim(cycle.light_way(hour).lerp(NULL_NIGHT.sun_place.normalized(), gloom).normalized())
@@ -135,20 +136,15 @@ func _turn_clock(delta: float) -> void:
 func _outside() -> bool:
 	return outside.has(_place)
 
-func _fixed() -> Atmosphere:
-	if _outside():
-		return outside[_place]
-	return CLEAR_DAY if light == Light.DAY else PLACES.get(_place, EVENING)
-
 func _show() -> void:
 	var share := 1.0
 	var way := Vector3.ZERO
-	if light == Light.CYCLE and not _outside():
+	if not _outside():
 		here = cycle.mood_at(hour)
 		way = cycle.light_way(hour)
 		share = lerpf(cycle.light_share(hour), 1.0, gloom)
 	else:
-		here = _fixed()
+		here = outside[_place]
 		if _change < 1.0 and _from != null:
 			here = _from.toward(here, smoothstep(0.0, 1.0, _change))
 		way = here.sun_place.normalized()
@@ -173,7 +169,7 @@ func _show() -> void:
 	_environment.glow_intensity = now.bloom * GLOW
 	for property: String in ["cloud_lit", "cloud_shade", "cloud_cover", "storm", "sky_strength", "stars"]:
 		_sky.set_shader_parameter(property, now.get(property))
-	_sky.set_shader_parameter("moon", 1.0 if light == Light.CYCLE and not _outside() and cycle.is_night(hour) else 0.0)
+	_sky.set_shader_parameter("moon", 1.0 if not _outside() and cycle.is_night(hour) else 0.0)
 	_sky.set_shader_parameter("disc_share", 0.0 if _place in [BeyondLayout.ID, CenterLayout.ID, HomeLayout.ID, NightLayout.ID] else 1.0)
 	_tell(&"sun_tint", _light(now.sun, strength))
 	_tell(&"shade_tint", _light(now.shade, now.shade_strength))

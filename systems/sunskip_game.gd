@@ -372,7 +372,7 @@ func _gloom() -> float:
 	return defense.gloom() if journey.place == TutorialJourney.WELL else 0.0
 
 func _set_mood() -> void:
-	valley.mood.choose(preferences.light)
+	valley.mood.choose(preferences.day_moves, preferences.hour)
 
 ## Everything the player chose about the picture.
 func _show_picture() -> void:

@@ -231,7 +231,8 @@ func _process(delta: float) -> void:
 # --- Night ---
 
 func _follow_the_sun() -> void:
-	var dark := _mood.night_share() > (NIGHT - 0.1 if _dark else NIGHT)
+	# A night that the player keeps would leave them in bed for good.
+	var dark := _mood.moves and _mood.night_share() > (NIGHT - 0.1 if _dark else NIGHT)
 	if dark == _dark:
 		return
 	_dark = dark

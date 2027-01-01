@@ -216,6 +216,9 @@ func _test_lessons() -> void:
 	_check(not _game.hud._lessons.visible and progress.attribute("mastery").xp > 0, "the finished training pays out Mastery and clears the tracker")
 
 func _test_return() -> void:
+	# The villagers walk around by chance, and Marcus may stand nearer than Tharser.
+	for resident in _game.valley.residents:
+		resident.target.enabled = false
 	_game.challenges.start(_game.challenges.lookup("precision"))
 	await _place(_beside_guide())
 	_key(KEY_E)

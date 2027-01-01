@@ -322,7 +322,7 @@ func _test_talk() -> void:
 
 func _test_night() -> void:
 	await _place(ExpansionLayout.ground(VillagePaths.SPOTS[&"west_fork"], 0.1))
-	_game.valley.mood.light = SkyMood.Light.CYCLE
+	_game.valley.mood.moves = true
 	_game.valley.mood.hour = 0.5
 	await _step(MoveCommand.new(), 30)
 	_check(_life.is_dark(), "it gets dark")

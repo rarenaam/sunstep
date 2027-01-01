@@ -127,7 +127,7 @@ func _let_go() -> void:
 	endless = false
 	valley.mood.stopped = false
 	valley.mood.hour = _hour
-	valley.mood.choose(preferences.light)
+	valley.mood.choose(preferences.day_moves, preferences.hour)
 	_camera.let_loose(false)
 	_camera.alone = false
 	hud.bare = false

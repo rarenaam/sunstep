@@ -18,6 +18,9 @@ signal memory_left
 ## The other way to play: straight into the war at The Center.
 signal center_wanted
 
+const DAY_MOVES := "Day and night"
+## Where the slider for the time of day begins.
+const DAWN := 5.0
 const UI_SOUND := preload("res://assets/audio/ui.wav")
 const PAGE_SOUND := preload("res://assets/audio/page.wav")
 const TOKEN_SOUND := preload("res://assets/audio/sun_pickup.wav")
@@ -497,6 +500,7 @@ func show_settings() -> void:
 		settings.motion = enabled
 		settings_changed.emit(), right).name = "Motion"
 	_picture_settings(right)
+	_daylight()
 	add_button("Back", _body, leave_settings).name = "Back"
 
 func _settings_column(parent: Control, title: String) -> VBoxContainer:
@@ -532,10 +536,55 @@ func _picture_settings(parent: Control) -> void:
 	var qualities := ["Automatic"] + PictureQuality.NAMES
 	_choice("Picture quality", func() -> String: return qualities[settings.quality + 1],
 		func() -> void: settings.quality = (settings.quality + 2) % qualities.size() - 1, parent)
-	_choice("Light", func() -> String: return SkyMood.LIGHT_NAMES[settings.light],
-		func() -> void: settings.light = (settings.light + 1) % SkyMood.LIGHT_NAMES.size(), parent)
 	_choice("Frames per second", func() -> String: return "Shown" if settings.show_fps else "Hidden",
 		func() -> void: settings.show_fps = not settings.show_fps, parent)
+
+## Day and night by themselves, or one moment that stays: a button for the usual
+## ones and a slider for everything in between.
+func _daylight() -> void:
+	var box := make_stack(8)
+	box.name = "Daylight"
+	_body.add_child(box)
+	box.add_child(make_text("Time of day", 16, GameTheme.HONEY, true))
+	var line := make_row(8)
+	box.add_child(line)
+	var group := ButtonGroup.new()
+	var buttons := {}
+	for title: String in [DAY_MOVES] + SkyMood.MOMENTS.keys():
+		var button := add_button(title, line, func() -> void: pass)
+		button.name = title.to_pascal_case()
+		button.toggle_mode = true
+		button.button_group = group
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 17)
+		buttons[title] = button
+	group.allow_unpress = true
+	# The night is not cut in two: the slider runs from one sunrise to the next.
+	var clock := add_slider("Exact time", DAWN, DAWN + 23.75, 0.0, func(_value: float) -> void: pass, "%.2f", box)
+	clock.name = "Clock"
+	var slider := clock.get_child(1) as HSlider
+	var words := clock.get_child(0).get_child(1) as Label
+	slider.step = 0.25
+	var show := func() -> void:
+		slider.set_value_no_signal(fposmod(settings.hour - DAWN, 24.0) + DAWN)
+		words.text = "Moves by itself" if settings.day_moves else SkyMood.clock_words(settings.hour)
+		slider.modulate.a = 0.55 if settings.day_moves else 1.0
+		for title: String in buttons:
+			var on: bool = settings.day_moves if title == DAY_MOVES else not settings.day_moves and is_equal_approx(settings.hour, SkyMood.MOMENTS[title])
+			(buttons[title] as Button).set_pressed_no_signal(on)
+	for title: String in buttons:
+		(buttons[title] as Button).pressed.connect(func() -> void:
+			settings.day_moves = title == DAY_MOVES
+			if not settings.day_moves:
+				settings.hour = SkyMood.MOMENTS[title]
+			show.call()
+			picture_changed.emit())
+	slider.value_changed.connect(func(value: float) -> void:
+		settings.day_moves = false
+		settings.hour = fposmod(value, 24.0)
+		show.call()
+		picture_changed.emit())
+	show.call()
 
 ## A setting with a few values. A press moves on to the next one.
 func _choice(label: String, value: Callable, next: Callable, parent: Control) -> void:

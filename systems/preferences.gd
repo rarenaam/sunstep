@@ -21,8 +21,9 @@ var blur := 1
 ## A level of PictureQuality, or -1 to let the game choose.
 var quality := PictureQuality.AUTOMATIC
 var fitting_quality := PictureQuality.HIGH
-## One of SkyMood.Light.
-var light := SkyMood.Light.CYCLE
+## Day and night come and go, or it is always the hour below.
+var day_moves := true
+var hour: float = SkyMood.MOMENTS["Day"]
 var show_fps := false
 var player_name := ""
 var last_code := ""
@@ -45,9 +46,11 @@ func load_settings() -> void:
 		guidance = clampi(int(cfg.get_value("help", "guidance", guidance)), 0, 2)
 		quality = clampi(int(cfg.get_value("picture", "quality", quality)), PictureQuality.AUTOMATIC, PictureQuality.HIGH)
 		fitting_quality = clampi(int(cfg.get_value("picture", "fitting", fitting_quality)), PictureQuality.LOW, PictureQuality.HIGH)
-		# Before 0.8 there was only evening light or a bright day.
-		var usual := SkyMood.Light.DAY if cfg.get_value("picture", "bright_day", false) else SkyMood.Light.CYCLE
-		light = clampi(int(cfg.get_value("picture", "light", usual)), SkyMood.Light.CYCLE, SkyMood.Light.DAY)
+		# Before 1.11 there was a cycle (0), evening light (1) and a bright day (2).
+		# Before 0.8 only the last two.
+		var before := int(cfg.get_value("picture", "light", 2 if cfg.get_value("picture", "bright_day", false) else 0))
+		day_moves = bool(cfg.get_value("picture", "day_moves", before == 0))
+		hour = clampf(float(cfg.get_value("picture", "hour", SkyMood.MOMENTS["Evening" if before == 1 else "Day"])), 0.0, 24.0)
 		show_fps = bool(cfg.get_value("picture", "show_fps", show_fps))
 		player_name = str(cfg.get_value("online", "name", ""))
 		last_code = str(cfg.get_value("online", "code", ""))
@@ -68,7 +71,8 @@ func save_settings() -> Error:
 	cfg.set_value("help", "guidance", guidance)
 	cfg.set_value("picture", "quality", quality)
 	cfg.set_value("picture", "fitting", fitting_quality)
-	cfg.set_value("picture", "light", light)
+	cfg.set_value("picture", "day_moves", day_moves)
+	cfg.set_value("picture", "hour", hour)
 	cfg.set_value("picture", "show_fps", show_fps)
 	cfg.set_value("online", "name", player_name)
 	cfg.set_value("online", "code", last_code)
