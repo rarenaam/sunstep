@@ -242,3 +242,15 @@ Which abilities fill levels 2 to 4 and 6 to 9, and whether the Astral Form lasts
 2. `shaders/bark.gdshader` is the finish of a trunk: calmer bark without black streaks, grain that runs over from one limb into the next, moss at the foot and some light below the crown.
 3. `leaves.gdshader`: near the lens sprigs shrink and round shapes open up between their leaves, instead of fading in a pattern of dots. The underside of a crown is no longer black.
 4. Nothing moved and no hitbox changed, so 1.9.1 plays with 1.9.0. Added `tools/update_191_test.gd`.
+
+## 1.10
+
+1. `tools/build_clouds.py` (Python, numpy and PIL) makes the shapes of all clouds: `cloud_deck.png` (a tile of heaps), `cloud_heaps.png` (four clouds of their own) and `cloud_range.png` (a row along the horizon). Red and green hold the slope, blue how open a spot is, alpha the height or the outline. No light is painted in, so they follow every hour of the day.
+2. `shaders/clouds.gdshaderinc` lights them all in the same way.
+3. `cloud_sea.gdshader`: the sea of clouds has real hills of 27 m now, in two layers that drift past each other, with the shade of one heap on the next. The grid is fine around the islands and coarse towards the horizon. `Cloudscape.set_detail` sets how far that shade is followed: not on Low, 3 places on Medium, 5 on High.
+4. `cloud_card.gdshader`: 48 clouds rise from that sea or sail between the far islands, drawn in one go.
+5. `willow_sky.gdshader`: a deck of heaps overhead and three ranges of cloud behind each other along the horizon.
+6. `air_bank.gdshader` also draws ground mist over the brook and in the hollows when the air is damp, in the early morning. Not on Low.
+7. `shaders/cloud_puff.gdshader` is no longer used and can be deleted.
+8. Nothing that can be touched has changed, so 1.10 plays with 1.9. Added `tools/update_110_test.gd`.
+9. The smoke test no longer fails now and then because another villager happens to stand nearer.

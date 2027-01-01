@@ -75,7 +75,8 @@ func setup(environment: Environment, sun: DirectionalLight3D) -> void:
 	_environment = environment
 	_sun = sun
 	_sky = environment.sky.sky_material as ShaderMaterial
-	_sky.set_shader_parameter("sky_forms", Surfaces.TEXTURES.sky_forms)
+	for picture: String in ["sky_forms", "cloud_deck", "cloud_range"]:
+		_sky.set_shader_parameter(picture, Surfaces.TEXTURES[picture])
 	phase = cycle.phase_at(cycle.start_hour)
 	_show()
 

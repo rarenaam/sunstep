@@ -7,6 +7,13 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 
 uniform sampler2D sky_forms : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
+// Between these distances from the eye a card appears: never a wall in front of
+// a jump. Then how softly it meets land, whether it waits for damp air, and how
+// solid it is.
+uniform vec2 opens = vec2(16.0, 46.0);
+uniform float soft = 11.0;
+uniform float damp = 0.0;
+uniform float solid = 0.42;
 varying vec2 seat;
 varying vec3 way;
 varying vec2 size;
@@ -22,6 +29,10 @@ void vertex() {
 	vec4 seen = VIEW_MATRIX * vec4(at, 1.0);
 	from_eye = seen.xyz;
 	POSITION = PROJECTION_MATRIX * seen;
+	// Dry air: ground mist costs nothing.
+	if (damp > 0.5 && haze_traits.y <= 0.12) {
+		POSITION = vec4(0.0, 0.0, -2.0, 1.0);
+	}
 }
 
 void fragment() {
@@ -35,12 +46,12 @@ void fragment() {
 	float raw = texture(depth_map, SCREEN_UV).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, raw) * 2.0 - 1.0, 1.0);
 	float room = -behind.z / behind.w + from_eye.z;
-	dense *= raw <= 0.0 ? 1.0 : smoothstep(0.0, 11.0, room);
-	// Never a wall in front of a jump.
-	dense *= smoothstep(16.0, 46.0, length(from_eye));
+	dense *= raw <= 0.0 ? 1.0 : smoothstep(0.0, soft, room);
+	dense *= smoothstep(opens.x, opens.y, length(from_eye));
+	dense *= mix(1.0, smoothstep(0.12, 0.50, haze_traits.y), damp);
 
 	float side = air_side(way.xz);
 	vec3 open = air_horizon(way.xz);
-	ALBEDO = mix(open, air_cloud(0.55 + 0.45 * puff, side), 0.62) * 1.14;
-	ALPHA = dense * 0.74;
+	ALBEDO = mix(open * 1.10, mix(shade_tint * 0.6 + cloud_tint * 0.55, air_cloud(1.0, side), 0.5), 0.45 + 0.35 * puff);
+	ALPHA = dense * solid;
 }
